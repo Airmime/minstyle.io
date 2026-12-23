@@ -1,4 +1,4 @@
-/* Tooling self-test — exit criterion for milestone 2.
+/* Tooling self-test.
    It exercises the full chain: CSS → generated manifest → validation.
    The manifest is never hand-written, here either. */
 
@@ -14,7 +14,7 @@ const EXPECTED = [
   ['MS005b', 'ms-disabled'],
   ['MS006', 'ms-card-body'],
   ['MS008', 'tooltip'],
-  /* §10.1 — a name the model invents. Stays MS001, since the class never
+  /* A name the model invents. Stays MS001, since the class never
      existed, but the suggestion comes from the table and not from
      Levenshtein distance, which would have found nothing under three
      edits. */
@@ -44,8 +44,8 @@ for (const [code, snippet, suggestion] of EXPECTED) {
   }
 }
 
-/* The dynamically built class must be ignored without noise (ROADMAP-V3.md
-   §6). Recognized by its content and not by its line number: the previous
+/* The dynamically built class must be ignored without noise.
+   Recognized by its content and not by its line number: the previous
    version hardcoded "line 12", and a line inserted higher up in the fixture
    would fail a test that had nothing to do with it. */
 if (problems.some((p) => p.message.includes('<%='))) {

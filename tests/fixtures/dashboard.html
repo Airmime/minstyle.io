@@ -8,7 +8,7 @@
   </head>
   <body>
     <!-- Full dashboard. Counterpart to showcase.html for the second use case
-         opened on 2026-08-13 (GRAMMAR.md §4.2).
+         opened on 2026-08-13.
 
          Worth noting: most of this page was already covered before the
          addition — cards, table, tabs, pagination, badges, fields. Only
@@ -80,7 +80,7 @@
 
         <div class="ms-grid ms-gap-4 ms-mb-6">
           <!-- Chart. The data lives in the <table>: with CSS disabled,
-               the page still shows readable numbers (PT-22). -->
+               the page still shows readable numbers. -->
           <section class="ms-card ms-col-8">
             <div class="ms-card-body">
               <h2 class="ms-card-title ms-mb-4">Signups per month</h2>
@@ -139,7 +139,7 @@
               <!-- `ms-disabled` alone says nothing to a screen reader, and
                    axe-core counts the contrast of a link it believes is
                    active. `aria-disabled` is the state, the class is only
-                   the style — this is rule §9 applied to the one case
+                   the style — the native-state rule, applied to the one case
                    where the native attribute doesn't exist. -->
               <a class="ms-pagination-link ms-disabled" href="#" aria-disabled="true">Previous</a>
               <a class="ms-pagination-link ms-active" href="?p=1" aria-current="page">1</a>

@@ -1,4 +1,4 @@
-/* Utilities — GRAMMAR.md §6. Closed families, no arbitrary values: this is
+/* Utilities. Closed families, no arbitrary values: this is
    what keeps the class space finite and thus enumerable, and it's the
    structural advantage over a `p-[13px]`.
 
@@ -8,7 +8,7 @@
 /* ---- Background. The fill carries its own text: a background color set
    without its text color breaks AA contrast, which is a product guarantee.
    The 0.65 lightness threshold picks black or white with no hardcoded
-   exception (DESIGN.md §5). */
+   exception. */
 
 .ms-bg-primary { --_u-bg: var(--ms-primary); }
 .ms-bg-success { --_u-bg: var(--ms-success); }
@@ -25,8 +25,8 @@
 .ms-bg-muted { background-color: var(--ms-bg-subtle); color: var(--ms-text); }
 
 /* ---- Text. An intent's text step, never the flat fill: on light
-   backgrounds lightness is capped, on dark backgrounds it's floored
-   (DESIGN.md §4.2). The bounds are carried by the mode. */
+   backgrounds lightness is capped, on dark backgrounds it's floored.
+   The bounds are carried by the mode. */
 
 .ms-text-primary { --_u-fg: var(--ms-primary); }
 .ms-text-success { --_u-fg: var(--ms-success); }
@@ -116,7 +116,7 @@
 .ms-mb-8 { margin-block-end: var(--ms-space-8); }
 
 /* `ms-ms-*` and `ms-me-*` stutter: the brand prefix and the family name are
-   homographs. Accepted as-is (GRAMMAR.md §6) — an exception here would cost
+   homographs. Accepted as-is — an exception here would cost
    more than the stutter. */
 .ms-ms-0 { margin-inline-start: 0; }
 .ms-ms-1 { margin-inline-start: var(--ms-space-1); }
@@ -246,7 +246,7 @@
 .ms-pin-start { inset-inline-start: 0; }
 .ms-pin-end { inset-inline-end: 0; }
 
-/* ---- Shadows. No block applies one by default (DESIGN.md §8): they no
+/* ---- Shadows. No block applies one by default: they no
    longer read in dark mode. The family exists for the user. */
 
 .ms-shadow-none { box-shadow: none; }
@@ -269,12 +269,12 @@
 }
 
 /* ---- Icons. Three, and only three: each is required by a block that
-   cannot render without it (GRAMMAR.md §6). As `mask-image`, so colored by
+   cannot render without it. As `mask-image`, so colored by
    `currentcolor` — dark mode follows with no extra line. No requests, no
    font, no license.
 
    The count didn't move when `ms-rating` was added, and the rule is what
-   decided it: PT-17 lets in an icon a **block** needs. `ms-rating` needs the
+   decided it: an icon gets in only if a **block** needs it. `ms-rating` needs the
    glyph, not a class — it reads `--ms-star` directly. A fourth class would
    only have padded the count. */
 
@@ -303,7 +303,7 @@
 
 .ms-icon-chevron-down { --_ic: var(--ms-chevron); }
 
-/* ---- Browser-chrome dots — GRAMMAR.md §6. Three closed classes, renamed
+/* ---- Browser-chrome dots. Three closed classes, renamed
    from V2's unprefixed `.red` `.yellow` `.green` (MS007). Values are literal
    and don't follow the theme: they mimic a window's buttons, they signal no
    status. */
@@ -312,7 +312,7 @@
 .ms-dot-yellow { background-color: oklch(0.82 0.16 82); }
 .ms-dot-green { background-color: oklch(0.7 0.17 148); }
 
-/* ---- Status dots — GRAMMAR.md §6. The family's second register, the one
+/* ---- Status dots. The family's second register, the one
    that follows the theme. Unlike the three above, they carry their own
    geometry: they live standalone, in an announcement badge or at the head of
    a status line, with no container to size them.

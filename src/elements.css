@@ -1,4 +1,4 @@
-/* Elements — GRAMMAR.md §4.1, family E: no mandatory part, the node alone
+/* Elements — no mandatory part, the node alone
    is a complete rendering.
 
    ---------------------------------------------------------------------------
@@ -8,8 +8,8 @@
    the docs.
 
      --_i        the intent, as a flat fill               (Intent axis)
-     --_i-text   its text pairing, clamped or floored      (DESIGN.md §4.2)
-     --_on       the text to place ON the flat fill        (DESIGN.md §5)
+     --_i-text   its text pairing, clamped or floored
+     --_on       the text to place ON the flat fill
      --_bg --_fg --_bd --_bg-hover   the painted triplet   (Variant axis)
      --_fs --_k  text size, padding factor                 (Size axis)
      --_r        radius                                    (Shape axis)
@@ -36,7 +36,7 @@
   --_fill-img: none;
 }
 
-/* Default size = ms-md, default shape = ms-rounded (GRAMMAR.md §3).
+/* Default size = ms-md, default shape = ms-rounded.
    Implicit: writing them is valid but redundant. The default variant —
    ms-solid — is set in axes.css, by the same rule as the modifier: the
    value is thus written only once. */
@@ -79,8 +79,7 @@
 
 .ms-btn:hover { background-color: var(--_bg-hover); }
 
-/* The native attribute is authoritative, never a class (GRAMMAR.md §9,
-   MS005b). */
+/* The native attribute is authoritative, never a class (MS005b). */
 .ms-btn:disabled, .ms-btn[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
@@ -128,7 +127,7 @@
 }
 
 /* ---- ms-switch — built on <input type="checkbox">. No State axis:
-   `:checked` and the `disabled` attribute are authoritative (PT-3). The
+   `:checked` and the `disabled` attribute are authoritative. The
    track is always a pill, so no Shape axis.
 
    The thumb is painted as a background rather than a pseudo-element: an
@@ -215,18 +214,18 @@
   to { background-position: 160% 0; }
 }
 
-/* Stopped, not slowed: it informs of nothing (DESIGN.md §8). */
+/* Stopped, not slowed: it informs of nothing. */
 @media (prefers-reduced-motion: reduce) {
   .ms-skeleton { animation: none; }
 }
 
 /* ---- ms-avatar — no Intent axis: status is carried by the
    `ms-avatar-status` dot, an optional part, colored via `ms-bg-*` utility.
-   This replaces V2's ms-on / ms-out / ms-off (GRAMMAR.md §8).
+   This replaces V2's ms-on / ms-out / ms-off.
 
    Content is styled from the parent, without a class — but via `> :not(…)`
    rather than a tag selector: targeting `img` would turn the avatar into a
-   component in the sense of §2.6, whereas an avatar alone is a complete
+   component, whereas an avatar alone is a complete
    rendering. The status dot is excluded, it has its own geometry. */
 
 .ms-avatar {
@@ -268,7 +267,7 @@
   background-color: var(--ms-text-muted);
 }
 
-/* ---- ms-quote — the featured quotation (PT-7). A <blockquote> WITHOUT
+/* ---- ms-quote — the featured quotation. A <blockquote> WITHOUT
    this class stays unstyled: that's the accepted trade-off of the choice.
 
    The accent bar carries the intent. It survives every variant, guarded
@@ -356,15 +355,15 @@
   animation: ms-skeleton 1.4s linear infinite;
 }
 
-/* Slowed down, never stopped: frozen, it would signal a crash (DESIGN.md
-   §8). The difference from ms-skeleton, which stops, is intentional —
+/* Slowed down, never stopped: frozen, it would signal a crash.
+   The difference from ms-skeleton, which stops, is intentional —
    this one is actively informing. */
 @media (prefers-reduced-motion: reduce) {
   .ms-progress:not([value]) { animation-duration: 5s; }
 }
 
 /* ---- ms-spinner — formerly V2's `ms-loading` component, renamed to avoid
-   colliding with the state modifier (PT-5). The keyframes are the same
+   colliding with the state modifier. The keyframes are the same
    ones used by the loading button, defined in axes.css. */
 
 .ms-spinner {
@@ -385,12 +384,11 @@
 }
 
 /* ===========================================================================
-   Three more blocks — competitive scan of 2026-08-13, GRAMMAR.md
-   §4.2.4 and §12.3 (PT-31/32/34).
+   Three more blocks — competitive scan of 2026-08-13.
    =========================================================================== */
 
 /* ---- ms-divider — the separator hairline. No intent: a separator doesn't
-   carry a status, like ms-grid (PT-31). Horizontal by default; the Layout
+   carry a status, like ms-grid. Horizontal by default; the Layout
    axis is reused for orientation — `ms-inline` flips it to vertical, to
    separate content that already flows inline. Same reading as on ms-field:
    the word describes the meaning of the neighboring content, not the
@@ -421,10 +419,10 @@
 }
 
 /* ---- ms-list — the grouped list: content items, with or without a link,
-   distinct from ms-menu (navigation) and ms-accordion (panels) (PT-32).
+   distinct from ms-menu (navigation) and ms-accordion (panels).
    The non-clickable <li> is targeted from the parent, like a <tr> in
    ms-table: it only carries a class if it's interactive, the only case
-   where R3 requires a part class on the same node (ms-list-link, PT-10). */
+   where a modifier requires a part class on the same node (ms-list-link). */
 
 .ms-list {
   --_fs: var(--ms-text-md);
@@ -461,14 +459,14 @@
 .ms-list-link:hover { background-color: var(--ms-surface-hover); }
 
 /* ===========================================================================
-   Product blocks — GRAMMAR.md §4.2, added 2026-08-13.
+   Product blocks — added 2026-08-13.
    =========================================================================== */
 
 /* ---- ms-price — a price amount, and nothing else. There's deliberately
    no `ms-pricing` block: a pricing grid is an ms-card whose title is the
    plan, whose features are ms-card-section-items, and whose action is an
    ms-card-actions. Redefining all of that would have duplicated four parts
-   for the sake of typography (PT-19).
+   for the sake of typography.
 
    `--_k` rather than one rule per step: size follows the axis without the
    block having to know its five values. */
@@ -490,8 +488,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The period — "/month" — is a <small>, already styled in the base layer
-   (§9). It reclaims its own size here: inherited, it would follow the
+/* The period — "/month" — is a <small>, already styled in the base layer.
+   It reclaims its own size here: inherited, it would follow the
    amount and become a second price. */
 .ms-price > small {
   color: var(--ms-text-muted);
@@ -502,7 +500,7 @@
 
 /* ---- ms-accordion — the FAQ. Container only: the <details> elements are
    styled from the parent, the way ms-table styles its <tr>s. No parts, so
-   an element by the mechanical rule of §2.6.
+   an element by the mechanical rule.
 
    Zero JavaScript, and zero class for state: `open` is a native attribute,
    so it's reported to assistive technologies. Exclusivity — a single open
@@ -568,7 +566,7 @@
 }
 
 /* ---- ms-gauge — the radial gauge. The value arrives as a custom
-   property, normalized from 0 to 1 (§9.2); the appearance stays entirely
+   property, normalized from 0 to 1; the appearance stays entirely
    in the classes.
 
    The ring is a pseudo-element with a negative z-index rather than a mask
@@ -641,8 +639,8 @@
   .ms-gauge::before, .ms-gauge::after { display: none; }
 }
 
-/* ---- ms-empty — the empty state. Admitted against the initial call
-   (PT-25): a composition of `ms-card ms-ghost ms-text-center` approaches
+/* ---- ms-empty — the empty state. Admitted against the initial call:
+   a composition of `ms-card ms-ghost ms-text-center` approaches
    the same rendering.
 
    What it wouldn't have given, and what justifies the block after the
@@ -677,13 +675,13 @@
 
 /* ---- ms-line — the line chart, without a single line of JavaScript.
 
-   The data lives in a <table>, not in an <svg> or a <canvas> (PT-22).
+   The data lives in a <table>, not in an <svg> or a <canvas>.
    That's not an aesthetic choice: it's what makes the text alternative
    FREE. CSS disabled, the page shows a readable, navigable table of
    figures; CSS enabled, the same markup becomes a plotted line. No
    <canvas>-based chart keeps that promise.
 
-   Each <td> carries two values normalized from 0 to 1 (§9.2): `--ms-from`,
+   Each <td> carries two values normalized from 0 to 1: `--ms-from`,
    the previous point's value, and `--ms-to`, its own — the one the cell's
    figure states in plain text. The segment is thus described entirely by
    the cell, without CSS ever needing to look at its neighbor: no indexed
@@ -756,7 +754,7 @@
 /* The point's dot. It's carried by the ROW, not the cell, which is cut
    with `clip-path`: a dot placed there would be sliced in two by the very
    edge it needs to mark. That's what requires `--ms-to` to be written on
-   the `<tr>` (§9.2) — the `<td>` inherits it.
+   the `<tr>` — the `<td>` inherits it.
 
    It also does the line a favor: the line itself is offset vertically by
    2px, so its apparent thickness thins as the slope steepens, and the
@@ -844,9 +842,9 @@
   .ms-line th { position: static; }
 }
 
-/* ---- ms-bar — the bar chart, under the same contract as ms-line (§11.7).
+/* ---- ms-bar — the bar chart, under the same contract as ms-line.
 
-   One value per category, normalized from 0 to 1 (§9.2), carried by
+   One value per category, normalized from 0 to 1, carried by
    `--ms-value` on the <td>: the bar has no neighbor to consult, unlike
    ms-line's segment, so the value stays on the cell that describes it. */
 

@@ -1,4 +1,4 @@
-/* Blocking contrast audit — DESIGN.md §10.
+/* Blocking contrast audit.
    Ratios are measured on the actual render, never computed from the
    sources: an OKLCH color outside the sRGB gamut is clamped by the browser,
    and it's the clamped value that's shown to the user.
@@ -14,15 +14,15 @@ import { Features, bundle, browserslistToTargets } from 'lightningcss';
 import { chromium } from 'playwright';
 
 const TEXT_THRESHOLD = 4.5; // WCAG 1.4.3
-const NON_TEXT_THRESHOLD = 3; // WCAG 1.4.11 — controls with no visible label (§6)
+const NON_TEXT_THRESHOLD = 3; // WCAG 1.4.11 — controls with no visible label
 
 const INTENTIONS = ['success', 'warning', 'danger', 'info'];
 
-// The text step of an intent — DESIGN.md §4.2.
+// The text step of an intent.
 const textStep = (i) =>
   `oklch(from var(--ms-${i}) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h)`;
 
-// The text laid on a colored fill — DESIGN.md §5.
+// The text laid on a colored fill.
 const onFill = (i) => `oklch(from var(--ms-${i}) clamp(0, (0.65 - l) * 100, 1) 0 0)`;
 
 /* `ms-gradient` is an intent whose `--_i` is `--ms-gradient-to`, so its four
@@ -47,7 +47,7 @@ const checks = [
     { name: `text-muted / ${s}`, fg: 'var(--ms-text-muted)', bg: `var(--ms-${s})`, threshold: TEXT_THRESHOLD },
   ]),
 
-  // Base layer content — GRAMMAR.md §9. A framework whose links aren't
+  // Base layer content. A framework whose links aren't
   // measured doesn't keep its AA promise on running text.
   ...SURFACES.map((s) => ({
     name: `link / ${s}`,
@@ -85,7 +85,7 @@ const checks = [
     threshold: TEXT_THRESHOLD,
   })),
 
-  // Non-text: only what has no other way of being identified (§6).
+  // Non-text: only what has no other way of being identified.
   { name: 'border-control / surface', fg: 'var(--ms-border-control)', bg: 'var(--ms-surface)', threshold: NON_TEXT_THRESHOLD },
   { name: 'border-control / bg', fg: 'var(--ms-border-control)', bg: 'var(--ms-bg)', threshold: NON_TEXT_THRESHOLD },
   { name: 'ring / bg', fg: 'var(--ms-ring)', bg: 'var(--ms-bg)', threshold: NON_TEXT_THRESHOLD },
@@ -182,7 +182,7 @@ const measure = (list) => {
 
   // One probe per check, all placed BEFORE any reading happens. Mutating an
   // element and reading it back right away returns a stale relative color —
-  // that's the DESIGN.md §10 trap, and it applies here too, not only on mode
+  // a trap that applies here too, not only on mode
   // change.
   const probes = list.map((c) => {
     const node = document.createElement('div');

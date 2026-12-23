@@ -1,4 +1,4 @@
-/* `minstyle init` self-test — exit criterion for milestone 5.
+/* `minstyle init` self-test.
    Runs against a scratch directory, never against this repo: init writes
    into the CONSUMER's project. */
 

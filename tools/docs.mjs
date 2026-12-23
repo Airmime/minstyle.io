@@ -1,4 +1,4 @@
-/* Bundled Markdown docs — ROADMAP-V3.md §6, brick 3.
+/* Bundled Markdown docs.
    Generated from the manifest, like dist/demo.html: a hand-maintained doc
    page is exactly the kind of drift the manifest exists to prevent. Shipped
    in the package (`node_modules/minstyle.io/docs/`), read offline — no

@@ -1,4 +1,4 @@
-/* Base — wires the document to the tokens. DESIGN.md §6 and §7.
+/* Base — wires the document to the tokens.
    Nothing here draws a component: this is not a classless mode. */
 
 body {
@@ -168,7 +168,7 @@ pre {
   background-color: var(--ms-bg-subtle);
 }
 
-/* PT-7: `blockquote` stays UNstyled without a class. The featured quote
+/* `blockquote` stays UNstyled without a class. The featured quote
    is the `ms-quote` block (3.1), which accepts the Intent axis. */
 
 iframe {
@@ -191,7 +191,7 @@ pre {
 }
 
 /* A real outline, never a box-shadow: box-shadow disappears in forced-colors
-   mode. DESIGN.md §6 — `outline: none` without a ring is forbidden. */
+   mode. `outline: none` without a ring is forbidden. */
 :focus-visible {
   outline: 2px solid var(--ms-ring);
   outline-offset: 2px;

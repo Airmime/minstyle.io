@@ -1,4 +1,4 @@
-/* `minstyle init` — ROADMAP-V3.md §6, brick 3.
+/* `minstyle init`.
    Writes the context an agent needs into the CONSUMER's project, never into
    this repo. Idempotent and non-destructive: AGENTS.md and CLAUDE.md keep
    their content between markers, so re-running init — or running it on a

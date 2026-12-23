@@ -1,6 +1,6 @@
-/* Axes — GRAMMAR.md §3. The 26 modifiers, all here.
+/* Axes — the 26 modifiers, all here.
 
-   Layer placed AFTER ms.elements and ms.components (DESIGN.md §9): at equal
+   Layer placed AFTER ms.elements and ms.components: at equal
    specificity, source order decides, and an axis must win. This is also why
    the compound rules `.ms-{block}.ms-{word}` live here and not with their
    block — otherwise a default set further down in the block's layer would
@@ -23,9 +23,9 @@
 .ms-danger { --_i: var(--ms-danger); }
 .ms-info { --_i: var(--ms-info); }
 
-/* The sixth intent — added 2026-08-17 (GRAMMAR.md §11.2). It names the
+/* The sixth intent — added 2026-08-17. It names the
    project's identity where the other five name a status, and the exception
-   is argued in DESIGN.md §1.1 rather than discovered here.
+   is deliberate.
 
    It behaves as an intent in every respect: it sets `--_i`, so `--_i-text`
    and `--_on` derive from it without a single extra line, and every block
@@ -55,7 +55,7 @@
   /* A SECOND ramp, for text. It can't be `--_grad`: that one runs up to
      lightness 0.85, which as text on a white page measures 1.73:1.
 
-     It starts at `--_i-text` — the step §4.2 already clamps and
+     It starts at `--_i-text` — the step the tokens already clamp and
      `test:contrast` already measures — and moves AWAY from the page, never
      toward it. The direction comes free from `--ms-i-text-min`, which is 0
      in light mode and 0.72 in dark: the expression yields -0.18 on a light
@@ -75,7 +75,7 @@
 }
 
 /* ---- Size (5). Same word, same scale, across all blocks: --_fs carries the
-   text, --_k the padding. Parts inherit it (PT-10). */
+   text, --_k the padding. Parts inherit it. */
 
 .ms-xs { --_fs: var(--ms-text-xs); --_k: 0.625; }
 .ms-sm { --_fs: var(--ms-text-sm); --_k: 0.8; }
@@ -104,7 +104,7 @@
 
 /* ---- Variant (5). Sets the painted triplet. Text is never chosen by hand:
    `--_on` on a solid fill, `--_i-text` on a page background — both are
-   clamped by the mode, so AA by construction (DESIGN.md §4.2, §5).
+   clamped by the mode, so AA by construction.
 
    The default — ms-solid — is carried by the same rule as the modifier: the
    value is thus written only once, and a block with no variant class
@@ -195,7 +195,7 @@
 /* Same seam as on the button, on the two other blocks that pair a fill with
    a border of the same color: against a ramp `--_i` only matches at the low
    end. The switch keeps its unchecked border — that one is `--ms-border-control`
-   and carries the 3:1 of an unlabelled control (DESIGN.md §6). */
+   and carries the 3:1 of an unlabelled control. */
 .ms-switch.ms-gradient:checked,
 .ms-pagination.ms-gradient .ms-pagination-link.ms-active {
   border-color: transparent;
@@ -228,7 +228,7 @@
 
 /* Two blocks set their border after the four variants: on them, the border
    isn't decoration but the block itself. On `ms-field` it alone carries the
-   3:1 of a control with no visible label (DESIGN.md §6); on `ms-quote` it's
+   3:1 of a control with no visible label; on `ms-quote` it's
    the accent bar, without which only a paragraph remains. Placed here, they
    escape `ms-soft` and `ms-ghost` — which both set `--_bd: transparent` —
    and stay tintable by Intent, handled further below. */
@@ -366,7 +366,7 @@
 }
 
 /* Layout — the vertical version. Cards give way to a continuous rail, and
-   that's what makes a `ms-timeline` block unnecessary (PT-20): same markup,
+   that's what makes a `ms-timeline` block unnecessary: same markup,
    same vocabulary, a single spacing class. */
 .ms-step.ms-stacked {
   flex-direction: column;
@@ -400,7 +400,7 @@
    hero is bare until `ms-solid` or `ms-soft` says otherwise — that's the
    block's own rule, and `ms-hero ms-primary` is correctly unpainted. But
    `ms-gradient` has no other effect here: leave it unpainted and the word is
-   inert, which is the R1 problem again. So it paints, and `ms-soft` still
+   inert: a valid class that does nothing. So it paints, and `ms-soft` still
    takes precedence — it passes later with the same specificity. */
 .ms-hero.ms-gradient {
   background-image: var(--_fill-img);
@@ -473,8 +473,7 @@
   animation: ms-spin 0.6s linear infinite;
 }
 
-/* Slowed down, never stopped: frozen, it would signal a crash (DESIGN.md
-   §8). */
+/* Slowed down, never stopped: frozen, it would signal a crash. */
 @media (prefers-reduced-motion: reduce) {
   .ms-btn.ms-loading::after { animation-duration: 2.4s; }
 }
@@ -539,8 +538,8 @@
    them equally is the only useful reading of "full width" here. */
 .ms-tab.ms-block .ms-tab-link { flex: 1; justify-content: center; }
 
-/* ---- Density (2). A single multiplier, applied only to padding (DESIGN.md
-   §8). It inherits: set on a container, it tightens everything it
+/* ---- Density (2). A single multiplier, applied only to padding.
+   It inherits: set on a container, it tightens everything it
    contains — that's the expected behavior of a density. */
 
 .ms-cozy { --ms-density: 1; }
@@ -570,7 +569,7 @@
 
 /* The word describes the meaning of the neighboring content, not the
    block's: set on a divider, `ms-inline` says "for inline-flowing content"
-   and thus flips it to vertical (PT-31). */
+   and thus flips it to vertical. */
 .ms-divider.ms-inline {
   flex-direction: column;
   align-self: stretch;
@@ -590,7 +589,7 @@
 
 /* On a profile card, `ms-inline` places the avatar beside the text rather
    than above it: this is what V2 called `ms-user ms-compact`, a name that
-   confused density with layout (GRAMMAR.md §8). */
+   confused density with layout. */
 .ms-user.ms-inline { flex-direction: row; align-items: center; text-align: start; }
 .ms-user.ms-stacked { flex-direction: column; align-items: center; text-align: center; }
 

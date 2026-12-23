@@ -1,4 +1,4 @@
-/* Blocking axe-core audit — ROADMAP-V3.md §8, milestone 4 exit criterion.
+/* Blocking axe-core audit.
 
    It runs on the demo page, itself generated from the manifest: a block
    added to the CSS automatically enters the audit, with nothing to remember
