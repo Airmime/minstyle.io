@@ -29,8 +29,8 @@ export const AXIS_OF = new Map(
    `ms-disabled`, which applies to any node, and density, which is inherited —
    the Density column says "the block reacts", never "density stops here".
 
-   This is the data the tooling was missing: without it, a demo page can only
-   show a block in its default state, and MS005 can't be written.
+   Both the demo page and MS005 read it: the first to show a block in every
+   state it accepts, the second to refuse the others.
 
    `gradient` — added 2026-08-17 — joined the Intent axis, and
    this table did not move by a single character: every block carrying Intent

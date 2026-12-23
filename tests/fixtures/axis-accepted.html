@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <body>
+    <!-- One accepted word per axis, all eight. -->
+    <button class="ms-btn ms-primary">Intent</button>
+    <div class="ms-container ms-lg">Size</div>
+    <div class="ms-hero ms-soft">Variant, from a subset</div>
+    <div class="ms-skeleton ms-pill"></div>
+    <span class="ms-badge ms-active">State, from a subset</span>
+    <button class="ms-btn ms-block">Width</button>
+    <table class="ms-table ms-compact"></table>
+    <div class="ms-field ms-inline">Orientation</div>
+
+    <!-- "ms-disabled" and density escape the matrix: no block refuses them. -->
+    <div class="ms-grid ms-disabled">Applies to any node</div>
+    <div class="ms-grid ms-compact">Inherited by the content</div>
+    <div class="ms-price ms-cozy">Inherited by the content</div>
+
+    <!-- The matrix says nothing about parts. -->
+    <nav class="ms-pagination" aria-label="Pages">
+      <ul><li><a class="ms-pagination-link ms-active" href="#">1</a></li></ul>
+    </nav>
+    <div class="ms-dropdown">
+      <button class="ms-dropdown-toggle ms-btn ms-outline">Block and part</button>
+      <ul class="ms-dropdown-menu"></ul>
+    </div>
+    <div class="ms-card">
+      <div class="ms-card-body ms-badge ms-block">The part may accept what the block refuses</div>
+    </div>
+
+    <!-- Several blocks: one that accepts the word is enough. -->
+    <a class="ms-badge ms-btn ms-block" href="#">Width comes from the button</a>
+    <a class="ms-alert ms-btn ms-ghost" href="#">The word comes from the button</a>
+
+    <!-- Built dynamically: never analyzed. -->
+    <span class="ms-badge ms-block <%= extra %>">ERB</span>
+    <span class="ms-badge ms-block {{ extra }}">Twig</span>
+  </body>
+</html>
