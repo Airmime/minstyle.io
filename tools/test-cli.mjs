@@ -1,0 +1,97 @@
+/* CLI self-test, run the way a consumer runs it: the package sits in
+   node_modules, the working directory is the consumer's project, and globs
+   arrive quoted, so no shell has expanded them. */
+
+import { spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { generate } from './manifest.mjs';
+
+const project = mkdtempSync(join(tmpdir(), 'minstyle-cli-'));
+const pkg = join(project, 'node_modules/minstyle.io');
+
+for (const file of ['bin/minstyle.mjs', 'tools/check.mjs', 'tools/grammar.mjs', 'tools/init.mjs']) {
+  cpSync(file, join(pkg, file));
+}
+
+const write = (file, content) => {
+  mkdirSync(dirname(join(project, file)), { recursive: true });
+  writeFileSync(join(project, file), content);
+};
+
+const VALID = '<button class="ms-btn ms-primary">Send</button>\n';
+const INVALID = '<button class="ms-btn-primary">Send</button>\n';
+
+write('node_modules/minstyle.io/dist/minstyle.classes.json', JSON.stringify(generate()));
+write('src/top.html', INVALID);
+write('src/pages/deep.html', INVALID);
+write('src/pages/view.jsx', INVALID);
+write('src/pages/view.tsx', INVALID);
+write('src/node_modules/dep/index.html', INVALID);
+write('src/dist/out.html', INVALID);
+write('src/.cache/page.html', INVALID);
+write('ok/a.html', VALID);
+write('ok/b+c.html', VALID);
+write('ok/[id].html', VALID);
+write('empty.json', '[]');
+
+// [arguments, exit code, files that must be reported]
+const CASES = [
+  [['ok'], 0, []],
+  [[], 1, ['src/top.html', 'src/pages/deep.html', 'src/pages/view.jsx']],
+  // An explicit manifest still wins over the packaged one.
+  [['ok/a.html', '--manifest=empty.json'], 1, ['ok/a.html']],
+  [['ok', '--manifest=missing.json'], 2, []],
+
+  [['src/**/*.html'], 1, ['src/top.html', 'src/pages/deep.html']],
+  [['./src/**/*.html'], 1, ['src/top.html', 'src/pages/deep.html']],
+  [['src/*.html'], 1, ['src/top.html']],
+  [['src/pages/vie?.jsx'], 1, ['src/pages/view.jsx']],
+  [['src/**/*.{html,jsx}'], 1, ['src/top.html', 'src/pages/deep.html', 'src/pages/view.jsx']],
+  [['{src/pages,ok}/*.html'], 1, ['src/pages/deep.html']],
+  // Like a file named outright, a glob may reach any extension.
+  [['src/**/*.tsx'], 1, ['src/pages/view.tsx']],
+  // Skipped folders are read only when the pattern names them.
+  [['src/dist/*.html'], 1, ['src/dist/out.html']],
+  // Characters that mean something in a regular expression, not in a glob.
+  [['ok/b+*.html'], 0, []],
+  [['ok/[id].html'], 0, []],
+
+  // Matching nothing is a usage error: a typo must not read as "valid".
+  [['src/**/*.vue'], 2, []],
+  [['missing/**/*.html'], 2, []],
+  [['missing'], 2, []],
+];
+
+const failures = [];
+
+for (const [args, code, files] of CASES) {
+  const run = spawnSync(process.execPath, [join(pkg, 'bin/minstyle.mjs'), 'check', ...args], {
+    cwd: project,
+    encoding: 'utf8',
+  });
+  const label = `check ${args.join(' ')}`.trim();
+  if (run.status !== code) {
+    failures.push(`${label}: exit ${run.status}, expected ${code}\n    ${run.stderr.trim()}`);
+    continue;
+  }
+  const reported = [
+    ...new Set(
+      [...run.stdout.matchAll(/^error\s+\S+\s+(\S+):\d+/gm)].map((m) => m[1].replaceAll('\\', '/')),
+    ),
+  ].sort();
+  if (reported.join() !== [...files].sort().join()) {
+    failures.push(`${label}: reported [${reported}], expected [${files}]`);
+  }
+}
+
+rmSync(project, { recursive: true, force: true });
+
+if (failures.length > 0) {
+  console.error(`${failures.length} discrepancy(ies):`);
+  for (const f of failures) console.error(`  ✗ ${f}`);
+  process.exit(1);
+}
+
+console.log(`CLI self-test: ${CASES.length} cases conform.`);

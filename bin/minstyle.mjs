@@ -2,6 +2,7 @@
 /* Development CLI. Never loaded by a page: the framework has no runtime JavaScript. */
 
 import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { report, check } from '../tools/check.mjs';
 import { init } from '../tools/init.mjs';
 
@@ -22,7 +23,11 @@ if (command !== 'check') {
   process.exit(2);
 }
 
-const manifest = args.find((a) => a.startsWith('--manifest='))?.slice(11) ?? 'dist/minstyle.classes.json';
+// The packaged manifest, not one looked up in the working directory: that is
+// the consumer's project.
+const manifest =
+  args.find((a) => a.startsWith('--manifest='))?.slice(11) ??
+  fileURLToPath(new URL('../dist/minstyle.classes.json', import.meta.url));
 const targets = args.filter((a) => !a.startsWith('--'));
 
 if (!existsSync(manifest)) {

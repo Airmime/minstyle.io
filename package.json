@@ -42,6 +42,7 @@
     "test:a11y": "node tools/a11y.mjs",
     "test:visual": "node tools/visual.mjs",
     "test:visual:update": "node tools/visual.mjs --update",
+    "posttest:check": "node tools/test-cli.mjs",
     "prepublishOnly": "npm run build && npm run manifest && npm run docs"
   },
   "devDependencies": {
