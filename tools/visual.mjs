@@ -6,9 +6,11 @@
    other check (build, contrast, axe-core) still passes — none of them look
    at the actual render.
 
-   Baselines are updated on purpose, never silently: `--update` overwrites
-   them with the current render. CI never passes that flag, so a baseline
-   only moves when a human replays the command and commits the result. */
+   The baselines are the render of the CI runner: text doesn't measure the
+   same on another system. They are updated on purpose, never silently: when
+   this check fails, CI uploads its own render as the `visual` artifact, and a
+   baseline only moves when a human commits it. `--update` writes the local
+   render, for comparing before and after on one machine. */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
@@ -60,12 +62,15 @@ for (const mode of ['light', 'dark']) {
     continue;
   }
 
+  // Kept whatever the outcome: if the change is intended, this is the next baseline.
+  writeFileSync(new URL(`${mode}.actual.png`, DIFF_DIR), png);
+
   let baseline;
   try {
     baseline = readFileSync(baselinePath);
   } catch {
     console.error(
-      `${mode} — no baseline at tests/visual/${mode}.png. Run "npm run test:visual:update" and commit the result.`,
+      `${mode} — no baseline at tests/visual/${mode}.png.`,
     );
     failures++;
     continue;
@@ -77,7 +82,7 @@ for (const mode of ['light', 'dark']) {
   if (current.width !== reference.width || current.height !== reference.height) {
     console.error(
       `${mode} — size mismatch: baseline is ${reference.width}×${reference.height}, ` +
-        `render is ${current.width}×${current.height}. Run "npm run test:visual:update" if this is intentional.`,
+        `render is ${current.width}×${current.height}.`,
     );
     failures++;
     continue;
@@ -96,8 +101,6 @@ for (const mode of ['light', 'dark']) {
   if (diffPixels > 0) {
     const diffPath = new URL(`${mode}.diff.png`, DIFF_DIR);
     writeFileSync(diffPath, PNG.sync.write(diff));
-    const actualPath = new URL(`${mode}.actual.png`, DIFF_DIR);
-    writeFileSync(actualPath, png);
     console.error(
       `${mode} — ${diffPixels} pixel(s) differ from baseline. ` +
         `Diff written to test-results/visual/${mode}.diff.png.`,
@@ -112,9 +115,13 @@ for (const mode of ['light', 'dark']) {
 await browser.close();
 
 if (UPDATE) {
-  console.log('\nBaselines updated. Review the diff and commit tests/visual/ if it matches intent.');
+  console.log('\nBaselines replaced by the local render. Do not commit them: CI only accepts its own.');
 } else if (failures > 0) {
-  console.error(`\n${failures} mode(s) differ from their baseline.`);
+  console.error(
+    `\n${failures} mode(s) differ from their baseline. If this is intended, download the "visual" artifact ` +
+      'of the failed CI run, review it, and commit light.actual.png and dark.actual.png as ' +
+      'tests/visual/light.png and dark.png.',
+  );
   process.exit(1);
 } else {
   console.log('\nNo visual differences.');
