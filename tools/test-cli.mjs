@@ -3,7 +3,7 @@
    arrive quoted, so no shell has expanded them. */
 
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { generate } from './manifest.mjs';
@@ -35,11 +35,13 @@ write('ok/a.html', VALID);
 write('ok/b+c.html', VALID);
 write('ok/[id].html', VALID);
 write('empty.json', '[]');
+write('links/page.html', INVALID);
+symlinkSync(join(project, 'src'), join(project, 'links/folder'), 'junction');
 
 // [arguments, exit code, files that must be reported]
 const CASES = [
   [['ok'], 0, []],
-  [[], 1, ['src/top.html', 'src/pages/deep.html', 'src/pages/view.jsx']],
+  [[], 1, ['links/page.html', 'src/top.html', 'src/pages/deep.html', 'src/pages/view.jsx']],
   // An explicit manifest still wins over the packaged one.
   [['ok/a.html', '--manifest=empty.json'], 1, ['ok/a.html']],
   [['ok', '--manifest=missing.json'], 2, []],
@@ -54,6 +56,8 @@ const CASES = [
   [['src/**/*.tsx'], 1, ['src/pages/view.tsx']],
   // Skipped folders are read only when the pattern names them.
   [['src/dist/*.html'], 1, ['src/dist/out.html']],
+  // A linked folder is not a file.
+  [['links/*'], 1, ['links/page.html']],
   // Characters that mean something in a regular expression, not in a glob.
   [['ok/b+*.html'], 0, []],
   [['ok/[id].html'], 0, []],
@@ -62,6 +66,8 @@ const CASES = [
   [['src/**/*.vue'], 2, []],
   [['missing/**/*.html'], 2, []],
   [['missing'], 2, []],
+  // An unset shell variable, not the whole project.
+  [[''], 2, []],
 ];
 
 const failures = [];

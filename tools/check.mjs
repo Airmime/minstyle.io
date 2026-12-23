@@ -75,7 +75,7 @@ function expandGlob(pattern) {
     const magic = segments.findIndex((s) => /[*?]/.test(s));
     const literal = magic === -1 ? segments : segments.slice(0, magic);
     const base = literal.join('/') || (candidate.startsWith('/') ? '/' : '.');
-    if (!existsSync(base)) continue;
+    if (!candidate || !existsSync(base)) continue;
     if (magic === -1) {
       for (const file of collectFiles(base)) files.add(file);
       continue;
@@ -88,7 +88,13 @@ function expandGlob(pattern) {
         if ((IGNORED.has(e.name) || e.name.startsWith('.')) && !segments.includes(e.name)) continue;
         const path = join(dir, e.name);
         if (e.isDirectory()) walk(path);
-        else if (matcher.test(relative(base, path).split(sep).join('/'))) files.add(path);
+        else if (
+          matcher.test(relative(base, path).split(sep).join('/')) &&
+          // Not `e.isFile()`: a link says nothing about what it points to.
+          statSync(path, { throwIfNoEntry: false })?.isFile()
+        ) {
+          files.add(path);
+        }
       }
     };
     if (statSync(base).isDirectory()) walk(base);
