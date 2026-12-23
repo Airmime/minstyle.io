@@ -1,0 +1,264 @@
+/* Blocking contrast audit — DESIGN.md §10.
+   Ratios are measured on the actual render, never computed from the
+   sources: an OKLCH color outside the sRGB gamut is clamped by the browser,
+   and it's the clamped value that's shown to the user.
+
+   Two pitfalls encoded here:
+   - Chrome returns `oklch(…)` as-is from getComputedStyle. So it's painted
+     into a 1x1 canvas and the pixel is read back to get real sRGB bytes.
+   - Switching mode via script can return a stale relative color. Each mode
+     therefore gets its own browser context, with its own page. */
+
+import browserslist from 'browserslist';
+import { Features, bundle, browserslistToTargets } from 'lightningcss';
+import { chromium } from 'playwright';
+
+const TEXT_THRESHOLD = 4.5; // WCAG 1.4.3
+const NON_TEXT_THRESHOLD = 3; // WCAG 1.4.11 — controls with no visible label (§6)
+
+const INTENTIONS = ['success', 'warning', 'danger', 'info'];
+
+// The text step of an intent — DESIGN.md §4.2.
+const textStep = (i) =>
+  `oklch(from var(--ms-${i}) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h)`;
+
+// The text laid on a colored fill — DESIGN.md §5.
+const onFill = (i) => `oklch(from var(--ms-${i}) clamp(0, (0.65 - l) * 100, 1) 0 0)`;
+
+/* `ms-gradient` is an intent whose `--_i` is `--ms-gradient-to`, so its four
+   variants are covered by the class-based checks below like any other. What
+   ISN'T covered is the ramp's high stop: it's painted, it's never `--_i`,
+   and one `color` has to hold across both ends — that's the whole reason the
+   ramp stops at the mark's second plate (tokens.css). */
+const BRAND_TEXT =
+  'oklch(from var(--ms-gradient-to) clamp(0, (0.65 - l) * 100, 1) 0 0)';
+
+// `--_i-text` for this intent — the near end of the text ramp, and the
+// origin its far end is derived from.
+const GRADIENT_TEXT =
+  'oklch(from var(--ms-gradient-to) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h)';
+
+const SURFACES = ['bg', 'bg-subtle', 'surface'];
+
+const checks = [
+  // Body text on every surface.
+  ...SURFACES.flatMap((s) => [
+    { name: `text / ${s}`, fg: 'var(--ms-text)', bg: `var(--ms-${s})`, threshold: TEXT_THRESHOLD },
+    { name: `text-muted / ${s}`, fg: 'var(--ms-text-muted)', bg: `var(--ms-${s})`, threshold: TEXT_THRESHOLD },
+  ]),
+
+  // Base layer content — GRAMMAR.md §9. A framework whose links aren't
+  // measured doesn't keep its AA promise on running text.
+  ...SURFACES.map((s) => ({
+    name: `link / ${s}`,
+    fg: 'var(--ms-link)',
+    bg: `var(--ms-${s})`,
+    threshold: TEXT_THRESHOLD,
+  })),
+  { name: 'text / mark', fg: 'var(--ms-text)', bg: 'var(--ms-mark)', threshold: TEXT_THRESHOLD },
+  { name: 'code / bg-subtle', fg: 'var(--ms-text)', bg: 'var(--ms-bg-subtle)', threshold: TEXT_THRESHOLD },
+
+  // Primary fill.
+  { name: 'primary-fg / primary', fg: 'var(--ms-primary-fg)', bg: 'var(--ms-primary)', threshold: TEXT_THRESHOLD },
+  { name: 'primary-fg / primary-hover', fg: 'var(--ms-primary-fg)', bg: 'var(--ms-primary-hover)', threshold: TEXT_THRESHOLD },
+
+  // Both steps of each intent.
+  ...INTENTIONS.flatMap((i) => [
+    { name: `${i} solid`, fg: onFill(i), bg: `var(--ms-${i})`, threshold: TEXT_THRESHOLD },
+    ...SURFACES.filter((s) => s !== 'bg-subtle').map((s) => ({
+      name: `${i} text / ${s}`,
+      fg: textStep(i),
+      bg: `var(--ms-${s})`,
+      threshold: TEXT_THRESHOLD,
+    })),
+  ]),
+
+  /* Text laid on an overlay. The measured background is the absolute worst
+     case — an all-white photograph — recomposed here as an opaque color,
+     since a ratio means nothing on a translucent color. This is the check
+     that fixes the 65% figure of the two overlays: below it, the promise no
+     longer holds on a bright image. */
+  ...['hero', 'article'].map((b) => ({
+    name: `${b} overlay / white photo`,
+    fg: 'oklch(0.985 0 0)',
+    bg: 'color-mix(in srgb, oklch(0 0 0) 65%, oklch(1 0 0))',
+    threshold: TEXT_THRESHOLD,
+  })),
+
+  // Non-text: only what has no other way of being identified (§6).
+  { name: 'border-control / surface', fg: 'var(--ms-border-control)', bg: 'var(--ms-surface)', threshold: NON_TEXT_THRESHOLD },
+  { name: 'border-control / bg', fg: 'var(--ms-border-control)', bg: 'var(--ms-bg)', threshold: NON_TEXT_THRESHOLD },
+  { name: 'ring / bg', fg: 'var(--ms-ring)', bg: 'var(--ms-bg)', threshold: NON_TEXT_THRESHOLD },
+  { name: 'ring / surface', fg: 'var(--ms-ring)', bg: 'var(--ms-surface)', threshold: NON_TEXT_THRESHOLD },
+
+  /* The three blocks that carry information through a shape's color alone:
+     a progress bar's fill against its track, the spinner's ring against the
+     page, the active tab's underline against its bar. No label backs them
+     up — they fall under WCAG 1.4.11. */
+  { name: 'progress bar / track', fg: 'var(--ms-primary)', bg: 'var(--ms-surface-hover)', threshold: NON_TEXT_THRESHOLD },
+  { name: 'spinner / bg', fg: 'var(--ms-primary)', bg: 'var(--ms-bg)', threshold: NON_TEXT_THRESHOLD },
+  { name: 'active tab / surface', fg: 'var(--ms-primary)', bg: 'var(--ms-surface)', threshold: NON_TEXT_THRESHOLD },
+  { name: 'active tab / bg-subtle', fg: 'var(--ms-primary)', bg: 'var(--ms-bg-subtle)', threshold: NON_TEXT_THRESHOLD },
+
+  // Background utilities, measured on the real class rather than the
+  // formula. It's the only way to catch a wiring mistake: a class pointing
+  // at the wrong token would produce a wrong ratio here, while the formula
+  // taken in isolation would still read correct.
+  ...['primary', ...INTENTIONS, 'surface', 'muted'].map((s) => ({
+    name: `.ms-bg-${s}`,
+    class: `ms-bg-${s}`,
+    threshold: TEXT_THRESHOLD,
+  })),
+
+  /* The three painted variants, on the reference block. `ms-soft` carries
+     its own background; `ms-outline` and `ms-ghost` are transparent, so
+     they're measured against the page background they let show through.
+
+     `gradient` is in the list because it's an intent like the other five:
+     its four variants derive from `--_i` through the same formulas, so they
+     belong in the same sweep rather than in a special case. */
+  ...['primary', ...INTENTIONS, 'gradient'].flatMap((i) => [
+    { name: `btn solid ${i}`, class: `ms-btn ms-solid ms-${i}`, threshold: TEXT_THRESHOLD },
+    { name: `btn soft ${i}`, class: `ms-btn ms-soft ms-${i}`, threshold: TEXT_THRESHOLD },
+    { name: `btn outline ${i}`, class: `ms-btn ms-outline ms-${i}`, bg: 'var(--ms-bg)', threshold: TEXT_THRESHOLD },
+    { name: `btn ghost ${i}`, class: `ms-btn ms-ghost ms-${i}`, bg: 'var(--ms-bg)', threshold: TEXT_THRESHOLD },
+  ]),
+
+  /* Hovering a fill: it's a visible state, it holds the same thresholds.
+     `gradient` reads its token rather than `--ms-gradient`, which doesn't
+     exist: the intent's color IS the ramp's low stop. */
+  ...['primary', ...INTENTIONS, 'gradient'].map((i) => {
+    const token = i === 'gradient' ? '--ms-gradient-to' : `--ms-${i}`;
+    return {
+      name: `btn solid ${i} hover`,
+      fg: `oklch(from var(${token}) clamp(0, (0.65 - l) * 100, 1) 0 0)`,
+      bg: `color-mix(in oklab, var(${token}) 86%, var(--ms-text))`,
+      threshold: TEXT_THRESHOLD,
+    };
+  }),
+
+  /* The ramp's high stop, at rest and hovered. Measured as a formula rather
+     than through the class: the ramp lives in `background-image`, and the
+     probe reads `background-color` — which on a gradient says nothing about
+     what's seen. A failure here means the ramp has drifted past the pivot and
+     must be shortened, never that the text should be picked by hand. */
+  {
+    name: 'gradient ramp high',
+    fg: BRAND_TEXT,
+    bg: 'var(--ms-gradient-from)',
+    threshold: TEXT_THRESHOLD,
+  },
+  {
+    name: 'gradient ramp high hover',
+    fg: BRAND_TEXT,
+    bg: 'color-mix(in oklab, var(--ms-gradient-from) 86%, var(--ms-text))',
+    threshold: TEXT_THRESHOLD,
+  },
+
+  /* The far end of the TEXT ramp — `ms-price`, `ms-stat`'s value and
+     `ms-step`'s current number, which paint their glyphs with it. The near
+     end is `--_i-text` itself, already covered. Measured on both page
+     surfaces a figure actually sits on. */
+  ...['bg', 'surface'].map((s) => ({
+    name: `gradient text far / ${s}`,
+    fg: `oklch(from ${GRADIENT_TEXT} calc(l + (var(--ms-i-text-min) - 0.36) * 0.5) c calc(h - 60))`,
+    bg: `var(--ms-${s})`,
+    threshold: TEXT_THRESHOLD,
+  })),
+];
+
+// Rebundled from the sources rather than read from dist/: the test must
+// never be able to pass against a stale artifact.
+const css = bundle({
+  filename: 'src/minstyle.css',
+  targets: browserslistToTargets(browserslist()),
+  exclude: Features.LightDark,
+}).code.toString();
+
+const measure = (list) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+  // One probe per check, all placed BEFORE any reading happens. Mutating an
+  // element and reading it back right away returns a stale relative color —
+  // that's the DESIGN.md §10 trap, and it applies here too, not only on mode
+  // change.
+  const probes = list.map((c) => {
+    const node = document.createElement('div');
+    if (c.class) node.className = c.class;
+    else node.style.color = c.fg;
+
+    // The background is carried by a separate probe: on a transparent
+    // variant, `background-color` says nothing about what's actually seen.
+    const backdrop = document.createElement('div');
+    backdrop.style.color = c.bg ?? '';
+
+    document.body.append(node, backdrop);
+    return { node, backdrop: c.bg ? backdrop : null };
+  });
+
+  // A single forced reflow, after everything is in place.
+  void document.body.offsetHeight;
+
+  const read = (computed) => {
+    // Without clearRect, fillRect composites over the previous pixel: a
+    // translucent color would be measured on top of the previous check.
+    ctx.clearRect(0, 0, 1, 1);
+    // Sentinel: if the assignment fails, fillStyle keeps its value.
+    ctx.fillStyle = 'rgb(1, 2, 3)';
+    ctx.fillStyle = computed;
+    ctx.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+    if (r === 1 && g === 2 && b === 3) throw new Error(`unreadable color: ${computed}`);
+    // A ratio means nothing on a translucent color: what's seen depends on
+    // what's underneath, which the probe doesn't know.
+    if (a !== 255) throw new Error(`translucent color, ratio not measurable: ${computed}`);
+    return [r, g, b];
+  };
+
+  const luminance = ([r, g, b]) => {
+    const lin = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  };
+
+  return list.map((c, n) => {
+    const { node, backdrop } = probes[n];
+    const style = getComputedStyle(node);
+    const pair = [
+      read(style.color),
+      read(backdrop ? getComputedStyle(backdrop).color : style.backgroundColor),
+    ];
+    const [a, b] = pair.map(luminance).sort((x, y) => y - x);
+    return { ...c, ratio: (a + 0.05) / (b + 0.05) };
+  });
+};
+
+const browser = await chromium.launch();
+let failures = 0;
+
+for (const mode of ['light', 'dark']) {
+  const context = await browser.newContext({ colorScheme: mode });
+  const page = await context.newPage();
+  await page.setContent(`<style>${css}</style>`);
+
+  const results = await page.evaluate(measure, checks);
+  await context.close();
+
+  console.log(`\n${mode === 'light' ? 'Light' : 'Dark'} — ${results.length} checks`);
+  for (const r of results) {
+    const ok = r.ratio >= r.threshold;
+    if (!ok) failures++;
+    console.log(
+      `  ${ok ? '·' : '✗'} ${r.name.padEnd(28)} ${r.ratio.toFixed(2).padStart(6)} : 1   (min ${r.threshold})`,
+    );
+  }
+}
+
+await browser.close();
+
+if (failures > 0) {
+  console.error(`\n${failures} check(s) below threshold.`);
+  process.exit(1);
+}
+console.log('\nNo failures.');

@@ -1,33 +1,86 @@
 {
-	"name": "minstyle.io",
-	"version": "2.0.2",
-	"description": "A simple CSS Framework !",
-	"main": "dist/minstyle.io.css",
-	"author": "Rémi MARION",
-	"homepage": "https://minstyle.io",
-	"license": "MIT",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/Airmime/minstyle.io.git"
-	},
-	"keywords": [
-		"minstyle",
-		"minstyle.io",
-		"css",
-		"framework",
-		"css",
-		"simple",
-		"design",
-		"html",
-		"interface",
-		"front-end",
-		"responsive",
-		"sass",
-		"scss",
-		"html",
-		"html5"
-	],
-	"bugs": {
-		"url": "https://github.com/Airmime/minstyle.io/issues"
-	}
+  "name": "minstyle.io",
+  "version": "3.0.0-alpha.0",
+  "description": "Agent-native CSS framework: semantic components, zero runtime JavaScript, zero build step for consumers.",
+  "type": "module",
+  "main": "dist/minstyle.css",
+  "style": "dist/minstyle.css",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./dist/minstyle.css",
+    "./min": "./dist/minstyle.min.css",
+    "./classes.json": "./dist/minstyle.classes.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "src",
+    "bin",
+    "tools/check.mjs",
+    "tools/grammar.mjs",
+    "tools/init.mjs",
+    "README.md",
+    "LICENSE",
+    "SKILL.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "manifest": "node tools/manifest.mjs",
+    "demo": "npm run manifest && node tools/demo.mjs",
+    "docs": "npm run manifest && node tools/docs.mjs && node tools/skill.mjs",
+    "check": "node bin/minstyle.mjs check",
+    "test": "npm run test:check && npm run test:init && npm run test:contrast && npm run test:a11y && npm run test:visual",
+    "test:check": "node tools/test-check.mjs",
+    "test:init": "node tools/test-init.mjs",
+    "test:contrast": "node tools/contrast.mjs",
+    "test:a11y": "node tools/a11y.mjs",
+    "test:visual": "node tools/visual.mjs",
+    "test:visual:update": "node tools/visual.mjs --update",
+    "prepublishOnly": "npm run build && npm run manifest && npm run docs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "browserslist": "^4.28.8",
+    "browserslist-config-baseline": "^0.5.0",
+    "lightningcss": "^1.33.0",
+    "pixelmatch": "^7.2.0",
+    "playwright": "^1.62.1",
+    "pngjs": "^7.0.0"
+  },
+  "author": "Rémi MARION",
+  "homepage": "https://minstyle.io",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Airmime/minstyle.io.git"
+  },
+  "keywords": [
+    "minstyle",
+    "minstyle.io",
+    "css",
+    "framework",
+    "agent-native",
+    "design-tokens",
+    "oklch",
+    "a11y",
+    "dark-mode",
+    "simple",
+    "design",
+    "html",
+    "interface",
+    "front-end",
+    "responsive"
+  ],
+  "bugs": {
+    "url": "https://github.com/Airmime/minstyle.io/issues"
+  },
+  "bin": {
+    "minstyle": "bin/minstyle.mjs"
+  }
 }

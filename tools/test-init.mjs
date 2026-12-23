@@ -1,0 +1,64 @@
+/* `minstyle init` self-test — exit criterion for milestone 5.
+   Runs against a scratch directory, never against this repo: init writes
+   into the CONSUMER's project. */
+
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { init } from './init.mjs';
+
+const failures = [];
+const check = (ok, msg) => { if (!ok) failures.push(msg); };
+
+// 1. A vierge project: the 3 files land at the right place.
+const fresh = mkdtempSync(join(tmpdir(), 'minstyle-init-'));
+const written = init(fresh);
+check(written.length === 3, `expected 3 files written, got ${written.length}: ${written.join(', ')}`);
+
+const agents = readFileSync(join(fresh, 'AGENTS.md'), 'utf8');
+check(agents.includes('<!-- BEGIN:minstyle-agent-rules -->'), 'AGENTS.md missing marker');
+check(agents.includes('npx minstyle check'), 'AGENTS.md missing the check instruction');
+
+const claude = readFileSync(join(fresh, 'CLAUDE.md'), 'utf8');
+check(claude.includes('@AGENTS.md'), 'CLAUDE.md should import AGENTS.md');
+
+const cursor = readFileSync(join(fresh, '.cursor/rules/minstyle.mdc'), 'utf8');
+check(cursor.startsWith('---\n'), '.cursor/rules/minstyle.mdc should start with frontmatter');
+
+// 2. Re-running on the same project: idempotent, nothing reported as changed.
+const again = init(fresh);
+check(again.length === 0, `re-running should change nothing, changed: ${again.join(', ')}`);
+check(readFileSync(join(fresh, 'AGENTS.md'), 'utf8') === agents, 'AGENTS.md drifted on a no-op run');
+
+rmSync(fresh, { recursive: true, force: true });
+
+// 3. A project with its own AGENTS.md, no markers: content is kept, the
+//    block is appended rather than the file being overwritten.
+const existing = mkdtempSync(join(tmpdir(), 'minstyle-init-'));
+writeFileSync(join(existing, 'AGENTS.md'), '# Project rules\n\nUse tabs, not spaces.\n');
+init(existing);
+const merged = readFileSync(join(existing, 'AGENTS.md'), 'utf8');
+check(merged.includes('Use tabs, not spaces.'), 'pre-existing AGENTS.md content was lost');
+check(merged.includes('<!-- BEGIN:minstyle-agent-rules -->'), 'marker block was not appended');
+
+// 4. Re-running after the vocabulary changes: only what's between the
+//    markers is replaced, everything else — including hand-written content
+//    before it — survives.
+writeFileSync(
+  join(existing, 'AGENTS.md'),
+  merged.replace('minstyle.io: semantic CSS classes', 'STALE TEXT'),
+);
+init(existing);
+const refreshed = readFileSync(join(existing, 'AGENTS.md'), 'utf8');
+check(!refreshed.includes('STALE TEXT'), 'stale content inside the markers was not replaced');
+check(refreshed.includes('Use tabs, not spaces.'), 'hand-written content outside the markers was lost');
+
+rmSync(existing, { recursive: true, force: true });
+
+if (failures.length > 0) {
+  console.error(`${failures.length} discrepancy(ies):`);
+  for (const f of failures) console.error(`  ✗ ${f}`);
+  process.exit(1);
+}
+
+console.log('minstyle init self-test: conforms.');

@@ -1,0 +1,7 @@
+# Baseline "widely available".
+extends browserslist-config-baseline
+
+# Except Firefox, raised to 128: relative color oklch(from …) only landed in that
+# version, and the derived text and label colors depend on it entirely.
+not firefox < 128
+not and_ff < 128

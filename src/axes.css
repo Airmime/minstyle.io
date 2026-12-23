@@ -1,0 +1,629 @@
+/* Axes — GRAMMAR.md §3. The 26 modifiers, all here.
+
+   Layer placed AFTER ms.elements and ms.components (DESIGN.md §9): at equal
+   specificity, source order decides, and an axis must win. This is also why
+   the compound rules `.ms-{block}.ms-{word}` live here and not with their
+   block — otherwise a default set further down in the block's layer would
+   silently overwrite the axis.
+
+   Two forms coexist, and the distinction isn't arbitrary:
+   - an axis whose effect is identical everywhere is written once, without a
+     block;
+   - an axis whose effect depends on the block is written as a compound
+     selector.
+
+   The local-variable protocol is described at the top of elements.css. */
+
+/* ---- Intent (5). Sets --_i; --_i-text and --_on derive from it at the
+   block, without any value ever being written twice. */
+
+.ms-primary { --_i: var(--ms-primary); }
+.ms-success { --_i: var(--ms-success); }
+.ms-warning { --_i: var(--ms-warning); }
+.ms-danger { --_i: var(--ms-danger); }
+.ms-info { --_i: var(--ms-info); }
+
+/* The sixth intent — added 2026-08-17 (GRAMMAR.md §11.2). It names the
+   project's identity where the other five name a status, and the exception
+   is argued in DESIGN.md §1.1 rather than discovered here.
+
+   It behaves as an intent in every respect: it sets `--_i`, so `--_i-text`
+   and `--_on` derive from it without a single extra line, and every block
+   carrying the Intent axis takes it. What it adds is `--_grad` — the ramp
+   that replaces the flat fill wherever a fill is actually painted, further
+   down.
+
+   `--_i` is the ramp's low stop rather than its middle: it's the V2 coral,
+   it's the end that governs contrast, and a border or a text step drawn
+   from it lands where the eye expects the brand to sit. */
+.ms-gradient {
+  --_i: var(--ms-gradient-to);
+  --_grad: linear-gradient(135deg, var(--ms-gradient-from), var(--_i));
+  --_grad-hover: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--ms-gradient-from) 86%, var(--ms-text)),
+    color-mix(in oklab, var(--_i) 86%, var(--ms-text))
+  );
+
+  /* Every surface that already paints `background-color: var(--_i)` reads
+     this too, so the ramp reaches ms-switch, ms-bar, ms-rating, ms-gauge,
+     ms-hero, ms-pagination and ms-line without a rule apiece. The three
+     unpainted variants switch it back off, below — they pass after this
+     rule at equal specificity, which is exactly what source order is for. */
+  --_fill-img: var(--_grad);
+
+  /* A SECOND ramp, for text. It can't be `--_grad`: that one runs up to
+     lightness 0.85, which as text on a white page measures 1.73:1.
+
+     It starts at `--_i-text` — the step §4.2 already clamps and
+     `test:contrast` already measures — and moves AWAY from the page, never
+     toward it. The direction comes free from `--ms-i-text-min`, which is 0
+     in light mode and 0.72 in dark: the expression yields -0.18 on a light
+     page and +0.18 on a dark one, so both ends are always at least as
+     contrasted as the flat text they replace. Same argument as the fill
+     ramp, on the axis the text cares about. */
+  --_grad-text: linear-gradient(
+    135deg,
+    var(--_i-text),
+    oklch(
+      from var(--_i-text)
+      calc(l + (var(--ms-i-text-min) - 0.36) * 0.5)
+      c
+      calc(h - 60)
+    )
+  );
+}
+
+/* ---- Size (5). Same word, same scale, across all blocks: --_fs carries the
+   text, --_k the padding. Parts inherit it (PT-10). */
+
+.ms-xs { --_fs: var(--ms-text-xs); --_k: 0.625; }
+.ms-sm { --_fs: var(--ms-text-sm); --_k: 0.8; }
+.ms-md { --_fs: var(--ms-text-md); --_k: 1; }
+.ms-lg { --_fs: var(--ms-text-lg); --_k: 1.25; }
+.ms-xl { --_fs: var(--ms-text-xl); --_k: 1.5; }
+
+/* On a layout, size is a width or a spacing, not text. ms-md isn't listed
+   here: it's the block's default, the rule would be a duplicate. */
+.ms-container.ms-xs { --_max: 36rem; }
+.ms-container.ms-sm { --_max: 48rem; }
+.ms-container.ms-lg { --_max: 80rem; }
+.ms-container.ms-xl { --_max: 96rem; }
+
+/* On the shell, size is the sidebar's width — same treatment as
+   `ms-container`, whose size is a maximum width. */
+.ms-shell.ms-xs { --_side: 12rem; }
+.ms-shell.ms-sm { --_side: 14rem; }
+.ms-shell.ms-lg { --_side: 18rem; }
+.ms-shell.ms-xl { --_side: 22rem; }
+
+.ms-footer.ms-xs { --_p: var(--ms-space-3); }
+.ms-footer.ms-sm { --_p: var(--ms-space-5); }
+.ms-footer.ms-lg { --_p: var(--ms-space-10); }
+.ms-footer.ms-xl { --_p: calc(var(--ms-space-10) * 1.6); }
+
+/* ---- Variant (5). Sets the painted triplet. Text is never chosen by hand:
+   `--_on` on a solid fill, `--_i-text` on a page background — both are
+   clamped by the mode, so AA by construction (DESIGN.md §4.2, §5).
+
+   The default — ms-solid — is carried by the same rule as the modifier: the
+   value is thus written only once, and a block with no variant class
+   receives it through the `:where()` selector, of zero specificity.
+
+   Only one block is excluded: `ms-alert` doesn't accept ms-ghost. With no
+   fill and no border, an alert no longer signals anything — and since MS005
+   isn't implemented, CSS is the only place that can refuse it. */
+
+:where(.ms-btn, .ms-badge, .ms-alert),
+.ms-solid {
+  --_bg: var(--_i);
+  --_fg: var(--_on);
+  --_bd: var(--_i);
+  --_bg-hover: color-mix(in oklab, var(--_i) 86%, var(--ms-text));
+}
+
+.ms-outline {
+  --_fill-img: none;
+  --_bg: transparent;
+  --_fg: var(--_i-text);
+  --_bd: var(--_i-text);
+  --_bg-hover: color-mix(in oklab, var(--_i) 12%, var(--ms-bg));
+}
+
+.ms-soft {
+  --_fill-img: none;
+  --_bg: color-mix(in oklab, var(--_i) 14%, var(--ms-bg));
+  --_fg: var(--_i-text);
+  --_bd: transparent;
+  --_bg-hover: color-mix(in oklab, var(--_i) 24%, var(--ms-bg));
+}
+
+.ms-ghost:not(.ms-alert) {
+  --_fill-img: none;
+  --_bg: transparent;
+  --_fg: var(--_i-text);
+  --_bd: transparent;
+  --_bg-hover: color-mix(in oklab, var(--_i) 12%, var(--ms-bg));
+}
+
+/* The ramp replaces the flat fill — and only the fill. `ms-outline`,
+   `ms-soft` and `ms-ghost` don't paint one: under them `ms-gradient` is an
+   ordinary intent, and `--_i-text` gives the coral edging or wash on its
+   own, with no rule of its own. Hence the three `:not()` rather than a
+   compound with `ms-solid`: the default variant is written nowhere, so it
+   can only be matched by excluding the other three.
+
+   Which surface carries the fill depends on the block, so it's a compound
+   selector — the distinction stated at the top of this file. On these three
+   it's the node itself; `ms-hero` and `ms-progress` are further down. */
+.ms-btn.ms-gradient:not(.ms-outline):not(.ms-soft):not(.ms-ghost),
+.ms-badge.ms-gradient:not(.ms-outline):not(.ms-soft):not(.ms-ghost),
+.ms-alert.ms-gradient:not(.ms-outline):not(.ms-soft) {
+  background-image: var(--_grad);
+  /* A background image is CLIPPED to the border box but SIZED from the
+     padding box, and it repeats. So the border strip shows the tail of the
+     previous tile — the ramp's dark end butted against its light start,
+     which reads as a bright seam down the leading edge. Sizing from the
+     border box instead makes the ramp cover the strip it is clipped to. */
+  background-origin: border-box;
+  /* `ms-solid` paints the border in `--_i`, which on a flat fill is the fill
+     itself and so invisible. Against a ramp it stops matching everywhere but
+     the low end. The width stays — the geometry is `ms-solid`'s. */
+  --_bd: transparent;
+}
+
+/* The ramp is repainted rather than the color underneath it: a
+   `background-color` set under an opaque image changes nothing on screen.
+   The swap is instant — a gradient doesn't interpolate, and faking the fade
+   would cost the pseudo-element `ms-loading` already spends. */
+.ms-btn.ms-gradient:not(.ms-outline):not(.ms-soft):not(.ms-ghost):hover,
+.ms-btn.ms-gradient.ms-active:not(.ms-outline):not(.ms-soft):not(.ms-ghost),
+.ms-badge.ms-gradient.ms-active:not(.ms-outline):not(.ms-soft):not(.ms-ghost) {
+  background-image: var(--_grad-hover);
+}
+
+/* The bar, not the track. `--_bar` already reads `--_i`, so only the image
+   is added; `ms-soft` lightens the bar and keeps it flat. */
+.ms-progress.ms-gradient:not(.ms-soft) { --_bar-img: var(--_grad); }
+
+/* The gauge's arc is a `conic-gradient`, and a gradient can't be nested in
+   one: the ramp is played along the sweep instead, which is the reading a
+   radial gauge wants anyway. `--_arc-from` defaults to `--_i` on the block,
+   so the other five intents stay a single flat color. */
+.ms-gauge.ms-gradient { --_arc-from: var(--ms-gradient-from); }
+
+/* Same seam as on the button, on the two other blocks that pair a fill with
+   a border of the same color: against a ramp `--_i` only matches at the low
+   end. The switch keeps its unchecked border — that one is `--ms-border-control`
+   and carries the 3:1 of an unlabelled control (DESIGN.md §6). */
+.ms-switch.ms-gradient:checked,
+.ms-pagination.ms-gradient .ms-pagination-link.ms-active {
+  border-color: transparent;
+  background-origin: border-box;
+}
+
+/* The quote's accent bar is a pseudo-element, so it takes the ramp as a
+   background like any other surface. */
+.ms-quote.ms-gradient::before { background-image: var(--_fill-img); }
+
+/* Text that carries the intent takes the text ramp — never `--_grad`. */
+.ms-price.ms-gradient,
+.ms-stat.ms-gradient .ms-stat-value,
+.ms-step.ms-gradient .ms-step-item[aria-current]::before {
+  background-image: var(--_grad-text);
+  background-clip: text;
+  color: transparent;
+}
+
+/* `background-clip: text` is dropped under forced colors and the text would
+   vanish with it — the same trap as `ms-quote`'s bar. */
+@media (forced-colors: active) {
+  .ms-price.ms-gradient,
+  .ms-stat.ms-gradient .ms-stat-value,
+  .ms-step.ms-gradient .ms-step-item[aria-current]::before {
+    background-image: none;
+    color: CanvasText;
+  }
+}
+
+/* Two blocks set their border after the four variants: on them, the border
+   isn't decoration but the block itself. On `ms-field` it alone carries the
+   3:1 of a control with no visible label (DESIGN.md §6); on `ms-quote` it's
+   the accent bar, without which only a paragraph remains. Placed here, they
+   escape `ms-soft` and `ms-ghost` — which both set `--_bd: transparent` —
+   and stay tintable by Intent, handled further below. */
+.ms-field { --_bd: var(--ms-border-control); }
+.ms-quote { --_bd: var(--_i); }
+
+/* On a quote, `ms-outline` adds the frame; the bar remains the accent. The
+   frame is complete — the bar has no longer been the left border since it
+   got rounded caps, it now sits just inside it. */
+.ms-quote.ms-outline {
+  border: var(--ms-border-width) solid var(--ms-border);
+}
+
+/* The avatar's ring is offset: placed on the border, it would crop the
+   image. */
+.ms-avatar.ms-outline { box-shadow: 0 0 0 2px var(--ms-border-strong); }
+
+/* The progress bar has no triplet to repaint: a single color, passed to the
+   three pseudo-elements via --_bar (elements.css). */
+.ms-progress.ms-soft { --_bar: color-mix(in oklab, var(--_i) 45%, var(--ms-bg)); }
+
+/* On a card, a table or a menu, the variant describes a surface treatment,
+   not an intent fill. */
+.ms-card.ms-solid { background-color: var(--ms-surface); }
+.ms-card.ms-outline { background-color: transparent; }
+.ms-card.ms-soft { background-color: var(--ms-bg-subtle); border-color: transparent; }
+
+.ms-table.ms-outline { border: var(--ms-border-width) solid var(--ms-border); }
+
+/* On the grouped list, same reading as on the card: ms-solid (the default,
+   bordered and filled) stays written once, in the block's layer. */
+.ms-list.ms-outline { background-color: transparent; }
+.ms-list.ms-ghost { border-color: transparent; background-color: transparent; }
+
+.ms-menu.ms-solid { background-color: var(--ms-surface); }
+.ms-menu.ms-ghost { background-color: transparent; border-block-end-color: transparent; }
+
+/* On ms-tab, the variant changes the nature of the control, not just its
+   paint. `ms-solid` — the default — underlines: nothing to write, the
+   geometry is already the block's own. The other three replace it. */
+
+.ms-tab.ms-soft {
+  padding: var(--ms-space-1);
+  border-radius: var(--_r);
+  background-color: var(--ms-bg-subtle);
+}
+
+.ms-tab.ms-soft .ms-tab-link {
+  border-block-end-color: transparent;
+  border-radius: var(--ms-radius-sm);
+}
+
+.ms-tab.ms-outline .ms-tab-link {
+  border: var(--ms-border-width) solid transparent;
+  border-radius: var(--ms-radius-sm) var(--ms-radius-sm) 0 0;
+}
+
+.ms-tab.ms-ghost .ms-tab-link { border-block-end-color: transparent; }
+
+/* Pagination reads the painted triplet like a button: its links are
+   controls, not navigation text. Only the active state is repainted — an
+   inactive link stays discreet, regardless of variant. */
+.ms-pagination.ms-outline .ms-pagination-link { border-color: var(--ms-border); }
+
+/* Profile card, breadcrumb and thumbnail: the variant describes surface
+   treatment. `ms-ghost` is their default — nothing to write — because they
+   most often already live inside a container that carries the frame. */
+.ms-user.ms-solid { background-color: var(--ms-surface); }
+.ms-user.ms-outline { border-color: var(--ms-border); }
+
+.ms-breadcrumb.ms-soft,
+.ms-breadcrumb.ms-outline {
+  padding-block: calc(var(--ms-space-2) * var(--_d));
+  padding-inline: calc(var(--ms-space-3) * var(--_d));
+  border-radius: var(--ms-radius);
+}
+
+.ms-breadcrumb.ms-soft { background-color: var(--ms-bg-subtle); }
+.ms-breadcrumb.ms-outline { border: var(--ms-border-width) solid var(--ms-border); }
+
+.ms-article.ms-outline {
+  padding: calc(var(--ms-space-4) * var(--_d));
+  border-color: var(--ms-border);
+}
+
+/* On the accordion and the empty state, as on the card, the variant
+   describes surface treatment. `ms-ghost` on an accordion is the reference
+   rendering of an FAQ: no more frame, only a hairline between questions. */
+
+.ms-accordion.ms-outline > details { background-color: transparent; }
+
+.ms-accordion.ms-ghost > details {
+  border-color: transparent;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+/* The hairline must stay **between** items, never under the last one: that's
+   what distinguishes a list from a table. Hence `+ details` and not
+   `> details`. */
+.ms-accordion.ms-ghost > details + details {
+  margin-block-start: 0;
+  border-block-start-color: var(--ms-border);
+}
+
+/* On the stat, the variant describes surface treatment. The default is
+   bare — no fill, no border: a row of six framed stats would read as six
+   panels, when it's a single piece of information across six columns. */
+
+.ms-stat.ms-solid {
+  border-color: var(--ms-border);
+  background-color: var(--ms-surface);
+}
+
+.ms-stat.ms-outline { border-color: var(--ms-border); }
+.ms-stat.ms-soft { background-color: var(--ms-bg-subtle); }
+
+/* Value and label on one line, aligned on the baseline — otherwise a 24px
+   figure and a 13px label float relative to each other. */
+.ms-stat.ms-inline {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--ms-space-2);
+}
+
+/* On steps, the variant dresses the item, not the container, which is just
+   a row. The default is the bordered card. */
+
+.ms-step.ms-outline .ms-step-item { background-color: transparent; }
+
+.ms-step.ms-ghost .ms-step-item {
+  padding-inline: 0;
+  border-color: transparent;
+  background-color: transparent;
+}
+
+/* Layout — the vertical version. Cards give way to a continuous rail, and
+   that's what makes a `ms-timeline` block unnecessary (PT-20): same markup,
+   same vocabulary, a single spacing class. */
+.ms-step.ms-stacked {
+  flex-direction: column;
+  gap: 0;
+}
+
+.ms-step.ms-stacked .ms-step-item {
+  border: 0;
+  border-inline-start: 2px solid var(--ms-border);
+  border-radius: 0;
+  background-color: transparent;
+  padding-block-end: calc(var(--ms-space-6) * var(--_d));
+}
+
+.ms-step.ms-stacked .ms-step-item[aria-current] { border-inline-start-color: var(--_i); }
+
+/* The dashed line is the empty state's default: it says "frame awaiting
+   content" where a solid line says "panel". `ms-outline` therefore
+   explicitly requests the panel — without this rule, writing the variant
+   would change nothing on screen, which is the worst kind of result: valid,
+   silent, and wrong. */
+.ms-empty.ms-outline { border-style: solid; }
+
+.ms-empty.ms-ghost { border-color: transparent; }
+
+/* The hero is the only block where the variant paints an intent fill across
+   the full width: that's its reason for being. */
+.ms-hero.ms-solid { background-color: var(--_i); background-image: var(--_fill-img); color: var(--_on); }
+
+/* The one block where the intent paints on its own, without a variant. A
+   hero is bare until `ms-solid` or `ms-soft` says otherwise — that's the
+   block's own rule, and `ms-hero ms-primary` is correctly unpainted. But
+   `ms-gradient` has no other effect here: leave it unpainted and the word is
+   inert, which is the R1 problem again. So it paints, and `ms-soft` still
+   takes precedence — it passes later with the same specificity. */
+.ms-hero.ms-gradient {
+  background-image: var(--_fill-img);
+  color: var(--_on);
+}
+
+.ms-hero.ms-gradient .ms-hero-subtitle { color: inherit; }
+
+.ms-hero.ms-soft {
+  background-color: color-mix(in oklab, var(--_i) 14%, var(--ms-bg));
+  color: var(--_i-text);
+}
+
+/* The subtitle is a notch more subdued than the title — but "subdued" is
+   relative to the page background, and a painted hero no longer has that
+   background. On a solid fill as on a wash, `--ms-text-muted` falls below
+   4.5:1; the subtitle therefore takes on the color the variant just applied
+   to the block, exactly as it already does under an overlay. The two
+   resulting pairs are measured on every `test:contrast` run: those of
+   `ms-btn ms-solid` and `ms-btn ms-soft`, with the same formulas. */
+.ms-hero.ms-solid .ms-hero-subtitle,
+.ms-hero.ms-soft .ms-hero-subtitle {
+  color: inherit;
+}
+
+/* ---- Shape (3). ms-rounded is the default: writing it must produce the
+   block's own radius, not the generic one. Hence the two compound rules. */
+
+.ms-sharp { --_r: 0; }
+.ms-rounded { --_r: var(--ms-radius); }
+.ms-pill { --_r: var(--ms-radius-full); }
+
+.ms-badge.ms-rounded { --_r: var(--ms-radius-sm); }
+.ms-card.ms-rounded { --_r: var(--ms-radius-lg); }
+
+/* ---- State (3). ms-disabled is only used where no native attribute
+   exists: on a <button> or an <input>, it's an MS005b error.
+
+   The only modifier deliberately made universal: "rendered unavailable" has
+   the same meaning on any node, and qualifying it would cost bytes without
+   protecting anything. */
+
+.ms-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ms-loading is reserved for the button. Left unqualified, it set
+   `color: transparent` on ms-switch — whose thumb is painted in
+   currentcolor — and made it disappear. */
+.ms-btn.ms-loading {
+  position: relative;
+  color: transparent;
+  pointer-events: none;
+}
+
+/* `inset: 0` + auto margin rather than a 50% offset: a translate is
+   physical, it pushed the ring out of the button in RTL. */
+.ms-btn.ms-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  inline-size: 1em;
+  block-size: 1em;
+  border: 2px solid color-mix(in oklab, var(--_fg) 30%, transparent);
+  border-block-start-color: var(--_fg);
+  border-radius: var(--ms-radius-full);
+  animation: ms-spin 0.6s linear infinite;
+}
+
+/* Slowed down, never stopped: frozen, it would signal a crash (DESIGN.md
+   §8). */
+@media (prefers-reduced-motion: reduce) {
+  .ms-btn.ms-loading::after { animation-duration: 2.4s; }
+}
+
+@keyframes ms-spin {
+  to { rotate: 360deg; }
+}
+
+.ms-btn.ms-active,
+.ms-badge.ms-active { background-color: var(--_bg-hover); }
+
+.ms-menu-link.ms-active {
+  background-color: var(--ms-surface-hover);
+  color: var(--ms-text);
+  font-weight: var(--ms-weight-medium);
+}
+
+.ms-list-link.ms-active {
+  background-color: var(--ms-surface-hover);
+  color: var(--ms-text);
+  font-weight: var(--ms-weight-medium);
+}
+
+/* The active tab: the bar by default, a solid chip in segmented mode. Both
+   rules are compounded with the variant — it's the only place in the
+   framework where a state's rendering changes depending on it. */
+.ms-tab-link.ms-active {
+  border-block-end-color: var(--ms-primary);
+  color: var(--ms-text);
+  font-weight: var(--ms-weight-medium);
+}
+
+.ms-tab.ms-soft .ms-tab-link.ms-active {
+  background-color: var(--ms-surface);
+  color: var(--ms-text);
+}
+
+.ms-tab.ms-outline .ms-tab-link.ms-active {
+  border-color: var(--ms-border);
+  border-block-end-color: var(--ms-surface);
+  background-color: var(--ms-surface);
+}
+
+/* The current page of a pagination is an intent fill, like a solid button:
+   it's the only cue when the labels are digits. */
+.ms-pagination-link.ms-active {
+  border-color: var(--_i);
+  background-color: var(--_i);
+  background-image: var(--_fill-img);
+  color: var(--_on);
+  font-weight: var(--ms-weight-medium);
+}
+
+/* ---- Width (1). Qualified to the button: on an inline-flex badge or on
+   the <input> of ms-switch, `inline-size: 100%` would override a geometry
+   proper to the block. Everywhere else the element is already block-level,
+   so the rule had no effect — the restriction thus removes nothing visible. */
+
+.ms-btn.ms-block { display: flex; inline-size: 100%; }
+
+/* On ms-tab, width doesn't apply to the block but to its tabs: distributing
+   them equally is the only useful reading of "full width" here. */
+.ms-tab.ms-block .ms-tab-link { flex: 1; justify-content: center; }
+
+/* ---- Density (2). A single multiplier, applied only to padding (DESIGN.md
+   §8). It inherits: set on a container, it tightens everything it
+   contains — that's the expected behavior of a density. */
+
+.ms-cozy { --ms-density: 1; }
+.ms-compact { --ms-density: 0.72; }
+
+/* ---- Layout (2) */
+
+.ms-alert.ms-inline { flex-direction: row; align-items: center; }
+.ms-alert.ms-stacked { flex-direction: column; }
+
+.ms-card.ms-inline { flex-direction: row; }
+.ms-card.ms-inline > .ms-card-image { inline-size: 33%; block-size: 100%; }
+
+/* Set as a sibling of the body rather than inside it, the icon frame moves
+   to the left of the text — the most common benefits grid of a landing
+   page. It then no longer has the body's padding, and must reclaim it. */
+.ms-card.ms-inline > .ms-card-icon {
+  margin-block: calc(var(--ms-space-4) * var(--_d));
+  margin-inline-start: calc(var(--ms-space-4) * var(--_d));
+}
+.ms-card.ms-inline > .ms-card-body { flex: 1; }
+.ms-card.ms-stacked { flex-direction: column; }
+
+.ms-menu.ms-inline { flex-direction: row; }
+.ms-menu.ms-stacked { flex-direction: column; align-items: stretch; }
+.ms-menu.ms-stacked .ms-menu-list { flex-direction: column; align-items: stretch; }
+
+/* The word describes the meaning of the neighboring content, not the
+   block's: set on a divider, `ms-inline` says "for inline-flowing content"
+   and thus flips it to vertical (PT-31). */
+.ms-divider.ms-inline {
+  flex-direction: column;
+  align-self: stretch;
+  inline-size: var(--ms-border-width);
+}
+.ms-divider.ms-inline::before,
+.ms-divider.ms-inline::after {
+  inline-size: var(--ms-border-width);
+  block-size: auto;
+}
+
+.ms-list.ms-inline { flex-direction: row; flex-wrap: wrap; }
+.ms-list.ms-inline > li + li { border-inline-start: var(--ms-border-width) solid var(--ms-border); border-block-start: 0; }
+
+.ms-field.ms-inline { flex-direction: row; align-items: center; gap: var(--ms-space-3); }
+.ms-field.ms-stacked { flex-direction: column; }
+
+/* On a profile card, `ms-inline` places the avatar beside the text rather
+   than above it: this is what V2 called `ms-user ms-compact`, a name that
+   confused density with layout (GRAMMAR.md §8). */
+.ms-user.ms-inline { flex-direction: row; align-items: center; text-align: start; }
+.ms-user.ms-stacked { flex-direction: column; align-items: center; text-align: center; }
+
+.ms-article.ms-inline { flex-direction: row; align-items: start; }
+.ms-article.ms-inline > .ms-article-image { inline-size: 33%; }
+.ms-article.ms-stacked { flex-direction: column; }
+
+.ms-tab.ms-inline { flex-direction: row; }
+.ms-tab.ms-stacked { flex-direction: column; align-items: stretch; }
+/* In column mode, the active bar moves from the bottom to the leading edge:
+   underlined, it would separate the tabs instead of marking the current
+   one. */
+.ms-tab.ms-stacked .ms-tab-link { border-block-end: 0; border-inline-start: 2px solid transparent; }
+.ms-tab.ms-stacked .ms-tab-link.ms-active { border-inline-start-color: var(--ms-primary); }
+
+/* ---- Intent last: on a card or a field it tints the border, and it must
+   win over the variant that just neutralized it.
+
+   These two lists are the only places in the framework where the intents are
+   enumerated rather than read through `--_i`. A word entering the axis has to
+   be added here by hand — that's what `ms-gradient` did on 2026-08-17, and
+   forgetting it is silent: the border simply stays grey. */
+
+.ms-card.ms-primary,
+.ms-card.ms-success,
+.ms-card.ms-warning,
+.ms-card.ms-danger,
+.ms-card.ms-info,
+.ms-card.ms-gradient { border-color: var(--_i); }
+
+.ms-field.ms-primary,
+.ms-field.ms-success,
+.ms-field.ms-warning,
+.ms-field.ms-danger,
+.ms-field.ms-info,
+.ms-field.ms-gradient { --_bd: var(--_i); --_hint: var(--_i-text); }

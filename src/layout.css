@@ -1,0 +1,205 @@
+/* Layout — the 3 blocks of family L (GRAMMAR.md §4.1). They place, they
+   signal nothing: no intent, no variant.
+
+   The grid fully replaces V2's 70 KB of compiled Bootstrap, and with it the
+   `.ms-{0..9}` namespace collision (GRAMMAR.md §10). */
+
+.ms-container {
+  --_max: 64rem;
+  max-inline-size: var(--_max);
+  margin-inline: auto;
+  padding-inline: var(--ms-space-4);
+}
+
+/* Without `ms-col-*`, columns are equal and wrap on their own: the common
+   case needs no container query. */
+.ms-grid {
+  display: grid;
+  gap: var(--ms-space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  container-type: inline-size;
+}
+
+/* As soon as a child requests a width, we switch back to the 12 tracks. */
+.ms-grid:has(> [class*="ms-col-"]) {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+.ms-col-1 { grid-column: span 1; }
+.ms-col-2 { grid-column: span 2; }
+.ms-col-3 { grid-column: span 3; }
+.ms-col-4 { grid-column: span 4; }
+.ms-col-5 { grid-column: span 5; }
+.ms-col-6 { grid-column: span 6; }
+.ms-col-7 { grid-column: span 7; }
+.ms-col-8 { grid-column: span 8; }
+.ms-col-9 { grid-column: span 9; }
+.ms-col-10 { grid-column: span 10; }
+.ms-col-11 { grid-column: span 11; }
+.ms-col-12 { grid-column: span 12; }
+
+/* Below a 30 rem container — never a viewport — a column takes the full row.
+   The grid is its own query container: a nested grid wraps based on its
+   actual width, not the page's. This is the one thing media queries could
+   never do.
+
+   30 rem, not 40: at 40 rem, a grid placed in a half-column of a 1000 px
+   page would still wrap, which defeated the whole point of nesting. */
+@container (width < 30rem) {
+  .ms-grid > * { grid-column: 1 / -1; }
+}
+
+.ms-footer {
+  --_p: var(--ms-space-8);
+  padding-block: calc(var(--_p) * var(--ms-density));
+  border-block-start: var(--ms-border-width) solid var(--ms-border);
+  color: var(--ms-text-muted);
+  font-size: var(--ms-text-sm);
+}
+
+/* The footer's five parts are all **optional**: `ms-footer` stays a layout
+   (§2.6), and a single-line footer is always written without any of them.
+   They only handle what composition can't — neutralizing a list,
+   un-underlining a link — never column layout, which stays `ms-grid`'s job.
+
+   Naming mirrors `ms-menu`: brand, title, list, link. Two navigation bars
+   naming the same roles differently would cost the agent layer a lookup
+   table to memorize. */
+
+/* What needs to stand out from the footer's gray: the brand, the column
+   titles, and the link being hovered or pointing at the current page. One
+   single ruleset — four separate declarations cost the budget without
+   saying anything more. */
+.ms-footer-brand,
+.ms-footer-title,
+.ms-footer-link:hover,
+.ms-footer-link.ms-active {
+  color: var(--ms-text);
+}
+
+.ms-footer-brand {
+  font-size: var(--ms-text-md);
+  text-decoration: none;
+}
+
+/* Neither uppercase nor letter-spaced, unlike `ms-menu-title`: that one
+   separates groups within a bar, this one titles a column of links and reads
+   like a heading. */
+.ms-footer-title {
+  margin-block: 0 var(--ms-space-3);
+  font-size: var(--ms-text-sm);
+  font-weight: var(--ms-weight-semibold);
+}
+
+.ms-footer-list {
+  display: grid;
+  gap: calc(var(--ms-space-2) * var(--ms-density));
+  margin-block: 0;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+/* `inherit`, not `--ms-text-muted`: the link follows the footer's color,
+   including when an `ms-bg-*` repaints it. The underline from `base.css` is
+   dropped — in a column of links, list placement already identifies the link
+   (WCAG 1.4.1) — and comes back on hover, where it becomes the only
+   non-color cue again. */
+.ms-footer-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ms-footer-link:hover {
+  text-decoration: underline;
+}
+
+.ms-footer-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--ms-space-3);
+  margin-block-start: calc(var(--ms-space-8) * var(--ms-density));
+  padding-block-start: calc(var(--ms-space-4) * var(--ms-density));
+  border-block-start: var(--ms-border-width) solid var(--ms-border);
+}
+
+/* ---- ms-shell — the page shell: sidebar, top bar, content. Fourth layout
+   block (GRAMMAR.md §4.2). It places, it signals nothing.
+
+   It exists because the recipe it replaces — `ms-grid` + `ms-col-3/9` +
+   `ms-pos-sticky` — works but has no name: two agents would derive two
+   different structures from it, which the grammar exists to prevent (PT-21).
+
+   Named areas rather than implicit placement: in normal flow, the top bar
+   would land to the right of the sidebar and the content below it. Three
+   lines of `grid-template-areas` state the structure once and for all, and
+   read back easily. */
+
+.ms-shell {
+  --_side: 16rem;
+
+  display: grid;
+  grid-template-areas: "side top" "side main";
+  grid-template-columns: var(--_side) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-block-size: 100dvh;
+}
+
+/* `minmax(0, 1fr)`, not `1fr`: without the zero minimum, a wide table pushes
+   the content track and overflows the page instead of scrolling. */
+
+/* Without a sidebar, the shell is just a header and content. */
+.ms-shell:not(:has(> .ms-shell-side)) {
+  grid-template-areas: "top" "main";
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* `align-self: start` is what makes sticky work: a grid item stretches by
+   default, so it's already as tall as its track — leaving it nowhere to
+   stick to. */
+.ms-shell-side {
+  grid-area: side;
+  align-self: start;
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100dvh;
+  overflow-y: auto;
+  border-inline-end: var(--ms-border-width) solid var(--ms-border);
+  background-color: var(--ms-surface);
+}
+
+.ms-shell-top {
+  grid-area: top;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+.ms-shell-main {
+  grid-area: main;
+  min-inline-size: 0;
+  padding: calc(var(--ms-space-6) * var(--ms-density));
+}
+
+/* A media query, not a container query — the one place in the framework
+   where that's the right tool. The fallback applies to `.ms-shell`'s own
+   grid, and a container can't query itself: `@container` could only have
+   reached its descendants. The case container queries serve — a block
+   nested in a narrow column — doesn't exist here: a page shell is the
+   page's frame, it is never nested. */
+@media (width < 48rem) {
+  .ms-shell {
+    grid-template-areas: "side" "top" "main";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+
+  /* The sidebar returns to normal flow. Collapsed inside a <details>, it
+     shrinks to its <summary> — natively, without a line of JavaScript. */
+  .ms-shell-side {
+    position: static;
+    block-size: auto;
+    border-inline-end: 0;
+    border-block-end: var(--ms-border-width) solid var(--ms-border);
+  }
+}

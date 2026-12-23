@@ -1,0 +1,348 @@
+/* Utilities — GRAMMAR.md §6. Closed families, no arbitrary values: this is
+   what keeps the class space finite and thus enumerable, and it's the
+   structural advantage over a `p-[13px]`.
+
+   Directions use logical properties throughout — RTL comes for free.
+   The `col` family is written alongside the grid, in layout.css. */
+
+/* ---- Background. The fill carries its own text: a background color set
+   without its text color breaks AA contrast, which is a product guarantee.
+   The 0.65 lightness threshold picks black or white with no hardcoded
+   exception (DESIGN.md §5). */
+
+.ms-bg-primary { --_u-bg: var(--ms-primary); }
+.ms-bg-success { --_u-bg: var(--ms-success); }
+.ms-bg-warning { --_u-bg: var(--ms-warning); }
+.ms-bg-danger { --_u-bg: var(--ms-danger); }
+.ms-bg-info { --_u-bg: var(--ms-info); }
+
+.ms-bg-primary, .ms-bg-success, .ms-bg-warning, .ms-bg-danger, .ms-bg-info {
+  background-color: var(--_u-bg);
+  color: oklch(from var(--_u-bg) clamp(0, (0.65 - l) * 100, 1) 0 0);
+}
+
+.ms-bg-surface { background-color: var(--ms-surface); color: var(--ms-text); }
+.ms-bg-muted { background-color: var(--ms-bg-subtle); color: var(--ms-text); }
+
+/* ---- Text. An intent's text step, never the flat fill: on light
+   backgrounds lightness is capped, on dark backgrounds it's floored
+   (DESIGN.md §4.2). The bounds are carried by the mode. */
+
+.ms-text-primary { --_u-fg: var(--ms-primary); }
+.ms-text-success { --_u-fg: var(--ms-success); }
+.ms-text-warning { --_u-fg: var(--ms-warning); }
+.ms-text-danger { --_u-fg: var(--ms-danger); }
+.ms-text-info { --_u-fg: var(--ms-info); }
+
+.ms-text-primary, .ms-text-success, .ms-text-warning, .ms-text-danger, .ms-text-info {
+  color: oklch(from var(--_u-fg) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h);
+}
+
+.ms-text-muted { color: var(--ms-text-muted); }
+
+.ms-text-start { text-align: start; }
+.ms-text-center { text-align: center; }
+.ms-text-end { text-align: end; }
+
+/* ---- Display */
+
+.ms-d-none { display: none; }
+.ms-d-block { display: block; }
+.ms-d-inline { display: inline; }
+.ms-d-inline-block { display: inline-block; }
+.ms-d-flex { display: flex; }
+.ms-d-grid { display: grid; }
+
+.ms-flex-row { flex-direction: row; }
+.ms-flex-col { flex-direction: column; }
+.ms-flex-wrap { flex-wrap: wrap; }
+.ms-flex-nowrap { flex-wrap: nowrap; }
+.ms-flex-grow-1 { flex-grow: 1; }
+
+.ms-items-start { align-items: flex-start; }
+.ms-items-center { align-items: center; }
+.ms-items-end { align-items: flex-end; }
+.ms-items-baseline { align-items: baseline; }
+.ms-items-stretch { align-items: stretch; }
+
+.ms-justify-start { justify-content: flex-start; }
+.ms-justify-center { justify-content: center; }
+.ms-justify-end { justify-content: flex-end; }
+.ms-justify-between { justify-content: space-between; }
+.ms-justify-around { justify-content: space-around; }
+.ms-justify-evenly { justify-content: space-evenly; }
+
+/* ---- Spacing. The class index IS the token number: `ms-p-4` consumes
+   `--ms-space-4`. No lookup table to memorize. */
+
+.ms-gap-0 { gap: 0; }
+.ms-gap-1 { gap: var(--ms-space-1); }
+.ms-gap-2 { gap: var(--ms-space-2); }
+.ms-gap-3 { gap: var(--ms-space-3); }
+.ms-gap-4 { gap: var(--ms-space-4); }
+.ms-gap-5 { gap: var(--ms-space-5); }
+.ms-gap-6 { gap: var(--ms-space-6); }
+.ms-gap-7 { gap: var(--ms-space-7); }
+.ms-gap-8 { gap: var(--ms-space-8); }
+
+.ms-m-0 { margin: 0; }
+.ms-m-1 { margin: var(--ms-space-1); }
+.ms-m-2 { margin: var(--ms-space-2); }
+.ms-m-3 { margin: var(--ms-space-3); }
+.ms-m-4 { margin: var(--ms-space-4); }
+.ms-m-5 { margin: var(--ms-space-5); }
+.ms-m-6 { margin: var(--ms-space-6); }
+.ms-m-7 { margin: var(--ms-space-7); }
+.ms-m-8 { margin: var(--ms-space-8); }
+
+.ms-mt-0 { margin-block-start: 0; }
+.ms-mt-1 { margin-block-start: var(--ms-space-1); }
+.ms-mt-2 { margin-block-start: var(--ms-space-2); }
+.ms-mt-3 { margin-block-start: var(--ms-space-3); }
+.ms-mt-4 { margin-block-start: var(--ms-space-4); }
+.ms-mt-5 { margin-block-start: var(--ms-space-5); }
+.ms-mt-6 { margin-block-start: var(--ms-space-6); }
+.ms-mt-7 { margin-block-start: var(--ms-space-7); }
+.ms-mt-8 { margin-block-start: var(--ms-space-8); }
+
+.ms-mb-0 { margin-block-end: 0; }
+.ms-mb-1 { margin-block-end: var(--ms-space-1); }
+.ms-mb-2 { margin-block-end: var(--ms-space-2); }
+.ms-mb-3 { margin-block-end: var(--ms-space-3); }
+.ms-mb-4 { margin-block-end: var(--ms-space-4); }
+.ms-mb-5 { margin-block-end: var(--ms-space-5); }
+.ms-mb-6 { margin-block-end: var(--ms-space-6); }
+.ms-mb-7 { margin-block-end: var(--ms-space-7); }
+.ms-mb-8 { margin-block-end: var(--ms-space-8); }
+
+/* `ms-ms-*` and `ms-me-*` stutter: the brand prefix and the family name are
+   homographs. Accepted as-is (GRAMMAR.md §6) — an exception here would cost
+   more than the stutter. */
+.ms-ms-0 { margin-inline-start: 0; }
+.ms-ms-1 { margin-inline-start: var(--ms-space-1); }
+.ms-ms-2 { margin-inline-start: var(--ms-space-2); }
+.ms-ms-3 { margin-inline-start: var(--ms-space-3); }
+.ms-ms-4 { margin-inline-start: var(--ms-space-4); }
+.ms-ms-5 { margin-inline-start: var(--ms-space-5); }
+.ms-ms-6 { margin-inline-start: var(--ms-space-6); }
+.ms-ms-7 { margin-inline-start: var(--ms-space-7); }
+.ms-ms-8 { margin-inline-start: var(--ms-space-8); }
+
+.ms-me-0 { margin-inline-end: 0; }
+.ms-me-1 { margin-inline-end: var(--ms-space-1); }
+.ms-me-2 { margin-inline-end: var(--ms-space-2); }
+.ms-me-3 { margin-inline-end: var(--ms-space-3); }
+.ms-me-4 { margin-inline-end: var(--ms-space-4); }
+.ms-me-5 { margin-inline-end: var(--ms-space-5); }
+.ms-me-6 { margin-inline-end: var(--ms-space-6); }
+.ms-me-7 { margin-inline-end: var(--ms-space-7); }
+.ms-me-8 { margin-inline-end: var(--ms-space-8); }
+
+.ms-mx-0 { margin-inline: 0; }
+.ms-mx-1 { margin-inline: var(--ms-space-1); }
+.ms-mx-2 { margin-inline: var(--ms-space-2); }
+.ms-mx-3 { margin-inline: var(--ms-space-3); }
+.ms-mx-4 { margin-inline: var(--ms-space-4); }
+.ms-mx-5 { margin-inline: var(--ms-space-5); }
+.ms-mx-6 { margin-inline: var(--ms-space-6); }
+.ms-mx-7 { margin-inline: var(--ms-space-7); }
+.ms-mx-8 { margin-inline: var(--ms-space-8); }
+.ms-mx-auto { margin-inline: auto; }
+
+.ms-my-0 { margin-block: 0; }
+.ms-my-1 { margin-block: var(--ms-space-1); }
+.ms-my-2 { margin-block: var(--ms-space-2); }
+.ms-my-3 { margin-block: var(--ms-space-3); }
+.ms-my-4 { margin-block: var(--ms-space-4); }
+.ms-my-5 { margin-block: var(--ms-space-5); }
+.ms-my-6 { margin-block: var(--ms-space-6); }
+.ms-my-7 { margin-block: var(--ms-space-7); }
+.ms-my-8 { margin-block: var(--ms-space-8); }
+
+.ms-p-0 { padding: 0; }
+.ms-p-1 { padding: var(--ms-space-1); }
+.ms-p-2 { padding: var(--ms-space-2); }
+.ms-p-3 { padding: var(--ms-space-3); }
+.ms-p-4 { padding: var(--ms-space-4); }
+.ms-p-5 { padding: var(--ms-space-5); }
+.ms-p-6 { padding: var(--ms-space-6); }
+.ms-p-7 { padding: var(--ms-space-7); }
+.ms-p-8 { padding: var(--ms-space-8); }
+
+.ms-pt-0 { padding-block-start: 0; }
+.ms-pt-1 { padding-block-start: var(--ms-space-1); }
+.ms-pt-2 { padding-block-start: var(--ms-space-2); }
+.ms-pt-3 { padding-block-start: var(--ms-space-3); }
+.ms-pt-4 { padding-block-start: var(--ms-space-4); }
+.ms-pt-5 { padding-block-start: var(--ms-space-5); }
+.ms-pt-6 { padding-block-start: var(--ms-space-6); }
+.ms-pt-7 { padding-block-start: var(--ms-space-7); }
+.ms-pt-8 { padding-block-start: var(--ms-space-8); }
+
+.ms-pb-0 { padding-block-end: 0; }
+.ms-pb-1 { padding-block-end: var(--ms-space-1); }
+.ms-pb-2 { padding-block-end: var(--ms-space-2); }
+.ms-pb-3 { padding-block-end: var(--ms-space-3); }
+.ms-pb-4 { padding-block-end: var(--ms-space-4); }
+.ms-pb-5 { padding-block-end: var(--ms-space-5); }
+.ms-pb-6 { padding-block-end: var(--ms-space-6); }
+.ms-pb-7 { padding-block-end: var(--ms-space-7); }
+.ms-pb-8 { padding-block-end: var(--ms-space-8); }
+
+.ms-ps-0 { padding-inline-start: 0; }
+.ms-ps-1 { padding-inline-start: var(--ms-space-1); }
+.ms-ps-2 { padding-inline-start: var(--ms-space-2); }
+.ms-ps-3 { padding-inline-start: var(--ms-space-3); }
+.ms-ps-4 { padding-inline-start: var(--ms-space-4); }
+.ms-ps-5 { padding-inline-start: var(--ms-space-5); }
+.ms-ps-6 { padding-inline-start: var(--ms-space-6); }
+.ms-ps-7 { padding-inline-start: var(--ms-space-7); }
+.ms-ps-8 { padding-inline-start: var(--ms-space-8); }
+
+.ms-pe-0 { padding-inline-end: 0; }
+.ms-pe-1 { padding-inline-end: var(--ms-space-1); }
+.ms-pe-2 { padding-inline-end: var(--ms-space-2); }
+.ms-pe-3 { padding-inline-end: var(--ms-space-3); }
+.ms-pe-4 { padding-inline-end: var(--ms-space-4); }
+.ms-pe-5 { padding-inline-end: var(--ms-space-5); }
+.ms-pe-6 { padding-inline-end: var(--ms-space-6); }
+.ms-pe-7 { padding-inline-end: var(--ms-space-7); }
+.ms-pe-8 { padding-inline-end: var(--ms-space-8); }
+
+.ms-px-0 { padding-inline: 0; }
+.ms-px-1 { padding-inline: var(--ms-space-1); }
+.ms-px-2 { padding-inline: var(--ms-space-2); }
+.ms-px-3 { padding-inline: var(--ms-space-3); }
+.ms-px-4 { padding-inline: var(--ms-space-4); }
+.ms-px-5 { padding-inline: var(--ms-space-5); }
+.ms-px-6 { padding-inline: var(--ms-space-6); }
+.ms-px-7 { padding-inline: var(--ms-space-7); }
+.ms-px-8 { padding-inline: var(--ms-space-8); }
+
+.ms-py-0 { padding-block: 0; }
+.ms-py-1 { padding-block: var(--ms-space-1); }
+.ms-py-2 { padding-block: var(--ms-space-2); }
+.ms-py-3 { padding-block: var(--ms-space-3); }
+.ms-py-4 { padding-block: var(--ms-space-4); }
+.ms-py-5 { padding-block: var(--ms-space-5); }
+.ms-py-6 { padding-block: var(--ms-space-6); }
+.ms-py-7 { padding-block: var(--ms-space-7); }
+.ms-py-8 { padding-block: var(--ms-space-8); }
+
+/* ---- Width and position */
+
+.ms-w-auto { inline-size: auto; }
+.ms-w-full { inline-size: 100%; }
+
+.ms-pos-static { position: static; }
+.ms-pos-relative { position: relative; }
+.ms-pos-absolute { position: absolute; }
+.ms-pos-fixed { position: fixed; }
+.ms-pos-sticky { position: sticky; }
+
+/* Combinable: these are four distinct axes, not four values of one axis. */
+.ms-pin-top { inset-block-start: 0; }
+.ms-pin-bottom { inset-block-end: 0; }
+.ms-pin-start { inset-inline-start: 0; }
+.ms-pin-end { inset-inline-end: 0; }
+
+/* ---- Shadows. No block applies one by default (DESIGN.md §8): they no
+   longer read in dark mode. The family exists for the user. */
+
+.ms-shadow-none { box-shadow: none; }
+.ms-shadow-sm { box-shadow: 0 1px 2px 0 oklch(0 0 0 / 0.05); }
+.ms-shadow-md { box-shadow: 0 4px 6px -1px oklch(0 0 0 / 0.1), 0 2px 4px -2px oklch(0 0 0 / 0.1); }
+.ms-shadow-lg { box-shadow: 0 10px 15px -3px oklch(0 0 0 / 0.1), 0 4px 6px -4px oklch(0 0 0 / 0.1); }
+
+/* ---- Accessibility */
+
+.ms-sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Icons. Three, and only three: each is required by a block that
+   cannot render without it (GRAMMAR.md §6). As `mask-image`, so colored by
+   `currentcolor` — dark mode follows with no extra line. No requests, no
+   font, no license.
+
+   The count didn't move when `ms-rating` was added, and the rule is what
+   decided it: PT-17 lets in an icon a **block** needs. `ms-rating` needs the
+   glyph, not a class — it reads `--ms-star` directly. A fourth class would
+   only have padded the count. */
+
+.ms-icon-x, .ms-icon-menu, .ms-icon-chevron-down {
+  display: inline-block;
+  inline-size: 1em;
+  block-size: 1em;
+  vertical-align: -0.125em;
+  background-color: currentcolor;
+  mask: var(--_ic) center / contain no-repeat;
+}
+
+/* In forced-colors mode, `background-color` is repainted by the system: the
+   icon becomes the background color, hence invisible. `currentcolor` isn't enough. */
+@media (forced-colors: active) {
+  .ms-icon-x, .ms-icon-menu, .ms-icon-chevron-down { background-color: CanvasText; }
+}
+
+.ms-icon-x {
+  --_ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
+}
+
+.ms-icon-menu {
+  --_ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 6h16M4 12h16M4 18h16'/%3E%3C/svg%3E");
+}
+
+.ms-icon-chevron-down { --_ic: var(--ms-chevron); }
+
+/* ---- Browser-chrome dots — GRAMMAR.md §6. Three closed classes, renamed
+   from V2's unprefixed `.red` `.yellow` `.green` (MS007). Values are literal
+   and don't follow the theme: they mimic a window's buttons, they signal no
+   status. */
+
+.ms-dot-red { background-color: oklch(0.63 0.21 27); }
+.ms-dot-yellow { background-color: oklch(0.82 0.16 82); }
+.ms-dot-green { background-color: oklch(0.7 0.17 148); }
+
+/* ---- Status dots — GRAMMAR.md §6. The family's second register, the one
+   that follows the theme. Unlike the three above, they carry their own
+   geometry: they live standalone, in an announcement badge or at the head of
+   a status line, with no container to size them.
+
+   In `em`, so scaled to the text they accompany — and they always
+   accompany one: a lone dot says nothing, color is never the sole carrier
+   of information (WCAG 1.4.1). */
+
+.ms-dot-primary, .ms-dot-success, .ms-dot-warning,
+.ms-dot-danger, .ms-dot-info, .ms-dot-muted {
+  display: inline-block;
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  border-radius: var(--ms-radius-full);
+  vertical-align: 0.075em;
+  background-color: var(--_dot);
+}
+
+.ms-dot-primary { --_dot: var(--ms-primary); }
+.ms-dot-success { --_dot: var(--ms-success); }
+.ms-dot-warning { --_dot: var(--ms-warning); }
+.ms-dot-danger { --_dot: var(--ms-danger); }
+.ms-dot-info { --_dot: var(--ms-info); }
+.ms-dot-muted { --_dot: var(--ms-text-muted); }
+
+/* Same reason as the icons: in forced-colors mode the background is
+   repainted and the dot disappears. They all fall back to the same color —
+   which is correct, since meaning is carried by the nearby text, never by
+   hue alone. */
+@media (forced-colors: active) {
+  .ms-dot-primary, .ms-dot-success, .ms-dot-warning,
+  .ms-dot-danger, .ms-dot-info, .ms-dot-muted { background-color: CanvasText; }
+}

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SaaS showcase — demo</title>
+    <link rel="stylesheet" href="../../dist/minstyle.css">
+  </head>
+  <body>
+    <!-- Full showcase page, rebuilt from the reference mockups of
+         2026-08-13. This is the exit criterion for the 9 product blocks
+         (GRAMMAR.md §4.2): if a section of an ordinary SaaS landing page
+         requires a class missing from the manifest, the batch is incomplete.
+
+         Validated in CI by `npx minstyle check`. Zero invented classes. -->
+
+    <nav class="ms-menu" aria-label="Main">
+      <a class="ms-menu-brand" href="/">minstyle.io</a>
+      <ul class="ms-menu-list">
+        <li><a class="ms-menu-link" href="/docs">Documentation</a></li>
+        <li><a class="ms-menu-link" href="/tarifs">Pricing</a></li>
+      </ul>
+      <a class="ms-btn ms-primary ms-sm ms-pill" href="/inscription">Get started</a>
+    </nav>
+
+    <!-- Hero banner. `ms-xl` enlarges the title AND the padding: before the
+         amendment of 2026-08-13 it only did the latter. -->
+    <header class="ms-hero ms-xl">
+      <div class="ms-hero-body ms-text-center">
+        <p>
+          <span class="ms-badge ms-pill ms-outline ms-sm">
+            <span class="ms-dot-success"></span>
+            Built for teams that ship fast
+          </span>
+        </p>
+        <h1 class="ms-hero-title">The CSS your agent writes right.</h1>
+        <p class="ms-hero-subtitle">
+          Semantic components, a finite class space, and a validator that
+          exits non-zero when a class doesn't exist.
+        </p>
+        <div class="ms-hero-actions">
+          <a class="ms-btn ms-primary ms-lg ms-pill" href="/inscription">Start for free</a>
+          <a class="ms-btn ms-outline ms-lg ms-pill" href="/docs">Read the docs</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Numbers as proof. The stats are bare: framed, they'd read as four
+         panels instead of a single piece of information. -->
+    <section class="ms-container ms-lg ms-py-8" aria-label="Key numbers">
+      <div class="ms-grid ms-gap-4">
+        <div class="ms-stat">
+          <p class="ms-stat-value">10 kB</p>
+          <p class="ms-stat-label">Compressed core</p>
+        </div>
+        <div class="ms-stat">
+          <p class="ms-stat-value">33</p>
+          <p class="ms-stat-label">Semantic blocks</p>
+        </div>
+        <div class="ms-stat">
+          <p class="ms-stat-value">0</p>
+          <p class="ms-stat-label">Lines of JavaScript</p>
+        </div>
+        <div class="ms-stat">
+          <p class="ms-stat-value">321</p>
+          <p class="ms-stat-label">Classes, all enumerable</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- "How it works". The eyebrow is an ms-hero-eyebrow, the numbering is
+         a CSS counter: "01" is written nowhere. -->
+    <section class="ms-py-8">
+      <div class="ms-container ms-lg">
+        <div class="ms-hero ms-sm">
+          <div class="ms-hero-body ms-text-center">
+            <p class="ms-hero-eyebrow">How it works</p>
+            <h2 class="ms-hero-title">Up and running in three minutes.</h2>
+            <p class="ms-hero-subtitle">
+              One stylesheet, no build step on your end.
+            </p>
+          </div>
+        </div>
+
+        <ol class="ms-step ms-mt-6">
+          <li class="ms-step-item">
+            <span class="ms-step-icon" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>
+              </svg>
+            </span>
+            <h3>Install</h3>
+            <p>An <code>npm install</code>, or a tag from the CDN.</p>
+          </li>
+          <li class="ms-step-item">
+            <span class="ms-step-icon" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M4 4h16v16H4zM4 9h16M9 9v11"/>
+              </svg>
+            </span>
+            <h3>Compose</h3>
+            <p>One block class, modifiers drawn from orthogonal axes.</p>
+          </li>
+          <li class="ms-step-item" aria-current="step">
+            <span class="ms-step-icon" aria-hidden="true">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                   stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="m5 12 5 5 9-9"/>
+              </svg>
+            </span>
+            <h3>Verify</h3>
+            <p><code>npx minstyle check</code> fails on any invented class.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Benefits grid: the icon frame sits as a SIBLING of the body, not
+         inside it — that's what puts it to the left of the text rather than
+         above it. The card stays in its default variant: on `ms-soft`, the
+         frame's background and the card's background are the same token,
+         and the frame becomes invisible. -->
+    <section class="ms-container ms-lg ms-py-8">
+      <h2 class="ms-mb-6">Built to be verifiable</h2>
+      <div class="ms-grid ms-gap-4">
+        <article class="ms-card ms-inline">
+          <span class="ms-card-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>
+            </svg>
+          </span>
+          <div class="ms-card-body">
+            <h3 class="ms-card-title">Finite class space</h3>
+            <p>No arbitrary values, so an exhaustive validator is possible.</p>
+          </div>
+        </article>
+        <article class="ms-card ms-inline">
+          <span class="ms-card-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 3 4 7v6c0 5 3.5 7.5 8 8 4.5-.5 8-3 8-8V7z"/>
+            </svg>
+          </span>
+          <div class="ms-card-body">
+            <h3 class="ms-card-title">Guaranteed contrast</h3>
+            <p>The ramps are derived, and the AA audit fails the build.</p>
+          </div>
+        </article>
+        <article class="ms-card ms-inline">
+          <span class="ms-card-icon" aria-hidden="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 3v18M5 8h14M5 16h14"/>
+            </svg>
+          </span>
+          <div class="ms-card-body">
+            <h3 class="ms-card-title">Zero dependencies</h3>
+            <p>No font, no script, no outgoing request — verified in CI.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Pricing: ms-price sits INSIDE an ms-card, it doesn't duplicate it. -->
+    <section class="ms-container ms-lg ms-py-8">
+      <h2 class="ms-mb-6">Pricing</h2>
+      <div class="ms-grid ms-gap-4">
+        <article class="ms-card">
+          <div class="ms-card-body">
+            <h3 class="ms-card-title">Free</h3>
+            <p class="ms-price">€0<small>/month</small></p>
+            <p>For a personal project.</p>
+          </div>
+          <ul class="ms-card-section">
+            <li class="ms-card-section-item">All blocks</li>
+            <li class="ms-card-section-item">Command-line validator</li>
+          </ul>
+          <div class="ms-card-body">
+            <div class="ms-card-actions">
+              <a class="ms-btn ms-outline ms-block" href="/inscription">Get started</a>
+            </div>
+          </div>
+        </article>
+
+        <article class="ms-card ms-primary">
+          <div class="ms-card-body">
+            <h3 class="ms-card-title">
+              Team <span class="ms-badge ms-primary ms-sm ms-pill">Popular</span>
+            </h3>
+            <p class="ms-price ms-primary">€29<small>/month</small></p>
+            <p>For a team that ships continuously.</p>
+          </div>
+          <ul class="ms-card-section">
+            <li class="ms-card-section-item">Everything in Free</li>
+            <li class="ms-card-section-item">Continuous integration</li>
+            <li class="ms-card-section-item">24-hour support</li>
+          </ul>
+          <div class="ms-card-body">
+            <div class="ms-card-actions">
+              <a class="ms-btn ms-primary ms-block" href="/inscription">Get started</a>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <p class="ms-mt-4 ms-text-center ms-text-muted">
+        <span class="ms-rating" style="--ms-value: 0.9" role="img" aria-label="4.5 out of 5"></span>
+        4.5 out of 5 — 128 reviews
+      </p>
+    </section>
+
+    <!-- FAQ. `ms-ghost` removes the frame and leaves only a hairline between
+         questions. The `name` attribute makes the accordion exclusive, with
+         no script. -->
+    <section class="ms-container ms-lg ms-py-8">
+      <h2 class="ms-mb-6">Frequently asked questions</h2>
+      <div class="ms-accordion ms-ghost">
+        <details name="faq" open>
+          <summary>Is it free?</summary>
+          <p>Yes. The framework is published under the MIT license, with no restrictions.</p>
+        </details>
+        <details name="faq">
+          <summary>Do I need a build step?</summary>
+          <p>No. A stylesheet is enough; the CLI is a development tool.</p>
+        </details>
+        <details name="faq">
+          <summary>Is there any JavaScript at load time?</summary>
+          <p>None. No font, no script, no outgoing request — it's tested in CI.</p>
+        </details>
+        <details name="faq">
+          <summary>How do I migrate from V2?</summary>
+          <p>The validator recognizes the old names and points to the replacement.</p>
+        </details>
+      </div>
+    </section>
+
+    <footer class="ms-footer">
+      <div class="ms-container ms-lg">
+        <!-- Columns are laid out by ms-grid, not by a footer part:
+             the parts only handle what composition can't. -->
+        <div class="ms-grid ms-gap-6">
+          <div class="ms-footer-brand ms-col-4">
+            <strong>minstyle.io</strong>
+            <p>Agent-native CSS framework: a finite class grammar,
+              zero JavaScript at load time.</p>
+          </div>
+
+          <nav class="ms-col-3" aria-label="Documentation">
+            <h3 class="ms-footer-title">Documentation</h3>
+            <ul class="ms-footer-list">
+              <li><a class="ms-footer-link ms-active" href="/docs">Getting started</a></li>
+              <li><a class="ms-footer-link" href="/grammar">Grammar</a></li>
+              <li><a class="ms-footer-link" href="/tokens">Tokens</a></li>
+              <li><a class="ms-footer-link" href="/migration">V2 migration</a></li>
+            </ul>
+          </nav>
+
+          <nav class="ms-col-3" aria-label="Tools">
+            <h3 class="ms-footer-title">Tools</h3>
+            <ul class="ms-footer-list">
+              <li><a class="ms-footer-link" href="/cli">CLI</a></li>
+              <li><a class="ms-footer-link" href="/manifeste">Manifest</a></li>
+              <li><a class="ms-footer-link" href="/themes">Themes</a></li>
+            </ul>
+          </nav>
+
+          <nav class="ms-col-2" aria-label="Project">
+            <h3 class="ms-footer-title">Project</h3>
+            <ul class="ms-footer-list">
+              <li><a class="ms-footer-link" href="/blog">Blog</a></li>
+              <li><a class="ms-footer-link" href="https://github.com/Airmime/minstyle.io">GitHub</a></li>
+              <li><a class="ms-footer-link" href="/licence">License</a></li>
+            </ul>
+          </nav>
+        </div>
+
+        <div class="ms-footer-bottom">
+          <p>© 2026 minstyle.io. All rights reserved.</p>
+          <p>Published under the MIT license.</p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

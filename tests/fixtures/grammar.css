@@ -1,0 +1,25 @@
+/* Minimal corpus for the tooling's self-test. This is not shipped CSS:
+   it exists so the manifest generator has an entry while the core still
+   has no blocks (milestone 3). */
+
+@layer ms.elements {
+  .ms-btn { display: inline-flex; }
+}
+
+@layer ms.components {
+  .ms-card { display: block; }
+  .ms-card-body { padding: 1rem; }
+}
+
+@layer ms.axes {
+  .ms-primary { color: inherit; }
+  .ms-sm { font-size: 0.8125rem; }
+  .ms-lg { font-size: 1rem; }
+  .ms-outline { border: 1px solid; }
+  .ms-disabled { opacity: 0.5; }
+}
+
+@layer ms.utilities {
+  .ms-text-center { text-align: center; }
+  .ms-p-4 { padding: 1rem; }
+}

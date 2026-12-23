@@ -1,134 +1,164 @@
 # minstyle.io
 
-> A simple & Lightweight CSS Framework, including dark mode.
+> The CSS framework your agent gets right on the first try.
 
-[![MIT Licence](https://badges.frapsoft.com/os/mit/mit.svg?v=103)](https://opensource.org/licenses/mit-license.php)
-[![npm version](https://badge.fury.io/js/minstyle.io.svg)](https://badge.fury.io/js/minstyle.io)
+[![npm version](https://img.shields.io/npm/v/minstyle.io.svg)](https://www.npmjs.com/package/minstyle.io)
+[![CI](https://github.com/Airmime/minstyle.io/actions/workflows/ci.yml/badge.svg)](https://github.com/Airmime/minstyle.io/actions/workflows/ci.yml)
+[![MIT License](https://img.shields.io/npm/l/minstyle.io.svg)](./LICENSE)
 
-![minstyle.io](https://nsa40.casimages.com/img/2019/12/02//191202090524519052.png)
+Semantic components. No runtime JavaScript. Nothing to compile on your side.
 
-## Informations
+> **V3 is in development**, published as npm alphas under the `alpha` tag — `npm i minstyle.io` still installs V2. V2 is frozen on `master` and keeps working; see [Migrating from V2](#migrating-from-v2).
 
-minstyle.io is a simple and light open source CSS framework. It integrates a set of pre-designed HTML elements, allowing the rapid and simple development of interfaces for all devices.
+---
 
-> minstyle.io is entirely designed in CSS (SCSS), no javascript library is developed or required.
+## Why
 
-The **architecture of the framework is based on the concatenation of classes**. For example, the `ms-btn` classe allows to get the default design of a button, the `ms-primary` classe allows to change background-color, and the `ms-rounded` classe allows to round the button angles.
+An invented class name is a **silent failure**. `<button class="ms-btn-primary">` is valid HTML, matches no CSS, raises no error — it just renders wrong. Models only correct themselves against a verifiable signal.
 
-The framework is based on 4 colors: primary `.ms-primary` and secondary `ms-secondary` being the main colors of the design.
-The action colors, `.ms-action` and `.ms-action2`, allow you to highlight the elements calling for an action, or define a complementary color to the first two.
+minstyle.io's class space is **finite and enumerable**, so we can ship that signal: `npx minstyle check` exits non-zero on any class that does not exist. Utility-first frameworks cannot do this — `p-[13px]` makes their space infinite.
 
-Since V2, it is possible to customize the 4 colors via the [framework generator](https://generator.minstyle.io/).
+That is the whole bet. Everything else follows from it.
 
-Each component of the framework is compatible with the dark mode. A dedicated page explains how it works.
+It targets the agent working inside a codebase that already exists — Rails, Django, Laravel, Astro, Eleventy, plain HTML — not a closed generator that only emits React. And a vocabulary small enough to be validated is also small enough to be held in your head: the same property serves both readers.
 
-## Version
+---
 
-minstyle.io V2.0.2
+## Install
 
-## Get Started
-
-The sources code are available for download in `dist/` folder. To integrate it in your project, you just need to add the following tag between your <head> tags, after downloading the .css file.
+```sh
+npm install minstyle.io
+```
 
 ```html
-<link rel="stylesheet" href="css/minstyle.io.css">
+<link rel="stylesheet" href="node_modules/minstyle.io/dist/minstyle.min.css">
 ```
 
-> The `/dist/css/minstyle.io.min.css` file is a compressed version of the framework, it will be faster to load.
-
-The `/dist/css` folder contains all compiled CSS files. If you want to modify the framework sources, the `/css/scss` folder contains all the SASS files. The `/css/scss/minstyle.io.scss` file contains the variables (colors, shape, etc...) used on the whole framework.
-
-## jsdelivr
-
-For greater simplicity, you could add the `link` tag, importing sources from a CDN.
+Or from a CDN, no install at all:
 
 ```html
-<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/minstyle.io@2.0.1/dist/css/minstyle.io.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/minstyle.io@3/dist/minstyle.min.css">
 ```
 
-## npm
+**54 kB minified, 9.7 kB gzipped** — 38 blocks, no font request, no script, no build step. Nothing in the package makes a network call at runtime, and CI fails if one appears.
 
-minstyle.io is also available under [npm](https://www.npmjs.com/package/minstyle.io).
+---
 
-```bash
-npm i minstyle.io
+## The model
+
+One block class, plus modifiers drawn from orthogonal axes. **The same vocabulary applies to every block** — that is what makes the API derivable rather than memorized.
+
+```html
+<button class="ms-btn ms-primary ms-lg ms-pill">Send</button>
+<span   class="ms-badge ms-danger ms-sm">Failed</span>
+<div    class="ms-alert ms-success ms-soft">Saved.</div>
 ```
 
-## Yarn
+If you know `ms-btn ms-primary ms-lg`, you already know `ms-badge ms-primary ms-lg`. There are no compound names: `ms-btn-primary` does not exist, and never will.
 
-minstyle.io is also available under [yarn](https://yarnpkg.com/en/package/minstyle.io).
+| Axis | Vocabulary |
+|---|---|
+| Intent | `ms-primary` `ms-success` `ms-warning` `ms-danger` `ms-info` `ms-gradient` |
+| Size | `ms-xs` `ms-sm` `ms-md` `ms-lg` `ms-xl` |
+| Variant | `ms-solid` `ms-outline` `ms-soft` `ms-ghost` |
+| Shape | `ms-sharp` `ms-rounded` `ms-pill` |
+| State | `ms-active` `ms-disabled` `ms-loading` |
+| Width | `ms-block` |
+| Density | `ms-cozy` `ms-compact` |
+| Orientation | `ms-stacked` `ms-inline` |
 
-```bash
-yarn add minstyle.io
+Eight axes, 26 words, and that is the entire modifier vocabulary. Not every axis applies to every block — an alert has no width, a table has no shape. The full matrix is at [minstyle.io/docs/axes](https://minstyle.io/docs/axes).
+
+The 38 blocks, all of them in 3.0:
+
+| | |
+|---|---|
+| **Elements** — complete on their own | `ms-alert` `ms-avatar` `ms-badge` `ms-btn` `ms-divider` `ms-gauge` `ms-progress` `ms-quote` `ms-rating` `ms-skeleton` `ms-spinner` `ms-switch` |
+| **Components** — one required part or an imposed tag structure | `ms-accordion` `ms-article` `ms-bar` `ms-breadcrumb` `ms-browser` `ms-card` `ms-code` `ms-dropdown` `ms-empty` `ms-field` `ms-hero` `ms-line` `ms-list` `ms-menu` `ms-mobile` `ms-pagination` `ms-price` `ms-stat` `ms-step` `ms-tab` `ms-table` `ms-user` |
+| **Layout** — they place, they signal nothing | `ms-container` `ms-footer` `ms-grid` `ms-shell` |
+
+That split is not editorial: a block is a component when it has a required part or imposes a tag structure, and the manifest derives it rather than declaring it.
+
+Thirteen of these blocks exist to ship a product rather than to port V2 — a FAQ, a pricing figure, key metrics, numbered steps, a rating, a page shell, a radial gauge, an empty state, two charts, a divider, a settings list and a code sample. They cost **thirteen blocks and not one new modifier**: the axis words already described all of them. That is the test the grammar has to keep passing as it grows. Exactly one word has been added since the vocabulary was frozen — `ms-gradient`, a sixth intent carrying the project's own ramp — and it reached all eighteen blocks that take an intent without a single line of matrix changing. Re-theme it with `--ms-gradient-from` and `--ms-gradient-to`.
+
+The dropdown is a `popover` anchored to its own button, the accordion a group of `<details>`, the switch an `<input type="checkbox">`, the progress bar a `<progress>`. Click-outside, Escape and keyboard behaviour come from the platform, not from us — that is how the framework ships zero runtime JavaScript without giving anything up.
+
+The line and bar charts go further: their data lives in a `<table>`, so with CSS off the page shows a readable table of numbers, and with CSS on the same markup becomes a plot. No `<canvas>` chart can offer that. They trace and compare, they don't interact — no curve smoothing, no tooltips, no zoom.
+
+**What you get by default**, without writing anything:
+
+- **Dark mode**, following the OS, overridable with `data-ms-theme="light|dark"`.
+- **AA contrast by construction.** Colors are derived in OKLCH from a lightness range clamped per mode, so a retheme cannot produce unreadable text. 134 ratios are measured on real rendering in CI.
+- **Cascade layers**, so your own CSS overrides the framework without a single `!important` — there are zero in the build, down from 1227 in V2.
+- **Logical properties** throughout, so RTL works.
+- `prefers-reduced-motion` and `forced-colors` respected.
+
+Retheming is one custom property:
+
+```css
+:root { --ms-primary: oklch(0.55 0.19 265); }
 ```
 
-## Dark mode
+---
 
-minstyle.io integrates the management of the dark mode. Read how to install [dark-mode-switcher](https://github.com/Airmime/dark-mode-switcher).
+## For agents
 
-## How to use ?
+The class list is generated from the compiled CSS at build time, never hand-maintained — documentation, tooling and validator cannot drift from what actually ships.
 
-Full documentation is available on [minstyle.io](https://minstyle.io).
+```sh
+npx minstyle check "src/**/*.html"
+```
 
-#### Get started
+```
+error   MS001  index.html:42   unknown class "ms-btn-primary"
+                               → "ms-btn ms-primary"
+error   MS003  card.html:17    "ms-sm" and "ms-lg" are on the same axis (Size)
+```
 
-- [Installation](https://minstyle.io/docs/get-started/installation)
+Non-zero exit code, so it plugs into CI or an agent loop — a failing command is a signal a model acts on, the same way it acts on a red test. It reads HTML plus `erb`, `twig`, `php`, `jsx`, `vue` and `astro`. A class assembled at runtime (`class="ms-btn ms-<%= level %>"`) can't be analyzed, so it is skipped rather than wrongly flagged.
 
-#### Layout
+Everything else is a projection of one machine-readable manifest, published with the package:
 
-- [Color](https://minstyle.io/docs/Layout/colors)
-- [Dark Mode](https://minstyle.io/docs/Layout/dark)
-- [Footer](https://minstyle.io/docs/Layout/footer)
-- [Generator](https://minstyle.io/docs/Layout/generator)
-- [Grid](https://minstyle.io/docs/Layout/grid)
+```js
+import classes from 'minstyle.io/classes.json';
+// 336 entries: 38 blocks, 58 parts, 26 modifiers, 214 utilities
+```
 
-#### Content
+Each entry carries what it is, which axis it belongs to, which classes it conflicts with, a canonical example and its documentation URL. The validator, the docs, the demo pages and the editor data are all readings of that one file.
 
-- [Blockquote](https://minstyle.io/docs/contents/blockquote)
-- [Forms](https://minstyle.io/docs/contents/forms)
-- [Icons](https://minstyle.io/docs/contents/icons)
-- [Table](https://minstyle.io/docs/contents/table)
-- [Titles](https://minstyle.io/docs/contents/titles)
-- [Typography](https://minstyle.io/docs/contents/typography)
+```sh
+npx minstyle init
+```
 
-#### Elements
+Writes `AGENTS.md`, a `CLAUDE.md` pointing at it, and `.cursor/rules/minstyle.mdc` at the root of *your* project — an `AGENTS.md` shipped inside `node_modules` is never read. It only ever replaces what sits between its own markers, so anything you write around it survives a re-run.
 
-- [Alerts](https://minstyle.io/docs/elements/alert)
-- [Breadcrumb](https://minstyle.io/docs/elements/breadcrumb)
-- [Button](https://minstyle.io/docs/elements/button)
-- [Button Group](https://minstyle.io/docs/elements/button-group)
-- [Dropdown](https://minstyle.io/docs/elements/dropdown)
-- [Label](https://minstyle.io/docs/elements/label)
-- [Loading](https://minstyle.io/docs/elements/loading)
-- [Pagination](https://minstyle.io/docs/elements/pagination)
-- [Progress-bar](https://minstyle.io/docs/elements/progress-bar)
+The package also ships the full documentation as Markdown (`node_modules/minstyle.io/docs/`) and a `SKILL.md`. Both are generated from the manifest, so they are offline, and always describe the version you actually installed.
 
-#### Components
+---
 
-- [Article](https://minstyle.io/docs/components/article)
-- [Avatar](https://minstyle.io/docs/components/avatar)
-- [Browser](https://minstyle.io/docs/components/browser)
-- [Card](https://minstyle.io/docs/components/card)
-- [Hero](https://minstyle.io/docs/components/Hero)
-- [Menu](https://minstyle.io/docs/components/menu)
-- [Tab](https://minstyle.io/docs/components/tab)
-- [User](https://minstyle.io/docs/components/user)
+## Migrating from V2
 
-#### Helpers
+V3 renames classes so they can be guessed rather than looked up — `ms-action2` became a real intent, `ms-large` became `ms-lg`. The validator recognizes old names and points at the replacement.
 
-- [Colors](https://minstyle.io/docs/helpers/colors)
-- [Display](https://minstyle.io/docs/helpers/display)
-- [Flexbox](https://minstyle.io/docs/helpers/flexbox)
-- [Margin / Padding](https://minstyle.io/docs/helpers/margin-padding)
-- [Position](https://minstyle.io/docs/helpers/position)
-- [Shadow](https://minstyle.io/docs/helpers/shadow)
-- [Shape](https://minstyle.io/docs/helpers/shape)
+The full correspondence table is at [minstyle.io/docs/migration](https://minstyle.io/docs/migration). V2 stays available on `master` and on the CDN at `minstyle.io@2` — nothing forces you to move.
 
-## License
+---
 
-Designed by [Rémi MARION](https://remi-marion.fr). Licensed under [MIT License](https://github.com/Airmime/minstyle.io/blob/master/LICENSE).
+## Contributing
 
-## Links
+```sh
+npm install
+npm run build      # compile + size budget
+npm run manifest   # regenerate the class manifest
+npm run demo       # build the demo page from the manifest
+npm run docs       # regenerate the bundled docs and SKILL.md
+npm test           # validator, init, contrast, axe-core, visual regression
+```
 
-- [Website / Documentation](https://minstyle.io/)
-- [Website Repository](https://github.com/Airmime/minstyle.io-Website)
+Sources are plain CSS — nesting, cascade layers, custom properties — compiled by Lightning CSS. No preprocessor, so what you read in `src/` is what ships.
+
+Naming, values and scope each have a frozen written specification, and every rule the CSS follows is settled there before any code is written. Adding a block means adding a row to the matrix, not inventing a modifier: if a new block needs a new axis word, the grammar is what gets discussed first.
+
+Documentation: [minstyle.io](https://minstyle.io) · Issues: [GitHub](https://github.com/Airmime/minstyle.io/issues)
+
+MIT © [Rémi Marion](https://github.com/Airmime)

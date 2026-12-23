@@ -1,0 +1,214 @@
+/* Tokens — DESIGN.md is the authority on every value in this file.
+   Components never consume the neutral ramp directly: only the roles (§3). */
+
+:root {
+  color-scheme: light;
+
+  /* Neutral ramp — §2. Chroma 0, no color cast. */
+  --ms-n-0: oklch(1 0 0);
+  --ms-n-50: oklch(0.985 0 0);
+  --ms-n-100: oklch(0.97 0 0);
+  --ms-n-200: oklch(0.922 0 0);
+  --ms-n-300: oklch(0.87 0 0);
+  --ms-n-400: oklch(0.708 0 0);
+  --ms-n-500: oklch(0.556 0 0);
+  --ms-n-700: oklch(0.371 0 0);
+  --ms-n-800: oklch(0.269 0 0);
+  --ms-n-900: oklch(0.205 0 0);
+  --ms-n-950: oklch(0.145 0 0);
+
+  /* Surface roles — §3 */
+  --ms-bg: var(--ms-n-0);
+  --ms-bg-subtle: var(--ms-n-50);
+  --ms-surface: var(--ms-n-0);
+  --ms-surface-hover: var(--ms-n-100);
+  --ms-text: var(--ms-n-950);
+  --ms-text-muted: var(--ms-n-500);
+  --ms-border: var(--ms-n-200);
+  --ms-border-strong: var(--ms-n-300);
+  /* Distinct from --ms-border: carries the 3:1 ratio for unlabeled controls (§6). */
+  --ms-border-control: oklch(0.635 0 0);
+  --ms-primary: var(--ms-n-900);
+  --ms-primary-hover: var(--ms-n-800);
+  --ms-primary-fg: var(--ms-n-50);
+  --ms-ring: var(--ms-n-500);
+
+  /* Content roles — §3. Derived from other roles, so declared only once:
+     substitution happens at the point of use, and both dark sets recompute
+     them without redeclaring them.
+     The link follows the brand color: re-theming `--ms-primary` colors the
+     links, and the underline alone carries the distinction (WCAG 1.4.1). */
+  --ms-link: var(--ms-primary);
+  --ms-mark: color-mix(in oklab, var(--ms-warning) 30%, var(--ms-bg));
+
+  /* Intents — §4.3. Bold chroma is intentional: lightness is what carries the contrast. */
+  --ms-success: oklch(0.515 0.155 150);
+  --ms-warning: oklch(0.78 0.165 80);
+  --ms-danger: oklch(0.53 0.215 27);
+  --ms-info: oklch(0.52 0.195 255);
+
+  /* Bounds for an intent's text step — §4.2. On light backgrounds, lightness is capped. */
+  --ms-i-text-min: 0;
+  --ms-i-text-max: 0.475;
+
+  /* The brand ramp — §1.1, the framework's only decorative color, and the
+     only one that isn't derived from anything. It quotes the mark's top two
+     plates: `from` is its lightest stop, `to` sits a hair above the V2 coral.
+
+     It stops there on purpose. The mark's bottom plate — oklch(0.52 0.175 8) —
+     measures 3.44:1 against black and 6.10:1 against white, so a ramp running
+     the full logo would need two opposite text colors for one `color`. The
+     two stops kept are both above the 0.65 pivot: black reads on either end,
+     at 12.15:1 and 6.72:1.
+
+     `to` is the mark's fourth stop lifted by 0.02. At the logo's own value
+     the hovered end measured 4.70:1 — passing, but on 0.2 of margin, and a
+     threshold held by that little is one token change away from breaking.
+
+     Identical in both modes, like the coral it ends on: a brand ramp that
+     changed hue with the OS setting would no longer be a brand ramp. */
+  --ms-gradient-from: oklch(0.85 0.12 45);
+  --ms-gradient-to: oklch(0.685 0.205 15);
+
+  /* Typography — §7. Inter is named but never loaded by the core. */
+  --ms-font: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ms-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  --ms-weight-normal: 400;
+  --ms-weight-medium: 500;
+  --ms-weight-semibold: 600;
+  --ms-weight-bold: 700;
+
+  --ms-text-xs: 0.75rem;
+  --ms-text-sm: 0.8125rem;
+  --ms-text-md: 0.875rem;
+  --ms-text-lg: 1rem;
+  --ms-text-xl: 1.25rem;
+  --ms-text-2xl: 1.5rem;
+  --ms-text-3xl: 1.875rem;
+
+  /* Display steps — §7, amendment of 2026-08-13. The system's only two
+     fluid values: a hero title is the one thing whose size should depend on
+     the viewport. Both bounds are in `rem` and the fluid term carries one
+     too, otherwise text zoom would be locked (WCAG 1.4.4). */
+  --ms-text-4xl: clamp(2.25rem, 1.75rem + 1.6vw, 3.25rem);
+  --ms-text-5xl: clamp(2.75rem, 2rem + 2.4vw, 4.5rem);
+
+  --ms-leading: 1.5;
+  --ms-leading-tight: 1.25;
+  --ms-tracking-tight: -0.02em;
+  /* The counterpart to the previous token, for uppercase eyebrows: without
+     positive tracking, a line of capitals reads as one long word. */
+  --ms-tracking-wide: 0.12em;
+
+  /* Spacing — §8, base 4 px */
+  --ms-space-1: 0.25rem;
+  --ms-space-2: 0.5rem;
+  --ms-space-3: 0.75rem;
+  --ms-space-4: 1rem;
+  --ms-space-5: 1.25rem;
+  --ms-space-6: 1.5rem;
+  /* The 1..8 scale is contiguous: a utility's index IS the token's number
+     (`ms-p-7` → `--ms-space-7`). A gap here would make `ms-p-7` invalid or,
+     worse, throw off the whole reading. */
+  --ms-space-7: 1.75rem;
+  --ms-space-8: 2rem;
+  --ms-space-10: 2.5rem;
+
+  /* Density — §8. Multiplier for padding only. ms-compact is 0.72. */
+  --ms-density: 1;
+
+  /* The chevron has two consumers — the `ms-icon-chevron-down` utility and
+     an `ms-accordion`'s marker — and a literal with two consumers is a token
+     (ROADMAP-V3.md §5). Placing it here mainly guarantees they can't diverge:
+     two different chevrons on the same page would be noticeable. */
+  --ms-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  /* The star for `ms-rating`, as a repeated mask. It has **no**
+     `ms-icon-star` utility: admission rule PT-17 lets in an icon a block
+     needs, not a class nobody needs. The glyph is a token, the `icon`
+     family stays at three.
+
+     A solid polygon rather than Lucide's outline: 80 characters versus 430,
+     and a rating needs a flat fill. */
+  --ms-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.9 6.26 6.6.72-4.9 4.6 1.3 6.42L12 16.9l-5.9 3.1 1.3-6.42-4.9-4.6 6.6-.72z'/%3E%3C/svg%3E");
+
+  /* Shape — §8. No shadow by default. */
+  --ms-radius-sm: 0.375rem;
+  --ms-radius: 0.5rem;
+  --ms-radius-lg: 0.75rem;
+  --ms-radius-full: 9999px;
+  --ms-border-width: 1px;
+
+  /* Motion — §8 */
+  --ms-duration: 150ms;
+  --ms-ease: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* State transitions are removed, not shortened by guesswork (§8).
+   Going through the token rather than a `*` rule with `!important`: the
+   "zero !important" budget is an exit criterion, not an aspiration. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --ms-duration: 0s; }
+}
+
+/* Dark set — §9. Both selectors carry the same set, identically: any change
+   to one must be mirrored on the other.
+   Only surface roles and intent lightness get inverted; not hues, not
+   radii, not spacing, not font weights. */
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-ms-theme="light"]) {
+    color-scheme: dark;
+
+    --ms-bg: oklch(0.16 0 0);
+    --ms-bg-subtle: oklch(0.135 0 0);
+    --ms-surface: oklch(0.205 0 0);
+    --ms-surface-hover: oklch(0.25 0 0);
+    --ms-text: oklch(0.985 0 0);
+    --ms-text-muted: oklch(0.7 0 0);
+    --ms-border: oklch(0.31 0 0);
+    --ms-border-strong: oklch(0.4 0 0);
+    --ms-border-control: oklch(0.56 0 0);
+    --ms-primary: oklch(0.95 0 0);
+    --ms-primary-hover: oklch(0.87 0 0);
+    --ms-primary-fg: oklch(0.18 0 0);
+    --ms-ring: oklch(0.65 0 0);
+
+    --ms-success: oklch(0.76 0.17 152);
+    --ms-warning: oklch(0.845 0.165 82);
+    --ms-danger: oklch(0.7 0.19 27);
+    --ms-info: oklch(0.735 0.155 250);
+
+    /* Inverted bounds: on dark backgrounds, lightness is floored. */
+    --ms-i-text-min: 0.72;
+    --ms-i-text-max: 1;
+  }
+}
+
+:root[data-ms-theme="dark"] {
+  color-scheme: dark;
+
+  --ms-bg: oklch(0.16 0 0);
+  --ms-bg-subtle: oklch(0.135 0 0);
+  --ms-surface: oklch(0.205 0 0);
+  --ms-surface-hover: oklch(0.25 0 0);
+  --ms-text: oklch(0.985 0 0);
+  --ms-text-muted: oklch(0.7 0 0);
+  --ms-border: oklch(0.31 0 0);
+  --ms-border-strong: oklch(0.4 0 0);
+  --ms-border-control: oklch(0.56 0 0);
+  --ms-primary: oklch(0.95 0 0);
+  --ms-primary-hover: oklch(0.87 0 0);
+  --ms-primary-fg: oklch(0.18 0 0);
+  --ms-ring: oklch(0.65 0 0);
+
+  --ms-success: oklch(0.76 0.17 152);
+  --ms-warning: oklch(0.845 0.165 82);
+  --ms-danger: oklch(0.7 0.19 27);
+  --ms-info: oklch(0.735 0.155 250);
+
+  --ms-i-text-min: 0.72;
+  --ms-i-text-max: 1;
+}

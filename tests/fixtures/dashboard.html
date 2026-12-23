@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dashboard — demo</title>
+    <link rel="stylesheet" href="../../dist/minstyle.css">
+  </head>
+  <body>
+    <!-- Full dashboard. Counterpart to showcase.html for the second use case
+         opened on 2026-08-13 (GRAMMAR.md §4.2).
+
+         Worth noting: most of this page was already covered before the
+         addition — cards, table, tabs, pagination, badges, fields. Only
+         four blocks were missing, and they're all here. -->
+
+    <div class="ms-shell">
+      <aside class="ms-shell-side">
+        <nav class="ms-menu ms-stacked ms-ghost" aria-label="Main">
+          <a class="ms-menu-brand" href="/">minstyle.io</a>
+
+          <p class="ms-menu-title">Analytics</p>
+          <ul class="ms-menu-list">
+            <li><a class="ms-menu-link ms-active" href="/" aria-current="page">Overview</a></li>
+            <li><a class="ms-menu-link" href="/rapports">Reports</a></li>
+            <li><a class="ms-menu-link" href="/segments">Segments</a></li>
+          </ul>
+
+          <p class="ms-menu-title">Settings</p>
+          <ul class="ms-menu-list">
+            <li><a class="ms-menu-link" href="/equipe">Team</a></li>
+            <li><a class="ms-menu-link" href="/facturation">Billing</a></li>
+          </ul>
+        </nav>
+      </aside>
+
+      <header class="ms-shell-top">
+        <nav class="ms-menu" aria-label="Account">
+          <span class="ms-menu-brand">Overview</span>
+          <div class="ms-dropdown">
+            <button class="ms-dropdown-toggle ms-btn ms-outline ms-sm" type="button"
+                    popovertarget="menu-compte">
+              Remi
+              <span class="ms-icon-chevron-down" aria-hidden="true"></span>
+            </button>
+            <ul class="ms-dropdown-menu" popover id="menu-compte">
+              <li><a href="/profil">Profile</a></li>
+              <li><a href="/deconnexion">Log out</a></li>
+            </ul>
+          </div>
+        </nav>
+      </header>
+
+      <main class="ms-shell-main">
+        <h1 class="ms-mb-6">Overview</h1>
+
+        <!-- Stats. The delta is an existing ms-badge, not a part of
+             ms-stat: a piece that already exists elsewhere doesn't get
+             redeclared. -->
+        <div class="ms-grid ms-gap-4 ms-mb-6">
+          <div class="ms-stat ms-outline">
+            <p class="ms-stat-value">12,480</p>
+            <p class="ms-stat-label">
+              Active users <span class="ms-badge ms-success ms-soft ms-xs">+12%</span>
+            </p>
+          </div>
+          <div class="ms-stat ms-outline">
+            <p class="ms-stat-value">€1,204</p>
+            <p class="ms-stat-label">
+              Monthly revenue <span class="ms-badge ms-success ms-soft ms-xs">+4%</span>
+            </p>
+          </div>
+          <div class="ms-stat ms-outline">
+            <p class="ms-stat-value">3.2%</p>
+            <p class="ms-stat-label">
+              Churn rate <span class="ms-badge ms-danger ms-soft ms-xs">+0.4 pt</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="ms-grid ms-gap-4 ms-mb-6">
+          <!-- Chart. The data lives in the <table>: with CSS disabled,
+               the page still shows readable numbers (PT-22). -->
+          <section class="ms-card ms-col-8">
+            <div class="ms-card-body">
+              <h2 class="ms-card-title ms-mb-4">Signups per month</h2>
+              <table class="ms-line ms-primary">
+                <caption class="ms-sr-only">Signups per month, in number of users</caption>
+                <tbody>
+                  <!-- Origin point: no predecessor, --ms-from repeats --ms-to. -->
+                  <tr style="--ms-from: 0.32; --ms-to: 0.32"><th scope="row">Jan</th><td>1,240</td></tr>
+                  <tr style="--ms-from: 0.32; --ms-to: 0.28"><th scope="row">Feb</th><td>1,080</td></tr>
+                  <tr style="--ms-from: 0.28; --ms-to: 0.51"><th scope="row">Mar</th><td>1,960</td></tr>
+                  <tr style="--ms-from: 0.51; --ms-to: 0.47"><th scope="row">Apr</th><td>1,810</td></tr>
+                  <tr style="--ms-from: 0.47; --ms-to: 0.68"><th scope="row">May</th><td>2,620</td></tr>
+                  <tr style="--ms-from: 0.68; --ms-to: 0.86"><th scope="row">Jun</th><td>3,310</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Gauge. The value is normalized from 0 to 1; the percentage
+               at the center is the node's content, so it's read as-is. -->
+          <section class="ms-card ms-col-4">
+            <div class="ms-card-body ms-items-center">
+              <h2 class="ms-card-title">Storage quota</h2>
+              <div class="ms-gauge ms-success ms-lg" style="--ms-value: 0.72"
+                   role="img" aria-label="Storage used: 72%">72%</div>
+              <p class="ms-text-muted">7.2 GB of 10 GB</p>
+            </div>
+          </section>
+        </div>
+
+        <section class="ms-card ms-mb-6">
+          <div class="ms-card-body">
+            <h2 class="ms-card-title">Recent accounts</h2>
+          </div>
+          <table class="ms-table ms-compact">
+            <thead>
+              <tr><th scope="col">Account</th><th scope="col">Plan</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>alice@example.com</td><td>Team</td>
+                <td><span class="ms-dot-success"></span> Active</td>
+              </tr>
+              <tr>
+                <td>bruno@example.com</td><td>Free</td>
+                <td><span class="ms-dot-warning"></span> Trial</td>
+              </tr>
+              <tr>
+                <td>chloe@example.com</td><td>Team</td>
+                <td><span class="ms-dot-muted"></span> Suspended</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="ms-card-body">
+            <nav class="ms-pagination ms-sm" aria-label="Result pages">
+              <!-- `ms-disabled` alone says nothing to a screen reader, and
+                   axe-core counts the contrast of a link it believes is
+                   active. `aria-disabled` is the state, the class is only
+                   the style — this is rule §9 applied to the one case
+                   where the native attribute doesn't exist. -->
+              <a class="ms-pagination-link ms-disabled" href="#" aria-disabled="true">Previous</a>
+              <a class="ms-pagination-link ms-active" href="?p=1" aria-current="page">1</a>
+              <a class="ms-pagination-link" href="?p=2">2</a>
+              <a class="ms-pagination-link" href="?p=3">Next</a>
+            </nav>
+          </div>
+        </section>
+
+        <!-- Empty state: the dashed border says "frame awaiting content"
+             where a solid line would say "panel". `role="status"` makes
+             it get announced when it appears after filtering. -->
+        <section class="ms-card">
+          <div class="ms-card-body">
+            <h2 class="ms-card-title ms-mb-4">Alerts</h2>
+            <div class="ms-empty" role="status">
+              <h3>No alerts</h3>
+              <p>Everything is working. Triggered alerts will appear here.</p>
+              <button class="ms-btn ms-outline ms-sm" type="button">Configure an alert</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

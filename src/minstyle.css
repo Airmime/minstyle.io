@@ -1,0 +1,15 @@
+/* minstyle.io V3 — entry point.
+   The layer order is normative: see DESIGN.md §9 and GRAMMAR.md.
+   ms.axes comes AFTER ms.elements and ms.components so that an axis
+   modifier wins over its block's base style without raising specificity. */
+
+@layer ms.reset, ms.tokens, ms.base, ms.layout, ms.elements, ms.components, ms.axes, ms.utilities;
+
+@import "./reset.css" layer(ms.reset);
+@import "./tokens.css" layer(ms.tokens);
+@import "./base.css" layer(ms.base);
+@import "./layout.css" layer(ms.layout);
+@import "./elements.css" layer(ms.elements);
+@import "./components.css" layer(ms.components);
+@import "./axes.css" layer(ms.axes);
+@import "./utilities.css" layer(ms.utilities);

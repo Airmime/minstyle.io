@@ -1,0 +1,198 @@
+/* Base — wires the document to the tokens. DESIGN.md §6 and §7.
+   Nothing here draws a component: this is not a classless mode. */
+
+body {
+  background-color: var(--ms-bg);
+  color: var(--ms-text);
+  font-family: var(--ms-font);
+  font-size: var(--ms-text-md);
+  font-weight: var(--ms-weight-normal);
+  font-optical-sizing: auto;
+  line-height: var(--ms-leading);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: var(--ms-weight-semibold);
+  line-height: var(--ms-leading-tight);
+  letter-spacing: var(--ms-tracking-tight);
+  text-wrap: balance;
+}
+
+h1 { font-size: var(--ms-text-3xl); }
+h2 { font-size: var(--ms-text-2xl); }
+h3 { font-size: var(--ms-text-xl); }
+h4 { font-size: var(--ms-text-lg); }
+h5,
+h6 { font-size: var(--ms-text-md); }
+
+p {
+  text-wrap: pretty;
+}
+
+/* Vertical rhythm. The reset zeroed out all margins: this is where, and
+   nowhere else, an unclassed document becomes readable again. */
+p,
+ul,
+ol,
+dl,
+figure,
+pre,
+table {
+  margin-block: var(--ms-space-4);
+}
+
+:is(h1, h2, h3, h4, h5, h6) {
+  margin-block: var(--ms-space-6) var(--ms-space-3);
+}
+
+/* A heading at the start of the flow does not push its container. */
+:is(h1, h2, h3, h4, h5, h6):first-child {
+  margin-block-start: 0;
+}
+
+/* ---- Links. Underlined by default: color alone is not enough to
+   distinguish a link within a paragraph (WCAG 1.4.1). The offset keeps
+   them readable without cutting through descenders. */
+a {
+  color: var(--ms-link);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+/* A link that carries a block is no longer a text link: it takes on that
+   block's full appearance. Without this, `<a class="ms-btn">` stays underlined. */
+a:is(.ms-btn, .ms-badge, .ms-menu-link, .ms-menu-brand) {
+  color: inherit;
+  text-decoration: none;
+}
+
+hr {
+  margin-block: var(--ms-space-6);
+  border: 0;
+  border-block-start: var(--ms-border-width) solid var(--ms-border);
+}
+
+ul,
+ol {
+  padding-inline-start: var(--ms-space-6);
+}
+
+/* Lists internal to a block are styled by their parent: the rule above must
+   not override them. */
+:is(.ms-menu-list, .ms-card-section) {
+  padding-inline-start: 0;
+}
+
+li::marker {
+  color: var(--ms-text-muted);
+}
+
+dt {
+  font-weight: var(--ms-weight-semibold);
+}
+
+dd {
+  margin-inline-start: var(--ms-space-4);
+}
+
+/* `mark` is the only flat fill in the base layer. It reads as a dedicated
+   role rather than an intention: highlighting is not reporting a status. */
+mark {
+  padding-inline: 0.2em;
+  border-radius: var(--ms-radius-sm);
+  background-color: var(--ms-mark);
+  color: var(--ms-text);
+}
+
+small {
+  font-size: var(--ms-text-sm);
+}
+
+strong {
+  font-weight: var(--ms-weight-semibold);
+}
+
+/* `abbr` without `title` announces nothing: only the one carrying an
+   explanation gets decorated, otherwise the dotted line promises information
+   that isn't there. */
+abbr[title] {
+  text-decoration: underline dotted;
+  cursor: help;
+}
+
+/* Subscripts and superscripts must not change the paragraph's line height. */
+sub,
+sup {
+  position: relative;
+  font-size: 0.75em;
+  line-height: 0;
+  vertical-align: baseline;
+}
+
+sup { inset-block-start: -0.5em; }
+sub { inset-block-end: -0.25em; }
+
+figcaption {
+  margin-block-start: var(--ms-space-2);
+  color: var(--ms-text-muted);
+  font-size: var(--ms-text-sm);
+}
+
+/* Inline `code` carries a background; inside a `pre`, the block carries it instead. */
+:not(pre) > code {
+  padding-inline: 0.3em;
+  border-radius: var(--ms-radius-sm);
+  background-color: var(--ms-bg-subtle);
+}
+
+kbd {
+  padding-inline: 0.35em;
+  border: var(--ms-border-width) solid var(--ms-border);
+  border-block-end-width: 2px;
+  border-radius: var(--ms-radius-sm);
+  background-color: var(--ms-surface);
+}
+
+pre {
+  padding: var(--ms-space-4);
+  border-radius: var(--ms-radius);
+  background-color: var(--ms-bg-subtle);
+}
+
+/* PT-7: `blockquote` stays UNstyled without a class. The featured quote
+   is the `ms-quote` block (3.1), which accepts the Intent axis. */
+
+iframe {
+  max-inline-size: 100%;
+  border: 0;
+}
+
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--ms-font-mono);
+  font-size: 0.9375em;
+}
+
+/* A code block scrolls within its own box. Without this a single long line
+   widens the whole page, with no container to hold it back. */
+pre {
+  overflow-x: auto;
+}
+
+/* A real outline, never a box-shadow: box-shadow disappears in forced-colors
+   mode. DESIGN.md §6 — `outline: none` without a ring is forbidden. */
+:focus-visible {
+  outline: 2px solid var(--ms-ring);
+  outline-offset: 2px;
+}

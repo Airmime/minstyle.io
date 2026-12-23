@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Layout — demo</title>
+    <link rel="stylesheet" href="../../dist/minstyle.css">
+  </head>
+  <body>
+    <!-- Milestone 3 demo. Validated in CI: every class used here must
+         exist in the manifest generated from src/.
+         This is what keeps the docs from drifting away from the shipped CSS. -->
+
+    <main class="ms-container ms-lg ms-py-8">
+      <h1 class="ms-mb-4">Layout</h1>
+
+      <!-- Explicit columns: 12 tracks, wrapping below a 40 rem container. -->
+      <div class="ms-grid ms-gap-4 ms-mb-8">
+        <section class="ms-col-8 ms-p-4 ms-bg-surface">
+          <h2 class="ms-mb-2">Content</h2>
+          <p class="ms-text-muted">Eight tracks out of twelve.</p>
+        </section>
+        <aside class="ms-col-4 ms-p-4 ms-bg-muted">
+          <h2 class="ms-mb-2">Side</h2>
+          <p class="ms-text-muted">Four tracks.</p>
+        </aside>
+      </div>
+
+      <!-- Without ms-col-*, the grid distributes its children equally. -->
+      <div class="ms-grid ms-gap-3 ms-mb-8">
+        <p class="ms-p-3 ms-bg-primary">Primary</p>
+        <p class="ms-p-3 ms-bg-success">Success</p>
+        <p class="ms-p-3 ms-bg-warning">Warning</p>
+        <p class="ms-p-3 ms-bg-danger">Danger</p>
+      </div>
+
+      <!-- Nested grid: it wraps based on ITS width, not the viewport's.
+           This is what media queries could never do. -->
+      <div class="ms-grid ms-mb-8">
+        <div class="ms-col-6">
+          <div class="ms-grid ms-gap-2">
+            <span class="ms-col-6 ms-p-2 ms-bg-info">Nested</span>
+            <span class="ms-col-6 ms-p-2 ms-bg-info">Nested</span>
+          </div>
+        </div>
+        <div class="ms-col-6 ms-p-2 ms-text-info">Six tracks</div>
+      </div>
+
+      <div class="ms-d-flex ms-items-center ms-justify-between ms-gap-2 ms-mb-8">
+        <span class="ms-icon-menu" aria-hidden="true"></span>
+        <span class="ms-flex-grow-1 ms-text-center">Aligned bar</span>
+        <span class="ms-icon-x" aria-hidden="true"></span>
+        <span class="ms-sr-only">Close</span>
+      </div>
+    </main>
+
+    <footer class="ms-footer ms-compact">
+      <div class="ms-container ms-lg ms-text-center">
+        <p class="ms-mb-0">minstyle.io</p>
+      </div>
+    </footer>
+  </body>
+</html>

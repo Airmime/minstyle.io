@@ -1,0 +1,924 @@
+/* Elements — GRAMMAR.md §4.1, family E: no mandatory part, the node alone
+   is a complete rendering.
+
+   ---------------------------------------------------------------------------
+   AXIS PROTOCOL. A block never paints a color hard-coded: it reads local
+   variables that an axis modifier sets from the ms.axes layer. That's what
+   makes "same vocabulary across all blocks" true in the CSS, not just in
+   the docs.
+
+     --_i        the intent, as a flat fill               (Intent axis)
+     --_i-text   its text pairing, clamped or floored      (DESIGN.md §4.2)
+     --_on       the text to place ON the flat fill        (DESIGN.md §5)
+     --_bg --_fg --_bd --_bg-hover   the painted triplet   (Variant axis)
+     --_fs --_k  text size, padding factor                 (Size axis)
+     --_r        radius                                    (Shape axis)
+     --_grad --_grad-hover           the ramp, ms-gradient only (axes.css)
+     --_fill-img the ramp as a background layer, `none` everywhere else
+
+   The defaults live here, in the block's layer. A modifier overrides them
+   from ms.axes, which passes afterward — never through a rise in
+   specificity.
+
+   --_fill-img is what lets ms-gradient reach a block without a rule per
+   block: a surface already painting `background-color: var(--_i)` adds
+   `background-image: var(--_fill-img)` beside it and is done. It is reset to
+   `none` on every block below, and that reset is not optional — a custom
+   property inherits, so without it a button inside a gradient card would
+   pick up the card's ramp.
+   --------------------------------------------------------------------------- */
+
+.ms-btn, .ms-badge, .ms-alert, .ms-switch, .ms-quote, .ms-progress, .ms-spinner,
+.ms-price, .ms-gauge, .ms-line, .ms-bar {
+  --_i: var(--ms-primary);
+  --_i-text: oklch(from var(--_i) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h);
+  --_on: oklch(from var(--_i) clamp(0, (0.65 - l) * 100, 1) 0 0);
+  --_fill-img: none;
+}
+
+/* Default size = ms-md, default shape = ms-rounded (GRAMMAR.md §3).
+   Implicit: writing them is valid but redundant. The default variant —
+   ms-solid — is set in axes.css, by the same rule as the modifier: the
+   value is thus written only once. */
+.ms-btn, .ms-badge, .ms-alert, .ms-quote, .ms-accordion, .ms-empty {
+  --_fs: var(--ms-text-md);
+  --_k: 1;
+  --_r: var(--ms-radius);
+  /* The padding factor, written once. It recalculates as soon as an
+     ms-lg or an ms-compact sets --_k or --ms-density. */
+  --_d: calc(var(--_k) * var(--ms-density));
+}
+
+/* ---- ms-btn — the grammar's reference block. All axes except Density,
+   which is the Size axis's role on an atomic element. */
+
+.ms-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ms-space-2);
+  /* Tap target: 36px, well above the required 24px. */
+  min-block-size: 2.25rem;
+  padding-block: calc(var(--ms-space-2) * var(--_d));
+  padding-inline: calc(var(--ms-space-4) * var(--_d));
+  border: var(--ms-border-width) solid var(--_bd);
+  border-radius: var(--_r);
+  background-color: var(--_bg);
+  color: var(--_fg);
+  font-size: var(--_fs);
+  font-weight: var(--ms-weight-medium);
+  line-height: var(--ms-leading-tight);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--ms-duration) var(--ms-ease),
+    border-color var(--ms-duration) var(--ms-ease),
+    color var(--ms-duration) var(--ms-ease);
+}
+
+.ms-btn:hover { background-color: var(--_bg-hover); }
+
+/* The native attribute is authoritative, never a class (GRAMMAR.md §9,
+   MS005b). */
+.ms-btn:disabled, .ms-btn[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---- ms-badge — State reduced to ms-active: a badge is neither
+   disableable nor loadable. No Width axis: it's an inline element. */
+
+.ms-badge {
+  /* Radius proper to the block: a badge is smaller than a button. The
+     rule is reset here, after the shared default, and ms-rounded restores
+     it. */
+  --_r: var(--ms-radius-sm);
+
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ms-space-1);
+  padding-block: calc(var(--ms-space-1) * var(--_d));
+  padding-inline: calc(var(--ms-space-2) * var(--_d));
+  border: var(--ms-border-width) solid var(--_bd);
+  border-radius: var(--_r);
+  background-color: var(--_bg);
+  color: var(--_fg);
+  font-size: var(--_fs);
+  font-weight: var(--ms-weight-medium);
+  line-height: var(--ms-leading-tight);
+  white-space: nowrap;
+}
+
+/* ---- ms-alert — no State axis: an alert doesn't carry an interaction
+   state. No parts: the title is a <strong>, the close button an ms-btn.
+   The ms-ghost variant would make it invisible, so it's excluded. */
+
+.ms-alert {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ms-space-2);
+  padding-block: calc(var(--ms-space-3) * var(--_d));
+  padding-inline: calc(var(--ms-space-4) * var(--_d));
+  border: var(--ms-border-width) solid var(--_bd);
+  border-radius: var(--_r);
+  background-color: var(--_bg);
+  color: var(--_fg);
+  font-size: var(--_fs);
+}
+
+/* ---- ms-switch — built on <input type="checkbox">. No State axis:
+   `:checked` and the `disabled` attribute are authoritative (PT-3). The
+   track is always a pill, so no Shape axis.
+
+   The thumb is painted as a background rather than a pseudo-element: an
+   <input> is a replaced element, and ::before isn't reliably rendered on
+   it. */
+
+.ms-switch {
+  --_h: calc(1.25rem * var(--_k, 1));
+
+  appearance: none;
+  flex: none;
+  inline-size: calc(var(--_h) * 1.8);
+  block-size: var(--_h);
+  border: var(--ms-border-width) solid var(--ms-border-control);
+  border-radius: var(--ms-radius-full);
+  background-color: var(--ms-surface);
+  background-image: radial-gradient(circle at 50%, currentcolor 42%, transparent 43%);
+  background-repeat: no-repeat;
+  background-position: 0 50%;
+  background-size: var(--_h) 100%;
+  color: var(--ms-border-control);
+  cursor: pointer;
+  transition:
+    background-color var(--ms-duration) var(--ms-ease),
+    background-position var(--ms-duration) var(--ms-ease),
+    border-color var(--ms-duration) var(--ms-ease);
+}
+
+.ms-switch:checked {
+  border-color: var(--_i);
+  background-color: var(--_i);
+  /* The thumb keeps the first layer: a background-image list paints
+     front-to-back, so the ramp has to come second or it would cover it.
+     The three positional properties gain a second value for the same
+     reason — otherwise the ramp inherits the thumb's square size and its
+     right-hand anchor, and only paints under the thumb. */
+  background-image: radial-gradient(circle at 50%, currentcolor 42%, transparent 43%),
+    var(--_fill-img);
+  background-position: 100% 50%, 0 0;
+  background-size: var(--_h) 100%, 100% 100%;
+  color: var(--_on);
+}
+
+/* `background-position` is physical: without this flip, the thumb starts
+   from the wrong edge in RTL, and slides backward. The only place in the
+   framework where logical properties aren't enough. */
+[dir="rtl"] .ms-switch { background-position: 100% 50%; }
+[dir="rtl"] .ms-switch:checked { background-position: 0 50%; }
+
+/* Under forced colors, `background-image` is dropped: the thumb
+   disappears and the checked state is no longer readable. We take back
+   control on this one block only. */
+@media (forced-colors: active) {
+  .ms-switch { forced-color-adjust: none; background-color: Canvas; color: CanvasText; }
+  .ms-switch:checked { background-color: Highlight; color: HighlightText; }
+}
+
+.ms-switch:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ---- ms-skeleton — no intent: it signals no status.
+   Size is a height; width comes from ms-block or ms-w-*. */
+
+.ms-skeleton {
+  --_k: 1;
+  --_r: var(--ms-radius);
+
+  display: block;
+  block-size: calc(1rem * var(--_k));
+  border-radius: var(--_r);
+  background-color: var(--ms-surface-hover);
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--ms-text) 10%, transparent),
+    transparent
+  );
+  background-repeat: no-repeat;
+  background-size: 40% 100%;
+  animation: ms-skeleton 1.4s linear infinite;
+}
+
+@keyframes ms-skeleton {
+  from { background-position: -60% 0; }
+  to { background-position: 160% 0; }
+}
+
+/* Stopped, not slowed: it informs of nothing (DESIGN.md §8). */
+@media (prefers-reduced-motion: reduce) {
+  .ms-skeleton { animation: none; }
+}
+
+/* ---- ms-avatar — no Intent axis: status is carried by the
+   `ms-avatar-status` dot, an optional part, colored via `ms-bg-*` utility.
+   This replaces V2's ms-on / ms-out / ms-off (GRAMMAR.md §8).
+
+   Content is styled from the parent, without a class — but via `> :not(…)`
+   rather than a tag selector: targeting `img` would turn the avatar into a
+   component in the sense of §2.6, whereas an avatar alone is a complete
+   rendering. The status dot is excluded, it has its own geometry. */
+
+.ms-avatar {
+  --_k: 1;
+  --_r: var(--ms-radius-full);
+
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: calc(2.5rem * var(--_k));
+  block-size: calc(2.5rem * var(--_k));
+  border-radius: var(--_r);
+  background-color: var(--ms-surface-hover);
+  color: var(--ms-text);
+  font-size: calc(var(--ms-text-md) * var(--_k));
+  font-weight: var(--ms-weight-medium);
+  line-height: 1;
+}
+
+.ms-avatar > :not(.ms-avatar-status) {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+/* The ring takes the page background, not a fixed color: that's what
+   detaches the dot from the image regardless of the surface hosting it. */
+.ms-avatar-status {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  inline-size: 30%;
+  block-size: 30%;
+  border: 2px solid var(--ms-bg);
+  border-radius: var(--ms-radius-full);
+  background-color: var(--ms-text-muted);
+}
+
+/* ---- ms-quote — the featured quotation (PT-7). A <blockquote> WITHOUT
+   this class stays unstyled: that's the accepted trade-off of the choice.
+
+   The accent bar carries the intent. It survives every variant, guarded
+   the same way as ms-field's border, set in axes.css.
+
+   It's a pseudo-element rather than a border: a border can't end in a
+   half-circle — giving it a radius rounds a corner, not a cap. It occupies
+   the first 5 pixels of the padding, which totals 16: the gap to the text
+   shrinks by that much, and the block's geometry doesn't move. */
+
+.ms-quote {
+  --_bg: transparent;
+  --_fg: var(--ms-text);
+
+  position: relative;
+  display: block;
+  /* The user agent's <blockquote> carries an inline margin. */
+  margin-inline: 0;
+  padding-block: calc(var(--ms-space-3) * var(--_d));
+  padding-inline: calc(var(--ms-space-4) * var(--_d));
+  border-start-end-radius: var(--_r);
+  border-end-end-radius: var(--_r);
+  background-color: var(--_bg);
+  color: var(--_fg);
+  font-size: var(--_fs);
+}
+
+.ms-quote::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 5px;
+  border-radius: var(--ms-radius-full);
+  background-color: var(--_bd);
+}
+
+/* Under forced colors, backgrounds are repainted: the bar would disappear,
+   where the border it replaces would have survived. A system color
+   restores it. */
+@media (forced-colors: active) {
+  .ms-quote::before { background-color: CanvasText; }
+}
+
+/* ---- ms-progress — built on native <progress>. The bar is a
+   pseudo-element: there's no part, so nothing to name. No State axis — the
+   absence of a `value` attribute IS the indeterminate state.
+
+   The two vendor prefixes can't share a selector list: an unknown
+   pseudo-element would invalidate the whole rule. Hence the color passed
+   via --_bar, written once, read three times. --_bar-img rides alongside it
+   for the same reason: it's what ms-gradient sets to paint the bar. */
+
+.ms-progress {
+  --_k: 1;
+  --_r: var(--ms-radius-full);
+  --_bar: var(--_i);
+  --_bar-img: none;
+
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  block-size: calc(0.5rem * var(--_k));
+  border: 0;
+  border-radius: var(--_r);
+  background-color: var(--ms-surface-hover);
+}
+
+.ms-progress::-webkit-progress-bar { background-color: var(--ms-surface-hover); border-radius: var(--_r); }
+.ms-progress::-webkit-progress-value { background-color: var(--_bar); background-image: var(--_bar-img); border-radius: var(--_r); }
+.ms-progress::-moz-progress-bar { background-color: var(--_bar); background-image: var(--_bar-img); border-radius: var(--_r); }
+
+/* Indeterminate. `appearance: none` removed the native rendering,
+   animation included: without this rule the bar would be empty and mute.
+   The skeleton's sweep is reused as-is, no extra keyframe. */
+.ms-progress:not([value]) {
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--_bar) 70%, transparent),
+    transparent
+  );
+  background-repeat: no-repeat;
+  background-size: 40% 100%;
+  animation: ms-skeleton 1.4s linear infinite;
+}
+
+/* Slowed down, never stopped: frozen, it would signal a crash (DESIGN.md
+   §8). The difference from ms-skeleton, which stops, is intentional —
+   this one is actively informing. */
+@media (prefers-reduced-motion: reduce) {
+  .ms-progress:not([value]) { animation-duration: 5s; }
+}
+
+/* ---- ms-spinner — formerly V2's `ms-loading` component, renamed to avoid
+   colliding with the state modifier (PT-5). The keyframes are the same
+   ones used by the loading button, defined in axes.css. */
+
+.ms-spinner {
+  --_k: 1;
+
+  display: inline-block;
+  flex: none;
+  inline-size: calc(1.25rem * var(--_k));
+  block-size: calc(1.25rem * var(--_k));
+  border: 2px solid color-mix(in oklab, var(--_i) 25%, transparent);
+  border-block-start-color: var(--_i);
+  border-radius: var(--ms-radius-full);
+  animation: ms-spin 0.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-spinner { animation-duration: 2.4s; }
+}
+
+/* ===========================================================================
+   Three more blocks — competitive scan of 2026-08-13, GRAMMAR.md
+   §4.2.4 and §12.3 (PT-31/32/34).
+   =========================================================================== */
+
+/* ---- ms-divider — the separator hairline. No intent: a separator doesn't
+   carry a status, like ms-grid (PT-31). Horizontal by default; the Layout
+   axis is reused for orientation — `ms-inline` flips it to vertical, to
+   separate content that already flows inline. Same reading as on ms-field:
+   the word describes the meaning of the neighboring content, not the
+   block's own.
+
+   On <hr> for the bare hairline — the "separator" role is already native.
+   With a label, only a container can hold text; role="separator" then
+   becomes explicit, since otherwise a <div> has no semantics at all. */
+
+.ms-divider {
+  --_fs: var(--ms-text-md);
+  --_k: 1;
+  --_d: calc(var(--_k) * var(--ms-density));
+
+  display: flex;
+  align-items: center;
+  gap: calc(var(--ms-space-3) * var(--_d));
+  color: var(--ms-text-muted);
+  font-size: var(--_fs);
+}
+
+.ms-divider::before,
+.ms-divider::after {
+  content: "";
+  flex: 1;
+  block-size: var(--ms-border-width);
+  background-color: var(--ms-border);
+}
+
+/* ---- ms-list — the grouped list: content items, with or without a link,
+   distinct from ms-menu (navigation) and ms-accordion (panels) (PT-32).
+   The non-clickable <li> is targeted from the parent, like a <tr> in
+   ms-table: it only carries a class if it's interactive, the only case
+   where R3 requires a part class on the same node (ms-list-link, PT-10). */
+
+.ms-list {
+  --_fs: var(--ms-text-md);
+  --_r: var(--ms-radius);
+  --_k: 1;
+  --_d: calc(var(--_k) * var(--ms-density));
+
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--ms-border-width) solid var(--ms-border);
+  border-radius: var(--_r);
+  background-color: var(--ms-surface);
+  font-size: var(--_fs);
+}
+
+.ms-list > li {
+  padding-block: calc(var(--ms-space-3) * var(--_d));
+  padding-inline: calc(var(--ms-space-4) * var(--_d));
+}
+
+.ms-list > li:has(> .ms-list-link) { padding: 0; }
+
+.ms-list > li + li { border-block-start: var(--ms-border-width) solid var(--ms-border); }
+
+.ms-list-link {
+  display: block;
+  padding-block: calc(var(--ms-space-3) * var(--_d));
+  padding-inline: calc(var(--ms-space-4) * var(--_d));
+  color: inherit;
+  text-decoration: none;
+}
+
+.ms-list-link:hover { background-color: var(--ms-surface-hover); }
+
+/* ===========================================================================
+   Product blocks — GRAMMAR.md §4.2, added 2026-08-13.
+   =========================================================================== */
+
+/* ---- ms-price — a price amount, and nothing else. There's deliberately
+   no `ms-pricing` block: a pricing grid is an ms-card whose title is the
+   plan, whose features are ms-card-section-items, and whose action is an
+   ms-card-actions. Redefining all of that would have duplicated four parts
+   for the sake of typography (PT-19).
+
+   `--_k` rather than one rule per step: size follows the axis without the
+   block having to know its five values. */
+
+.ms-price {
+  --_k: 1;
+
+  display: flex;
+  align-items: baseline;
+  gap: var(--ms-space-1);
+  margin-block: 0;
+  color: var(--_i-text);
+  font-size: calc(var(--ms-text-3xl) * var(--_k));
+  font-weight: var(--ms-weight-semibold);
+  line-height: var(--ms-leading-tight);
+  letter-spacing: var(--ms-tracking-tight);
+  /* Tabular digits: two prices aligned in a grid must have their units on
+     the same column, or the comparison reads poorly. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* The period — "/month" — is a <small>, already styled in the base layer
+   (§9). It reclaims its own size here: inherited, it would follow the
+   amount and become a second price. */
+.ms-price > small {
+  color: var(--ms-text-muted);
+  font-size: var(--ms-text-md);
+  font-weight: var(--ms-weight-normal);
+  letter-spacing: normal;
+}
+
+/* ---- ms-accordion — the FAQ. Container only: the <details> elements are
+   styled from the parent, the way ms-table styles its <tr>s. No parts, so
+   an element by the mechanical rule of §2.6.
+
+   Zero JavaScript, and zero class for state: `open` is a native attribute,
+   so it's reported to assistive technologies. Exclusivity — a single open
+   panel — comes from the `name` attribute on <details>, Baseline *newly*
+   available since 2024-09-03: this is progressive enhancement in the
+   strict sense — without support several panels open, and nothing else
+   changes. */
+
+.ms-accordion {
+  display: block;
+  font-size: var(--_fs);
+}
+
+.ms-accordion > details {
+  border: var(--ms-border-width) solid var(--ms-border);
+  border-radius: var(--_r);
+  background-color: var(--ms-surface);
+}
+
+.ms-accordion > details + details { margin-block-start: var(--ms-space-2); }
+
+.ms-accordion > details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ms-space-3);
+  /* Tap target, WCAG 2.5.8: well above the required 24px. */
+  min-block-size: 2.75rem;
+  padding-block: calc(var(--ms-space-2) * var(--_d));
+  padding-inline: calc(var(--ms-space-4) * var(--_d));
+  border-radius: inherit;
+  font-weight: var(--ms-weight-medium);
+  cursor: pointer;
+  /* The native marker is replaced by the chevron below. Both lines are
+     necessary: `list-style` covers modern engines, the WebKit
+     pseudo-element covers the rest. */
+  list-style: none;
+}
+
+.ms-accordion > details > summary::-webkit-details-marker { display: none; }
+
+.ms-accordion > details > summary::after {
+  content: "";
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+  background-color: currentcolor;
+  mask: var(--ms-chevron) center / contain no-repeat;
+  transition: rotate var(--ms-duration) var(--ms-ease);
+}
+
+.ms-accordion > details[open] > summary::after { rotate: 180deg; }
+
+.ms-accordion > details > :not(summary) {
+  margin-block: 0;
+  padding-block-end: calc(var(--ms-space-4) * var(--_d));
+  padding-inline: calc(var(--ms-space-4) * var(--_d));
+  color: var(--ms-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-accordion > details > summary::after { transition: none; }
+}
+
+/* ---- ms-gauge — the radial gauge. The value arrives as a custom
+   property, normalized from 0 to 1 (§9.2); the appearance stays entirely
+   in the classes.
+
+   The ring is a pseudo-element with a negative z-index rather than a mask
+   on the block: a mask would also crop the text at the center, which is
+   the node's content. `isolation` creates the stacking context without
+   which that negative z-index would fall under the background of the
+   hosting card. */
+
+.ms-gauge {
+  --_k: 1;
+  --_th: 0.5rem;
+  --_cap-c: var(--_i);
+  --_cap: radial-gradient(closest-side, var(--_cap-c) 98%, #0000)
+    top center / var(--_th) var(--_th) no-repeat;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  inline-size: calc(5rem * var(--_k));
+  block-size: calc(5rem * var(--_k));
+  color: var(--_i-text);
+  font-size: calc(var(--ms-text-md) * var(--_k));
+  font-weight: var(--ms-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Both ends of the arc are rounded by a disc the ring's diameter, placed
+   on its center line: `top center` centers it exactly at mid-thickness, so
+   the disc fits within the band and the mask doesn't crop it. The start is
+   an extra background layer on ::before; the end is the same disc on
+   ::after, rotated by the value's angle.
+
+   An accepted consequence: at 0, the start disc stays visible. It marks
+   the arc's origin, which no gauge loses anything by showing. */
+.ms-gauge::before,
+.ms-gauge::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--ms-radius-full);
+  background: var(--_cap);
+}
+
+/* The starting cap sits at the ramp's beginning, so it takes that color and
+   not `--_i` — left flat it reads as a dark dot stuck on a light arc. */
+.ms-gauge::before {
+  --_cap-c: var(--_arc-from, var(--_i));
+  --_cap: radial-gradient(closest-side, var(--_cap-c) 98%, #0000)
+    top center / var(--_th) var(--_th) no-repeat;
+
+  background: var(--_cap),
+    conic-gradient(
+      var(--_arc-from, var(--_i)) 0,
+      var(--_i) calc(var(--ms-value, 0) * 360deg),
+      var(--ms-surface-hover) 0
+    );
+  mask: radial-gradient(closest-side, #0000 calc(100% - var(--_th)), #000 0);
+}
+
+.ms-gauge::after { transform: rotate(calc(var(--ms-value, 0) * 360deg)); }
+
+/* Under forced colors, neither the conic gradient nor the mask render:
+   only a floating text would remain. We restore a circle, and the
+   percentage at the center carries the information — as it already does
+   for a screen reader, to which the gradient never said anything. */
+@media (forced-colors: active) {
+  .ms-gauge { border: 2px solid CanvasText; border-radius: var(--ms-radius-full); }
+  .ms-gauge::before, .ms-gauge::after { display: none; }
+}
+
+/* ---- ms-empty — the empty state. Admitted against the initial call
+   (PT-25): a composition of `ms-card ms-ghost ms-text-center` approaches
+   the same rendering.
+
+   What it wouldn't have given, and what justifies the block after the
+   fact: the dashed border. It says "frame awaiting content" where a solid
+   line says "panel", and that's the convention everyone reads. */
+
+.ms-empty {
+  --_r: var(--ms-radius-lg);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ms-space-2);
+  padding: calc(var(--ms-space-8) * var(--_d));
+  border: var(--ms-border-width) dashed var(--ms-border-strong);
+  border-radius: var(--_r);
+  color: var(--ms-text-muted);
+  font-size: var(--_fs);
+  text-align: center;
+}
+
+/* The title stays within the block's scale: an h3 at its page-level size
+   would overpower a panel that, by nature, shouldn't draw the eye. */
+.ms-empty > :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: 0;
+  color: var(--ms-text);
+  font-size: var(--ms-text-lg);
+}
+
+.ms-empty > p { margin-block: 0; }
+
+/* ---- ms-line — the line chart, without a single line of JavaScript.
+
+   The data lives in a <table>, not in an <svg> or a <canvas> (PT-22).
+   That's not an aesthetic choice: it's what makes the text alternative
+   FREE. CSS disabled, the page shows a readable, navigable table of
+   figures; CSS enabled, the same markup becomes a plotted line. No
+   <canvas>-based chart keeps that promise.
+
+   Each <td> carries two values normalized from 0 to 1 (§9.2): `--ms-from`,
+   the previous point's value, and `--ms-to`, its own — the one the cell's
+   figure states in plain text. The segment is thus described entirely by
+   the cell, without CSS ever needing to look at its neighbor: no indexed
+   rule, hence no cap on the number of points. */
+
+.ms-line {
+  --_k: 1;
+
+  display: block;
+  inline-size: 100%;
+  /* The bottom space belongs to the labels, taken out of the plotted
+     line. */
+  padding-block-end: 1.5em;
+  color: var(--ms-text-muted);
+  font-size: calc(var(--ms-text-xs) * var(--_k));
+}
+
+.ms-line caption {
+  /* The table itself is `display: block` above, so it never establishes a
+     table formatting context — a `table-caption` box left over from the UA
+     stylesheet then has no table to size itself against, and Chrome shrinks
+     it to its longest word instead of the chart's width. */
+  display: block;
+  padding-block-end: var(--ms-space-2);
+  color: var(--ms-text-muted);
+  text-align: start;
+}
+
+.ms-line tbody {
+  display: flex;
+  align-items: stretch;
+  block-size: calc(8rem * var(--_k));
+  border-block-end: var(--ms-border-width) solid var(--ms-border);
+}
+
+/* `min-inline-size: 0` disarms a flex item's automatic minimum size:
+   without it, no cell shrinks below the width of its own digits. The
+   origin point, meant to be zero-width, was measuring the width of
+   "1,240" — and the line started with a plateau that doesn't exist. */
+.ms-line tr {
+  position: relative;
+  display: block;
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+/* The first row is the origin point, not a segment: nothing precedes its
+   value. Its width is removed — its line disappears, its label stays, and
+   n points correctly give n-1 segments. One rule, not one per point. */
+.ms-line tr:first-child { flex: 0 0 0; }
+
+/* The label leaves the plotted line: in flow, it would push the cell and
+   distort the height, which IS the chart's scale.
+
+   It aligns to the trailing edge, because that's where the point the cell
+   describes actually sits — aligning it to the start offset it by a full
+   cell, and the last point ended up with no label under it. */
+.ms-line th {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  font-weight: var(--ms-weight-normal);
+  white-space: nowrap;
+}
+
+/* Except the first, whose trailing edge is the chart's leading edge:
+   aligned there, it would overflow entirely to the left of the plot. */
+.ms-line tr:first-child th { inset-inline: 0 auto; }
+
+/* The point's dot. It's carried by the ROW, not the cell, which is cut
+   with `clip-path`: a dot placed there would be sliced in two by the very
+   edge it needs to mark. That's what requires `--ms-to` to be written on
+   the `<tr>` (§9.2) — the `<td>` inherits it.
+
+   It also does the line a favor: the line itself is offset vertically by
+   2px, so its apparent thickness thins as the slope steepens, and the
+   change shows at the joint between two segments of different tilts. The
+   dot lands exactly on top of it. */
+.ms-line tr::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(100% - var(--ms-to, 0) * 100% - 3px);
+  inset-inline-end: -3px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--ms-radius-full);
+  background-color: var(--_i);
+  background-image: var(--_fill-img);
+  /* A later row's line (its `td::after`) sits after an earlier row's dot in
+     DOM order, so without this it paints over the dot it passes through. */
+  z-index: 1;
+}
+
+/* The cell is the area under the segment: a trapezoid whose two top
+   corners are the two values. Its pseudo-element is the line itself — a
+   2px parallelogram running along the hypotenuse.
+
+   Two separate cuts, rather than one cut overlaid by a second: the overlay
+   approach left a hairline at each vertical edge, where the two polygons'
+   anti-aliasing didn't land on the same sub-pixel. A seam at every point,
+   visible on a chart with dozens of them.
+
+   The 1px overhang on each side targets the same flaw: the polygon's
+   vertical edges extend past the cell, so it's the box — pixel-accurate,
+   without anti-aliasing — that bounds the fill, and two neighboring cells
+   join without a seam. It costs a 2px flat spot at the top of each point,
+   which the line's thickness covers. */
+.ms-line td {
+  position: relative;
+  display: block;
+  block-size: 100%;
+  /* A flat fill under the curve makes it heavier and highlights the cut.
+     The gradient fades toward the base: every cell has the same height, so
+     the same gradient, and nothing shows at their seams. */
+  background-image: linear-gradient(color-mix(in oklab, var(--_i) 16%, var(--ms-bg)), #0000);
+  clip-path: polygon(
+    -0.5px calc(100% - var(--ms-from, 0) * 100%),
+    calc(100% + 0.5px) calc(100% - var(--ms-to, 0) * 100%),
+    calc(100% + 0.5px) 100%,
+    -0.5px 100%
+  );
+  /* The value stays in the accessibility tree, and disappears from the
+     screen: a figure placed in the middle of the line would be illegible
+     over the fill. */
+  color: transparent;
+}
+
+.ms-line td::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--_i);
+  clip-path: polygon(
+    -0.5px calc(100% - var(--ms-from, 0) * 100%),
+    calc(100% + 0.5px) calc(100% - var(--ms-to, 0) * 100%),
+    calc(100% + 0.5px) calc(100% - var(--ms-to, 0) * 100% + 2px),
+    -0.5px calc(100% - var(--ms-from, 0) * 100% + 2px)
+  );
+}
+
+/* Under forced colors, neither `clip-path` nor `color-mix` is guaranteed:
+   only a solid rectangle or nothing would remain. We hand the table back
+   its native display — and the information is entirely there, since it
+   never left the HTML. It's the fallback this structural choice offers for
+   free. */
+@media (forced-colors: active) {
+  .ms-line, .ms-line tbody, .ms-line tr, .ms-line td { display: revert; }
+
+  .ms-line tbody { block-size: auto; }
+
+  .ms-line td {
+    clip-path: none;
+    background: none;
+    color: CanvasText;
+  }
+
+  .ms-line td::after, .ms-line tr::after { display: none; }
+  .ms-line th { position: static; }
+}
+
+/* ---- ms-bar — the bar chart, under the same contract as ms-line (§11.7).
+
+   One value per category, normalized from 0 to 1 (§9.2), carried by
+   `--ms-value` on the <td>: the bar has no neighbor to consult, unlike
+   ms-line's segment, so the value stays on the cell that describes it. */
+
+.ms-bar {
+  --_k: 1;
+
+  display: block;
+  inline-size: 100%;
+  padding-block-end: 1.5em;
+  color: var(--ms-text-muted);
+  font-size: calc(var(--ms-text-xs) * var(--_k));
+}
+
+.ms-bar caption {
+  /* Same fix as `.ms-line caption`: no table formatting context to size
+     the `table-caption` box against, so force it to the chart's width. */
+  display: block;
+  padding-block-end: var(--ms-space-2);
+  color: var(--ms-text-muted);
+  text-align: start;
+}
+
+.ms-bar tbody {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ms-space-2);
+  block-size: calc(8rem * var(--_k));
+  border-block-end: var(--ms-border-width) solid var(--ms-border);
+}
+
+.ms-bar tr {
+  position: relative;
+  display: block;
+  flex: 1 1 0;
+  min-inline-size: 0;
+  block-size: 100%;
+}
+
+.ms-bar th {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  text-align: center;
+  font-weight: var(--ms-weight-normal);
+  white-space: nowrap;
+}
+
+.ms-bar td {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: block;
+  block-size: calc(var(--ms-value, 0) * 100%);
+  border-start-start-radius: var(--ms-radius-sm);
+  border-start-end-radius: var(--ms-radius-sm);
+  background-color: var(--_i);
+  background-image: var(--_fill-img);
+  /* The value stays in the accessibility tree, invisible on the bar. */
+  color: transparent;
+}
+
+@media (forced-colors: active) {
+  .ms-bar, .ms-bar tbody, .ms-bar tr, .ms-bar td { display: revert; }
+
+  .ms-bar tbody { block-size: auto; }
+
+  .ms-bar td {
+    position: static;
+    block-size: auto;
+    background: none;
+    color: CanvasText;
+  }
+
+  .ms-bar th { position: static; }
+}

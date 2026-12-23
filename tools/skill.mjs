@@ -1,0 +1,59 @@
+/* SKILL.md — ROADMAP-V3.md §6, brick 3. daisyUI's llms.txt format: an
+   imperative trigger line, then one strictly identical block per component
+   (Use → Classes → Syntax → Rules) — the mechanical regularity is what lets a
+   model generalize instead of memorizing (AUDIT-V2.md §2.1).
+   Generated from the manifest, same reason as docs.mjs: hand-written, this
+   drifts from the CSS the day a block changes. */
+
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { AXES, allowedWords } from './grammar.mjs';
+
+const MANIFEST = 'dist/minstyle.classes.json';
+if (!existsSync(MANIFEST)) {
+  console.error(`${MANIFEST} missing. Run "npm run manifest" first.`);
+  process.exit(2);
+}
+
+const manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'));
+const blocks = manifest.filter((e) => e.kind === 'block');
+const utilities = manifest.filter((e) => e.kind === 'utility');
+
+const partsOf = (name) => manifest.filter((e) => e.kind === 'part' && e.requires[0] === name);
+
+const classesLine = (b, parts) => {
+  const axisWords = Object.keys(AXES).flatMap((axis) => allowedWords(b.name, axis).map((w) => `ms-${w}`));
+  return [b.name, ...parts.map((p) => p.name), ...axisWords].join(', ');
+};
+
+const rulesLine = (b, parts) => {
+  const required = parts.filter((p) => p.required).map((p) => `\`${p.name}\` is required`);
+  return [...required, 'one word per axis max', 'no compound names'].join('. ');
+};
+
+const componentBlock = (b) => {
+  const parts = partsOf(b.name);
+  return `## ${b.name}
+Use: ${b.description}
+Classes: ${classesLine(b, parts)}
+Syntax: ${b.example}
+Rules: ${rulesLine(b, parts)}.`;
+};
+
+const familyOf = (u) => u.name.slice(3).split('-')[0];
+const utilityFamilies = [...new Set(utilities.map(familyOf))];
+
+const skill = `---
+name: minstyle-css
+description: Use when writing or editing HTML, ERB, Twig, Blade, JSX, Vue or Astro markup in a project that depends on minstyle.io, a semantic CSS framework with a closed, enumerable class vocabulary.
+---
+
+Every class listed below is the complete vocabulary for that block. Never invent a class or a compound name — \`ms-btn-primary\` does not exist, \`ms-btn ms-primary\` does. After writing markup, run \`npx minstyle check <path>\`: it exits non-zero on any mistake and suggests the fix.
+
+${blocks.map(componentBlock).join('\n\n')}
+
+## Utilities
+${utilities.length} classes across ${utilityFamilies.length} families: ${utilityFamilies.map((f) => `\`ms-${f}-*\``).join(', ')}. Full list: \`node_modules/minstyle.io/dist/minstyle.classes.json\`.
+`;
+
+writeFileSync('SKILL.md', skill);
+console.log(`SKILL.md  ${blocks.length} components, ${utilities.length} utilities`);
