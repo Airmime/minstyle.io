@@ -33,6 +33,8 @@ jobs:
       - run: npm run test:check
       # Fails if `minstyle init` ever overwrites hand-written content.
       - run: npm run test:init
+      # Fails if the eval harness miscounts. Simulated responses, no API call.
+      - run: npm run test:evals
       # The demo page is excluded from the default scan (dist/ is ignored).
       # We pass it explicitly, through the actually published binary.
       - run: node bin/minstyle.mjs check dist/demo.html

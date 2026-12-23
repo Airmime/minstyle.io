@@ -14,6 +14,9 @@ node_modules/
 test-results/
 playwright-report/
 
+# Eval runs: raw responses and results
+/evals/results/
+
 # Local tooling
 .idea/
 .vscode/
