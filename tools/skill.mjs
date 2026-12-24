@@ -47,7 +47,7 @@ name: minstyle-css
 description: Use when writing or editing HTML, ERB, Twig, Blade, JSX, Vue or Astro markup in a project that depends on minstyle.io, a semantic CSS framework with a closed, enumerable class vocabulary.
 ---
 
-Every class listed below is the complete vocabulary for that block. Never invent a class or a compound name — \`ms-btn-primary\` does not exist, \`ms-btn ms-primary\` does. After writing markup, run \`npx minstyle check <path>\`: it exits non-zero on any mistake and suggests the fix.
+Every class listed below is the complete vocabulary for that block. Never invent a class or a compound name — \`ms-btn-primary\` does not exist, \`ms-btn ms-primary\` does. After writing markup, run \`npx minstyle check <path>\`: it exits non-zero when it finds a mistake and suggests the fix.
 
 ${blocks.map(componentBlock).join('\n\n')}
 

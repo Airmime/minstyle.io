@@ -114,6 +114,14 @@ expectExactly(
   ],
 );
 
+/* Component files: attributes hold code, whose ">" doesn't end the tag. Names
+   listed in document order; what is built at run time is left alone. */
+const wrong = (names) => names.map((n) => ['MS001', `unknown class "ms-wrong-${n}"`]);
+expectExactly('tests/fixtures/components.tsx', real, wrong([
+  'arrow', 'comparison', 'less', 'multiline', 'double', 'single', 'template', 'outer', 'nested', 'callback', 'spread', 'between',
+]));
+expectExactly('tests/fixtures/component.svelte', real, wrong(['svelte', 'braces']));
+
 /* Through the real binary: the exit code is what CI and agents act on. */
 const dir = mkdtempSync(join(tmpdir(), 'minstyle-check-'));
 writeFileSync(join(dir, 'classes.json'), JSON.stringify(real));
