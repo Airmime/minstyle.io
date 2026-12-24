@@ -237,8 +237,9 @@
 
 /* On a quote, `ms-outline` adds the frame; the bar remains the accent. The
    frame is complete — the bar has no longer been the left border since it
-   got rounded caps, it now sits just inside it. */
-.ms-quote.ms-outline {
+   got rounded caps, it now sits just inside it. Tables and breadcrumbs take
+   the same frame. */
+:is(.ms-quote, .ms-table, .ms-breadcrumb).ms-outline {
   border: var(--ms-border-width) solid var(--ms-border);
 }
 
@@ -252,18 +253,15 @@
 
 /* On a card, a table or a menu, the variant describes a surface treatment,
    not an intent fill. */
-.ms-card.ms-solid { background-color: var(--ms-surface); }
+:is(.ms-card, .ms-menu, .ms-user).ms-solid { background-color: var(--ms-surface); }
 .ms-card.ms-outline { background-color: transparent; }
 .ms-card.ms-soft { background-color: var(--ms-bg-subtle); border-color: transparent; }
-
-.ms-table.ms-outline { border: var(--ms-border-width) solid var(--ms-border); }
 
 /* On the grouped list, same reading as on the card: ms-solid (the default,
    bordered and filled) stays written once, in the block's layer. */
 .ms-list.ms-outline { background-color: transparent; }
 .ms-list.ms-ghost { border-color: transparent; background-color: transparent; }
 
-.ms-menu.ms-solid { background-color: var(--ms-surface); }
 .ms-menu.ms-ghost { background-color: transparent; border-block-end-color: transparent; }
 
 /* On ms-tab, the variant changes the nature of the control, not just its
@@ -296,8 +294,7 @@
 /* Profile card, breadcrumb and thumbnail: the variant describes surface
    treatment. `ms-ghost` is their default — nothing to write — because they
    most often already live inside a container that carries the frame. */
-.ms-user.ms-solid { background-color: var(--ms-surface); }
-.ms-user.ms-outline { border-color: var(--ms-border); }
+:is(.ms-user, .ms-stat).ms-outline { border-color: var(--ms-border); }
 
 .ms-breadcrumb.ms-soft,
 .ms-breadcrumb.ms-outline {
@@ -307,7 +304,6 @@
 }
 
 .ms-breadcrumb.ms-soft { background-color: var(--ms-bg-subtle); }
-.ms-breadcrumb.ms-outline { border: var(--ms-border-width) solid var(--ms-border); }
 
 .ms-article.ms-outline {
   padding: calc(var(--ms-space-4) * var(--_d));
@@ -343,7 +339,6 @@
   background-color: var(--ms-surface);
 }
 
-.ms-stat.ms-outline { border-color: var(--ms-border); }
 .ms-stat.ms-soft { background-color: var(--ms-bg-subtle); }
 
 /* Value and label on one line, aligned on the baseline — otherwise a 24px
@@ -547,10 +542,12 @@
 
 /* ---- Layout (2) */
 
-.ms-alert.ms-inline { flex-direction: row; align-items: center; }
-.ms-alert.ms-stacked { flex-direction: column; }
+/* The blocks that only turn their axis, written once. */
+:is(.ms-card, .ms-menu, .ms-tab).ms-inline { flex-direction: row; }
+:is(.ms-alert, .ms-card, .ms-field, .ms-article).ms-stacked { flex-direction: column; }
 
-.ms-card.ms-inline { flex-direction: row; }
+.ms-alert.ms-inline { flex-direction: row; align-items: center; }
+
 .ms-card.ms-inline > .ms-card-image { inline-size: 33%; block-size: 100%; }
 
 /* Set as a sibling of the body rather than inside it, the icon frame moves
@@ -561,9 +558,7 @@
   margin-inline-start: calc(var(--ms-space-4) * var(--_d));
 }
 .ms-card.ms-inline > .ms-card-body { flex: 1; }
-.ms-card.ms-stacked { flex-direction: column; }
 
-.ms-menu.ms-inline { flex-direction: row; }
 .ms-menu.ms-stacked { flex-direction: column; align-items: stretch; }
 .ms-menu.ms-stacked .ms-menu-list { flex-direction: column; align-items: stretch; }
 
@@ -585,7 +580,6 @@
 .ms-list.ms-inline > li + li { border-inline-start: var(--ms-border-width) solid var(--ms-border); border-block-start: 0; }
 
 .ms-field.ms-inline { flex-direction: row; align-items: center; gap: var(--ms-space-3); }
-.ms-field.ms-stacked { flex-direction: column; }
 
 /* On a profile card, `ms-inline` places the avatar beside the text rather
    than above it: this is what V2 called `ms-user ms-compact`, a name that
@@ -593,11 +587,18 @@
 .ms-user.ms-inline { flex-direction: row; align-items: center; text-align: start; }
 .ms-user.ms-stacked { flex-direction: column; align-items: center; text-align: center; }
 
-.ms-article.ms-inline { flex-direction: row; align-items: start; }
-.ms-article.ms-inline > .ms-article-image { inline-size: 33%; }
-.ms-article.ms-stacked { flex-direction: column; }
+/* The image on one side, every other part stacked on the other: same markup as
+   the default layout, no wrapper. The image spans four rows, one per possible
+   part; the last one is flexible and absorbs its height, otherwise a tall
+   image would spread the parts apart. A cover has no side: it stays one. */
+.ms-article.ms-inline:not(:has(> .ms-article-overlay)) {
+  display: grid;
+  grid-template: repeat(3, auto) 1fr / fit-content(33%) 1fr;
+  column-gap: var(--ms-space-4);
+}
+.ms-article.ms-inline:not(:has(> .ms-article-overlay)) > * { grid-column: 2; }
+.ms-article.ms-inline:not(:has(> .ms-article-overlay)) > .ms-article-image { grid-area: 1 / 1 / 5; }
 
-.ms-tab.ms-inline { flex-direction: row; }
 .ms-tab.ms-stacked { flex-direction: column; align-items: stretch; }
 /* In column mode, the active bar moves from the bottom to the leading edge:
    underlined, it would separate the tabs instead of marking the current

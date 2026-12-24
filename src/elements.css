@@ -126,6 +126,15 @@
   font-size: var(--_fs);
 }
 
+/* The children are spaced by `gap`: their flow margins go. A wrapper — needed
+   as soon as `ms-inline` puts a button beside the text — keeps the rhythm
+   between its own children, but not above the first nor below the last: that
+   margin would add to the padding on one side only. */
+.ms-alert > *,
+.ms-alert > * > :first-child { margin-block-start: 0; }
+.ms-alert > *,
+.ms-alert > * > :last-child { margin-block-end: 0; }
+
 /* ---- ms-switch — built on <input type="checkbox">. No State axis:
    `:checked` and the `disabled` attribute are authoritative. The
    track is always a pill, so no Shape axis.
@@ -418,6 +427,10 @@
   background-color: var(--ms-border);
 }
 
+/* The gap surrounds the label. With no label, it would only cut the line in
+   two — a hole that shows above all on a short vertical divider. */
+.ms-divider:empty { gap: 0; }
+
 /* ---- ms-list — the grouped list: content items, with or without a link,
    distinct from ms-menu (navigation) and ms-accordion (panels).
    The non-clickable <li> is targeted from the parent, like a <tr> in
@@ -689,7 +702,8 @@
    the cell, without CSS ever needing to look at its neighbor: no indexed
    rule, hence no cap on the number of points. */
 
-.ms-line {
+/* The box and the caption are the same for ms-bar, further down. */
+.ms-line, .ms-bar {
   --_k: 1;
 
   display: block;
@@ -701,7 +715,7 @@
   font-size: calc(var(--ms-text-xs) * var(--_k));
 }
 
-.ms-line caption {
+.ms-line caption, .ms-bar caption {
   /* The table itself is `display: block` above, so it never establishes a
      table formatting context — a `table-caption` box left over from the UA
      stylesheet then has no table to size itself against, and Chrome shrinks
@@ -849,25 +863,6 @@
    One value per category, normalized from 0 to 1, carried by
    `--ms-value` on the <td>: the bar has no neighbor to consult, unlike
    ms-line's segment, so the value stays on the cell that describes it. */
-
-.ms-bar {
-  --_k: 1;
-
-  display: block;
-  inline-size: 100%;
-  padding-block-end: 1.5em;
-  color: var(--ms-text-muted);
-  font-size: calc(var(--ms-text-xs) * var(--_k));
-}
-
-.ms-bar caption {
-  /* Same fix as `.ms-line caption`: no table formatting context to size
-     the `table-caption` box against, so force it to the chart's width. */
-  display: block;
-  padding-block-end: var(--ms-space-2);
-  color: var(--ms-text-muted);
-  text-align: start;
-}
 
 .ms-bar tbody {
   display: flex;

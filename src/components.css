@@ -10,15 +10,6 @@
    the same --_k, --_r, --ms-density, which pass down through CSS
    inheritance, without a single extra line. */
 
-.ms-card, .ms-field {
-  --_i: var(--ms-primary);
-  --_i-text: oklch(from var(--_i) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h);
-  --_fill-img: none;
-  --_fs: var(--ms-text-md);
-  --_k: 1;
-  --_d: calc(var(--_k) * var(--ms-density));
-}
-
 .ms-table, .ms-menu, .ms-tab, .ms-breadcrumb, .ms-dropdown, .ms-user, .ms-article,
 .ms-browser, .ms-mobile, .ms-code {
   --_fill-img: none;
@@ -27,7 +18,7 @@
   --_d: calc(var(--_k) * var(--ms-density));
 }
 
-.ms-pagination, .ms-hero, .ms-stat, .ms-step, .ms-rating {
+.ms-card, .ms-field, .ms-pagination, .ms-hero, .ms-stat, .ms-step, .ms-rating {
   --_i: var(--ms-primary);
   --_i-text: oklch(from var(--_i) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h);
   --_on: oklch(from var(--_i) clamp(0, (0.65 - l) * 100, 1) 0 0);
@@ -176,7 +167,7 @@
   container-type: inline-size;
 }
 
-.ms-menu-brand {
+.ms-menu-brand, .ms-tab-brand {
   margin-inline-end: auto;
   color: var(--ms-text);
   font-weight: var(--ms-weight-semibold);
@@ -279,6 +270,53 @@
   transition: border-color var(--ms-duration) var(--ms-ease);
 }
 
+/* Drawn like the other controls of the form rather than left to the browser,
+   whose blue follows neither the theme nor the intent. On a checkbox without
+   native appearance, ::before is rendered by every engine.
+
+   The states are drawn with borders, not with a background alone: borders
+   survive forced colors, with no rule of their own. `:where()` keeps the
+   `:user-invalid` border, further down, above this one. */
+.ms-field :is([type="checkbox"], [type="radio"]):where(:not(.ms-switch)) {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  inline-size: 1.25em;
+  block-size: 1.25em;
+  border: var(--ms-border-width) solid var(--_bd);
+  border-radius: 0.35em;
+  background-color: var(--ms-surface);
+  vertical-align: -0.25em;
+}
+
+/* The radio's ring thickens until only a dot is left in the middle. */
+.ms-field [type="radio"] { border-radius: var(--ms-radius-full); }
+.ms-field [type="radio"]:checked { border: 0.4em solid var(--_i); }
+
+.ms-field [type="checkbox"]:where(:not(.ms-switch)):is(:checked, :indeterminate) {
+  border-color: var(--_i);
+  background-color: var(--_i);
+}
+
+.ms-field [type="checkbox"]:where(:not(.ms-switch)):is(:checked, :indeterminate)::before {
+  content: "";
+  inline-size: 0.35em;
+  block-size: 0.65em;
+  margin-block-end: 0.15em;
+  border: solid var(--_on);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+}
+
+/* "Some of them": the same stroke, flattened into a dash. */
+.ms-field [type="checkbox"]:indeterminate::before {
+  block-size: 0;
+  margin: 0;
+  border-width: 0 0.3em 2px 0;
+  rotate: none;
+}
+
 /* Only after interaction — never on load, never a false positive. */
 .ms-field > :is(input, select, textarea):user-invalid { border-color: var(--ms-danger); }
 
@@ -309,13 +347,6 @@
   align-items: center;
   gap: var(--ms-space-1);
   font-size: var(--_fs);
-}
-
-.ms-tab-brand {
-  margin-inline-end: auto;
-  color: var(--ms-text);
-  font-weight: var(--ms-weight-semibold);
-  text-decoration: none;
 }
 
 .ms-tab-link {
@@ -519,7 +550,8 @@
   line-height: var(--ms-leading-tight);
 }
 
-.ms-user-meta {
+/* The secondary line, the same on the three blocks that have one. */
+.ms-user-meta, .ms-article-meta, .ms-stat-label {
   margin-block: 0;
   color: var(--ms-text-muted);
   font-size: var(--ms-text-sm);
@@ -662,9 +694,17 @@
    The gradient is allowed here — unlike the hero's — because the title is
    anchored at the bottom: it always falls in the fully-opaque zone at 65%,
    the one that's measured. Above 55% of height the image goes back to
-   being sharp, and no text is placed there. */
+   being sharp, and no text is placed there.
+
+   The cover is the image, not the article: the other parts stay below, in
+   flow. Hence the grid — overlay and title are positioned against its first
+   row, the image's, where a flex container would only offer them the whole
+   block. */
+.ms-article:has(> .ms-article-overlay) { display: grid; }
+
 .ms-article-overlay {
   position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
   inset: 0;
   border-radius: var(--_r);
   background-image: linear-gradient(to top, oklch(0 0 0 / 0.65) 25%, transparent 55%);
@@ -672,30 +712,27 @@
 
 .ms-article:has(> .ms-article-overlay) > .ms-article-title {
   position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
   inset-block-end: var(--ms-space-4);
   inset-inline: var(--ms-space-4);
   color: oklch(0.985 0 0);
 }
 
-.ms-article-title {
+/* The heading of a step is the same one. */
+.ms-article-title,
+.ms-step-item > :is(h1, h2, h3, h4, h5, h6) {
   margin-block: 0;
   font-size: var(--ms-text-lg);
   font-weight: var(--ms-weight-semibold);
   line-height: var(--ms-leading-tight);
 }
 
-.ms-article-text { margin-block: 0; }
-
 /* A block that spaces its parts with `gap` must cancel their flow margins,
    or the two systems add up: 8px between the image and the title, 24
    between the title and the date, for a rhythm that was never decided
    anywhere. The base layer's rhythm is right for a flow of text, wrong in a
    grid — and a part that happens to be a `<p>` inherits it silently. */
-.ms-article-meta {
-  margin-block: 0;
-  color: var(--ms-text-muted);
-  font-size: var(--ms-text-sm);
-}
+.ms-article-text { margin-block: 0; }
 
 .ms-article-tags {
   display: flex;
@@ -705,9 +742,10 @@
 }
 
 /* ---- ms-browser — a decorative screenshot frame. No semantics: neither
-   intent nor variant. It frames, it signals nothing. */
+   intent nor variant. It frames, it signals nothing. ms-code, further down,
+   is the same frame. */
 
-.ms-browser {
+.ms-browser, .ms-code {
   --_r: var(--ms-radius-lg);
 
   overflow: hidden;
@@ -814,17 +852,7 @@
 /* ---- ms-code — a decorative frame for a code snippet, the editor
    counterpart to ms-browser and ms-mobile. No
    semantics, no variant: like the other two frames, it frames and signals
-   nothing. */
-
-.ms-code {
-  --_r: var(--ms-radius-lg);
-
-  overflow: hidden;
-  border: var(--ms-border-width) solid var(--ms-border);
-  border-radius: var(--_r);
-  background-color: var(--ms-bg-subtle);
-  font-size: var(--_fs);
-}
+   nothing. The frame itself is written once, with ms-browser. */
 
 .ms-code-bar {
   padding-block: calc(var(--ms-space-2) * var(--_d));
@@ -837,7 +865,11 @@
 
 /* On <pre>: padding, scrolling and the font already come from the base
    layer. ms-code-content only reclaims the frame and gives its
-   interior a tone different from the bar, like ms-browser-content. */
+   interior a tone different from the bar, like ms-browser-content. The flow
+   margins of <p> and <pre> would open a gap between the bar and the code. */
+.ms-code-bar,
+.ms-code-content { margin-block: 0; }
+
 .ms-code-content {
   border-radius: 0;
   background-color: var(--ms-bg);
@@ -876,12 +908,6 @@
   /* Two stats side by side must have their digits align, or the
      comparison — their whole point — reads poorly. */
   font-variant-numeric: tabular-nums;
-}
-
-.ms-stat-label {
-  margin-block: 0;
-  color: var(--ms-text-muted);
-  font-size: var(--ms-text-sm);
 }
 
 /* ---- ms-step — numbered steps. The numbering is a CSS counter: it's
@@ -930,13 +956,6 @@
 }
 
 .ms-step-item[aria-current]::before { color: var(--_i-text); }
-
-.ms-step-item > :is(h1, h2, h3, h4, h5, h6) {
-  margin-block: 0;
-  font-size: var(--ms-text-lg);
-  font-weight: var(--ms-weight-semibold);
-  line-height: var(--ms-leading-tight);
-}
 
 .ms-step-item > p {
   margin-block: 0;

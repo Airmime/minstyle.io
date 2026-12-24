@@ -43,6 +43,8 @@ jobs:
       - run: npm run test:contrast
       # Fails on any axe-core violation, in light and dark mode.
       - run: npm run test:a11y
+      # Fails if a part overlaps or drifts from where its block puts it.
+      - run: npm run test:layout
       # Fails if the render drifts from the committed baseline.
       - run: npm run test:visual
         id: visual
