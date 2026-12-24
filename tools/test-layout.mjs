@@ -156,6 +156,49 @@ expect('an invalid checkbox takes the danger border', await page.evaluate(() => 
   return getComputedStyle(document.getElementById('required')).borderTopColor === getComputedStyle(probe).color;
 }), 'border not in danger color');
 
+/* Inside its <label>, the box sits on the text's baseline: a mark that took
+   part in it would move the box, and the page below, on every click. */
+for (const size of ['', 'ms-sm', 'ms-xl']) {
+  await render(`<div class="ms-field ${size}"><label><input type="checkbox"> Text</label></div><p id="after">After</p>`);
+  const tops = await page.evaluate(() => {
+    const input = document.querySelector('input');
+    const read = () => [input, document.getElementById('after')].map((n) => n.getBoundingClientRect().top).join();
+    const all = [read()];
+    input.checked = true;
+    all.push(read());
+    input.checked = false;
+    input.indeterminate = true;
+    all.push(read());
+    return all;
+  });
+  expect(`${size || 'default'}: ticking the box moves nothing`, new Set(tops).size === 1, tops.join(' / '));
+}
+
+/* The ring is all that tells a checked radio from the others: 3:1 on the
+   surface it is drawn on (WCAG 1.4.11). */
+for (const scheme of ['light', 'dark']) {
+  await page.emulateMedia({ colorScheme: scheme });
+  await render(['', 'ms-success', 'ms-warning', 'ms-danger', 'ms-info', 'ms-gradient']
+    .map((intent) => `<div class="ms-field ${intent}"><input type="radio" checked></div>`).join(''));
+  const ratios = await page.evaluate(() => {
+    const ctx = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+    const luminance = (color) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data]
+        .map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    return [...document.querySelectorAll('input')].map((input) => {
+      const { borderTopColor, backgroundColor } = getComputedStyle(input);
+      const [hi, lo] = [luminance(borderTopColor), luminance(backgroundColor)].sort((a, b) => b - a);
+      return [input.parentElement.className, (hi + 0.05) / (lo + 0.05)];
+    });
+  });
+  const low = ratios.filter(([, ratio]) => ratio < 3);
+  expect(`${scheme}: a checked radio stands out in every intent`, low.length === 0, JSON.stringify(low));
+}
+
 await browser.close();
 
 if (failures.length > 0) {

@@ -291,11 +291,16 @@
   border-radius: 0.35em;
   background-color: var(--ms-surface);
   vertical-align: -0.25em;
+  /* Without it the mark becomes the box's baseline: ticking it inside a
+     <label> would move it, and the page below. */
+  contain: layout;
 }
 
-/* The radio's ring thickens until only a dot is left in the middle. */
+/* The radio's ring thickens until only a dot is left in the middle. It has no
+   mark in `--_on` to be read by: amber alone is under 3:1 on a light page. */
 .ms-field [type="radio"] { border-radius: var(--ms-radius-full); }
 .ms-field [type="radio"]:checked { border: 0.4em solid var(--_i); }
+.ms-field.ms-warning [type="radio"]:checked { border-color: var(--_i-text); }
 
 .ms-field [type="checkbox"]:where(:not(.ms-switch)):is(:checked, :indeterminate) {
   border-color: var(--_i);
