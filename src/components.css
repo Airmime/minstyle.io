@@ -256,12 +256,17 @@
   font-size: var(--_fs);
 }
 
+/* Fields stacked in normal flow. In a flex or grid container the gap decides,
+   and a margin would push the second field of a row down. */
+:not(.ms-grid, .ms-d-flex, .ms-d-grid) > .ms-field + .ms-field { margin-block-start: var(--ms-space-4); }
+
 .ms-field > label {
   font-weight: var(--ms-weight-medium);
   line-height: var(--ms-leading-tight);
 }
 
-.ms-field > :is(input, select, textarea) {
+/* A checkbox, a radio or an ms-switch keeps its own size. */
+.ms-field > :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
   inline-size: 100%;
   min-block-size: 2.25rem;
   padding-block: calc(var(--ms-space-2) * var(--_d));
