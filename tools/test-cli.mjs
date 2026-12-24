@@ -28,6 +28,8 @@ write('src/top.html', INVALID);
 write('src/pages/deep.html', INVALID);
 write('src/pages/view.jsx', INVALID);
 write('src/pages/view.tsx', INVALID);
+write('src/pages/view.svelte', INVALID);
+write('src/pages/view.mdx', INVALID);
 write('src/node_modules/dep/index.html', INVALID);
 write('src/dist/out.html', INVALID);
 write('src/.cache/page.html', INVALID);
@@ -41,7 +43,10 @@ symlinkSync(join(project, 'src'), join(project, 'links/folder'), 'junction');
 // [arguments, exit code, files that must be reported]
 const CASES = [
   [['ok'], 0, []],
-  [[], 1, ['links/page.html', 'src/top.html', 'src/pages/deep.html', 'src/pages/view.jsx']],
+  [[], 1, [
+    'links/page.html', 'src/top.html', 'src/pages/deep.html',
+    'src/pages/view.jsx', 'src/pages/view.tsx', 'src/pages/view.svelte',
+  ]],
   // An explicit manifest still wins over the packaged one.
   [['ok/a.html', '--manifest=empty.json'], 1, ['ok/a.html']],
   [['ok', '--manifest=missing.json'], 2, []],
@@ -53,7 +58,7 @@ const CASES = [
   [['src/**/*.{html,jsx}'], 1, ['src/top.html', 'src/pages/deep.html', 'src/pages/view.jsx']],
   [['{src/pages,ok}/*.html'], 1, ['src/pages/deep.html']],
   // Like a file named outright, a glob may reach any extension.
-  [['src/**/*.tsx'], 1, ['src/pages/view.tsx']],
+  [['src/**/*.mdx'], 1, ['src/pages/view.mdx']],
   // Skipped folders are read only when the pattern names them.
   [['src/dist/*.html'], 1, ['src/dist/out.html']],
   // A linked folder is not a file.

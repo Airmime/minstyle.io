@@ -9,13 +9,13 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { ALIAS, AXES, AXIS_OF, DISABLED_TAGS, MATRIX, UNPREFIXED, V2, allowedWords } from './grammar.mjs';
 
-const EXTENSIONS = new Set(['.html', '.htm', '.erb', '.twig', '.php', '.jsx', '.vue', '.astro']);
+const EXTENSIONS = new Set(['.html', '.htm', '.erb', '.twig', '.php', '.jsx', '.tsx', '.vue', '.svelte', '.astro']);
 const IGNORED = new Set(['node_modules', 'dist', '.git']);
 
 // Template markers: their presence makes the value unanalyzable.
 const DYNAMIC = /\{|\}|<%|%>|\$\{/;
 
-const ATTRIBUTE = /<([a-zA-Z][\w:-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)>/g;
+const TAG = /<([a-zA-Z][\w:-]*)/g;
 /* The unquoted form is not an edge case: HTML minifiers drop the quotes
    around any single-class value, so a minified page — which is exactly what
    a site's CI validates — would otherwise hide every element carrying one
@@ -27,7 +27,7 @@ const CLASS_ATTR =
 /* Unanalyzable zones — an example in a comment or a string in a `<script>`
    isn't rendered markup. They're blanked out while keeping line breaks, so
    line numbers stay accurate. */
-const INERT = /<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>/gi;
+const INERT = /<!--[\s\S]*?-->|\{\s*\/\*(?:(?!\*\/)[\s\S])*\*\/\s*\}|<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>/gi;
 const blank = (source) =>
   source.replace(INERT, (block) => block.replace(/[^\n]/g, ' '));
 
@@ -115,15 +115,66 @@ const distance = (a, b) => {
   return d[b.length];
 };
 
+/* Braces hold code in JSX, Svelte, Astro and Twig: the ">" of `() =>` or of a
+   comparison doesn't end the tag, and the quotes in there are its own. */
+const CODE = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\/\*[\s\S]*?\*\/|(?<=[\s{])\/\/.*|[{}]/g;
+const LITERAL = /^\s*(["'`])([^"'`\\]*)\1\s*$/;
+
+/** Index of the brace closing the one at `open`, -1 when there is none. */
+function closingBrace(source, open) {
+  CODE.lastIndex = open;
+  let depth = 0;
+  for (let m = CODE.exec(source); m; m = CODE.exec(source)) {
+    if (m[0] === '{') depth++;
+    else if (m[0] === '}' && --depth === 0) return m.index;
+  }
+  return -1;
+}
+
+/* Reads a tag from the end of its name: its attributes, where it ends, and the
+   ranges of code it contains. Code is reduced to `{}` in the attributes, except
+   a plain string: `className={"ms-btn"}` is as static as `className="ms-btn"`. */
+function readTag(source, start, to) {
+  const code = [];
+  let attrs = '';
+  for (let i = start; i < to; i++) {
+    const c = source[i];
+    if (c === '>') return { attrs, code, end: i + 1 };
+
+    let close = -1;
+    if (c === '"' || c === "'") {
+      close = source.indexOf(c, i + 1);
+      if (close === -1) return undefined;
+      attrs += source.slice(i, close + 1);
+    } else if (c === '{') {
+      close = closingBrace(source, i);
+      if (close !== -1) {
+        const literal = source.slice(i + 1, close).match(LITERAL);
+        attrs += literal ? `"${literal[2]}"` : '{}';
+        if (!literal) code.push([i + 1, close]);
+      }
+    }
+
+    if (close === -1) attrs += c;
+    else i = close;
+  }
+  return undefined;
+}
+
 /** Extracts the elements carrying classes, with their tag and line. */
-function elements(source) {
+function elements(source, from = 0, to = source.length) {
   const found = [];
-  for (const m of source.matchAll(ATTRIBUTE)) {
-    const attrs = m[2] ?? '';
+  const tags = new RegExp(TAG);
+  tags.lastIndex = from;
+  for (let m = tags.exec(source); m && m.index < to; m = tags.exec(source)) {
+    const read = readTag(source, tags.lastIndex, to);
+    if (!read) continue;
+    const { attrs, code, end: next } = read;
+    tags.lastIndex = next;
     const classAttr = attrs.match(CLASS_ATTR);
     const value = classAttr?.[1] ?? classAttr?.[2] ?? classAttr?.[3];
     const line = source.slice(0, m.index).split('\n').length;
-    const rest = source.slice(m.index + m[0].length);
+    const rest = source.slice(next);
     // The element's text, child tags stripped. Stopping at the first "<"
     // would wrongly flag a <span> whose label sits inside a <b>.
     const end = rest.indexOf(`</${m[1]}`);
@@ -135,6 +186,8 @@ function elements(source) {
       content: end === -1 ? '' : rest.slice(0, end).replace(/<[^>]*>/g, ''),
       classes: value !== undefined && !DYNAMIC.test(value) ? value.split(/\s+/).filter(Boolean) : [],
     });
+    // Markup passed as a value: `icon={<i className="…" />}`.
+    for (const [open, close] of code) found.push(...elements(source, open, close));
   }
   return found;
 }
