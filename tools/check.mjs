@@ -5,8 +5,8 @@
    attribute whose value is built dynamically is silently ignored rather
    than wrongly flagged. */
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { extname, join, relative, sep } from 'node:path';
 import { ALIAS, AXES, AXIS_OF, DISABLED_TAGS, MATRIX, UNPREFIXED, V2, allowedWords } from './grammar.mjs';
 
 const EXTENSIONS = new Set(['.html', '.htm', '.erb', '.twig', '.php', '.jsx', '.vue', '.astro']);
@@ -36,6 +36,8 @@ export function collectFiles(target) {
   try {
     stat = statSync(target);
   } catch {
+    const files = expandGlob(target);
+    if (files.length > 0) return files;
     const e = new Error(`path not found: ${target}`);
     e.usage = true;
     throw e;
@@ -47,6 +49,57 @@ export function collectFiles(target) {
     if (e.isDirectory()) return collectFiles(path);
     return EXTENSIONS.has(extname(e.name)) ? [path] : [];
   });
+}
+
+/* Globs — documented quoted, so no shell expands them, and Node only ships
+   `globSync` from version 22. Supported: `*`, `**`, `?` and `{a,b}`. An
+   existing path always wins, so a file named `[id].html` stays reachable. */
+const expandBraces = (pattern) => {
+  const group = pattern.match(/\{([^{}]*)\}/);
+  if (!group) return [pattern];
+  const before = pattern.slice(0, group.index);
+  const after = pattern.slice(group.index + group[0].length);
+  return group[1].split(',').flatMap((part) => expandBraces(before + part + after));
+};
+
+const GLOB_TOKEN = { '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*', '?': '[^/]' };
+const toRegExp = (pattern) =>
+  new RegExp(
+    `^${pattern.replace(/\*\*\/|\*\*|[*?]|[\\^$.+()[\]{}|]/g, (t) => GLOB_TOKEN[t] ?? `\\${t}`)}$`,
+  );
+
+function expandGlob(pattern) {
+  const files = new Set();
+  for (const candidate of expandBraces(pattern)) {
+    const segments = candidate.split('/');
+    const magic = segments.findIndex((s) => /[*?]/.test(s));
+    const literal = magic === -1 ? segments : segments.slice(0, magic);
+    const base = literal.join('/') || (candidate.startsWith('/') ? '/' : '.');
+    if (!candidate || !existsSync(base)) continue;
+    if (magic === -1) {
+      for (const file of collectFiles(base)) files.add(file);
+      continue;
+    }
+
+    const matcher = toRegExp(segments.slice(magic).join('/'));
+    const walk = (dir) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        // Same folders skipped as in a directory scan, unless the pattern names them.
+        if ((IGNORED.has(e.name) || e.name.startsWith('.')) && !segments.includes(e.name)) continue;
+        const path = join(dir, e.name);
+        if (e.isDirectory()) walk(path);
+        else if (
+          matcher.test(relative(base, path).split(sep).join('/')) &&
+          // Not `e.isFile()`: a link says nothing about what it points to.
+          statSync(path, { throwIfNoEntry: false })?.isFile()
+        ) {
+          files.add(path);
+        }
+      }
+    };
+    if (statSync(base).isDirectory()) walk(base);
+  }
+  return [...files];
 }
 
 const distance = (a, b) => {
