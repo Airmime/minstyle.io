@@ -7,6 +7,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { report, check } from './check.mjs';
+import { ALIAS, UNPREFIXED, V2 } from './grammar.mjs';
 import { generate } from './manifest.mjs';
 
 const EXPECTED = [
@@ -113,6 +114,30 @@ expectExactly(
     ['MS002', '"ms-action2" is a V2 class', '"ms-success", "ms-warning", "ms-danger" or "ms-info" depending on meaning'],
   ],
 );
+
+const v2 = (name, suggestion) => ['MS002', `"${name}" is a V2 class`, suggestion];
+expectExactly('tests/fixtures/v2-names.html', real, [
+  v2('ms-card-content', '"ms-card-body"'),
+  v2('ms-ml-2', '"ms-ms-8"'),
+  v2('ms-ml-3', 'removed — no equivalent class. Replacement: margin-left: 3rem'),
+  v2('ms-m-9', 'removed — no equivalent class. Replacement: margin: 9rem'),
+  ['MS001', 'unknown class "ms-m-21"', '"ms-m-1"'],
+  v2('ms-posision-absolute-left-top', '"ms-pos-absolute ms-pin-start ms-pin-top"'),
+  v2('ms-bg-navy', 'removed — a fixed color ignores dark mode. Replacement: "ms-bg-info" or another intent, or your own CSS'),
+  v2('ms-3', '"ms-ms-4"'),
+  v2('ms-md-3', 'removed — utilities have no breakpoints. Replacement: margin-inline-start in a media query'),
+  v2('ms-flex-grow-2', 'removed — no equivalent class. Replacement: flex-grow: 2'),
+]);
+
+/* A replacement that doesn't exist sends the reader from one error to another,
+   and an entry that is still a class would reject valid markup. */
+const names = new Set(real.map((e) => e.name));
+for (const [name, target] of [...V2, ...ALIAS, ...UNPREFIXED]) {
+  if (names.has(name)) failures.push(`grammar.mjs: "${name}" is still a class`);
+  for (const t of target.match(/ms-[a-z0-9-]+/g) ?? []) {
+    if (!names.has(t)) failures.push(`grammar.mjs: "${name}" points to "${t}", which doesn't exist`);
+  }
+}
 
 /* Component files: attributes hold code, whose ">" doesn't end the tag. Names
    listed in document order; what is built at run time is left alone. */

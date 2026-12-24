@@ -210,6 +210,17 @@ export const ALIAS = new Map([
   ['ms-no-data', '"ms-empty"'],
 ]);
 
+const css = (declaration) => `removed — no equivalent class. Replacement: ${declaration}`;
+const numbered = (from, to, entry) => Array.from({ length: to - from + 1 }, (_, i) => entry(from + i));
+
+/* V2 spacing counted in rem, V3 counts in tokens: only 1 and 2 rem have one.
+   "ms-m-1" to "ms-m-8" exist in both, so they can't be listed. */
+const spacing = (name, utility, property, from) =>
+  numbered(from, 20, (n) => [
+    `ms-${name}-${n}`,
+    n <= 2 ? `"ms-${utility}-${n * 4}"` : css(`${property}: ${n}rem`),
+  ]);
+
 /* Renamed or removed V2 classes. Dedicated message, never
    a distance-based suggestion: the replacement is known. */
 export const V2 = new Map([
@@ -244,6 +255,128 @@ export const V2 = new Map([
   ['ms-posision-fixed', '"ms-pos-fixed"'],
   ['ms-user-pined', '"ms-user-pinned"'],
   ['ms-user-info', '"ms-user-title" and "ms-user-meta" — "info" is a word from the Intent axis'],
+  // Components and parts
+  ['ms-label', '"ms-badge", or a plain <label> in a form'],
+  ['ms-btn-group', '"ms-d-flex ms-gap-2"'],
+  ['ms-close', 'a "ms-btn" with an "aria-label"'],
+  ['ms-card-pic', '"ms-card-image"'],
+  ['ms-card-pic-stick', '"ms-pos-absolute ms-pin-top ms-pin-end"'],
+  ['ms-card-content', '"ms-card-body"'],
+  ['ms-card-btn', '"ms-card-actions"'],
+  ['ms-section', '"ms-card-section"'],
+  ['ms-section-bloc', '"ms-card-section-item"'],
+  ['ms-menu-logo', '"ms-menu-brand"'],
+  ['ms-menu-icon', '"ms-menu-toggle"'],
+  ['ms-form-group', '"ms-field"'],
+  ['ms-form-group-inline', '"ms-field ms-inline"'],
+  ['ms-under-input', '"ms-field-hint"'],
+  ['ms-avatar-img', 'removed — put the <img> directly in "ms-avatar"'],
+  ['ms-text', 'removed — write the initials directly in "ms-avatar"'],
+  ['ms-status', '"ms-avatar-status"'],
+  ['ms-hero-background', '"ms-hero-image"'],
+  ['ms-hero-cover', '"ms-hero-overlay"'],
+  ['ms-hero-content', '"ms-hero-text"'],
+  ['ms-logo', '"ms-tab-brand"'],
+  ['ms-dropdown-content', '"ms-dropdown-menu"'],
+  ['ms-dropdown-content-list', 'removed — "ms-dropdown-menu" is the list itself'],
+  ['ms-progress-fill', 'removed — "ms-progress" goes on a native <progress>'],
+  ['ms-article-picture', '"ms-article-image"'],
+  ['ms-article-picture-overlay', '"ms-article-overlay"'],
+  ['ms-article-picture-title', '"ms-article-title"'],
+  ['ms-article-infos', '"ms-article-meta"'],
+  ['ms-list-label', '"ms-article-tags"'],
+  ['ms-blockquote', '"ms-quote"'],
+  ['ms-tab-browser', '"ms-browser-bar"'],
+  ['ms-dots', '"ms-browser-dots"'],
+  ['ms-dot', '"ms-dot-red", "ms-dot-yellow" or "ms-dot-green"'],
+  ['ms-uri', '"ms-browser-url"'],
+  ['ms-content', '"ms-browser-content"'],
+  ['ms-mark', 'the <mark> element'],
+  ['ms-kbd', 'the <kbd> element'],
+  ['ms-hr', 'the <hr> element'],
+  // Colors
+  ...['black', 'bluesky', 'brown', 'green', 'navy', 'orange', 'pink', 'purple', 'red', 'white', 'yellow'].flatMap(
+    (color) => ['bg', 'text'].map((family) => [
+      `ms-${family}-${color}`,
+      `removed — a fixed color ignores dark mode. Replacement: "ms-${family}-info" or another intent, or your own CSS`,
+    ]),
+  ),
+  ...['bg', 'text'].flatMap((family) => [
+    ...['action', 'action2'].map((name) => [
+      `ms-${family}-${name}`,
+      `"ms-${family}-success", "ms-${family}-warning", "ms-${family}-danger" or "ms-${family}-info" depending on meaning`,
+    ]),
+    [`ms-${family}-secondary`, `"ms-${family}-muted"`],
+    [`ms-${family}-light`, `"ms-${family}-muted"`],
+  ]),
+  ['ms-bg-main', '"ms-bg-surface"'],
+  ['ms-text-main', 'removed — already the default text color'],
+  ...['action', 'action2', 'black', 'bluesky', 'brown', 'green', 'main', 'navy', 'orange', 'pink', 'primary', 'purple', 'red', 'secondary', 'white', 'yellow'].map(
+    (color) => [`ms-border-${color}`, 'removed — an Intent class on the block colors its border. Replacement: border-color'],
+  ),
+  // Utilities
+  ...['none', 'block', 'inline', 'inline-block', 'flex'].map((v) => [`ms-display-${v}`, `"ms-d-${v}"`]),
+  ['ms-text-left', '"ms-text-start"'],
+  ['ms-text-right', '"ms-text-end"'],
+  ['ms-div-center', '"ms-d-block ms-mx-auto"'],
+  ['ms-box-shadow', '"ms-shadow-md"'],
+  ['ms-box-shadow-none', '"ms-shadow-none"'],
+  ['ms-shape-circle', '"ms-pill" on a block'],
+  ['ms-shape-round', '"ms-rounded" on a block'],
+  ['ms-shape-square', '"ms-sharp" on a block'],
+  ['ms-invert-color', css('filter: invert(1)')],
+  ['ms-float-left', css('float: left')],
+  ['ms-float-right', css('float: right')],
+  ['ms-float-clear', css('clear: both')],
+  ['ms-posision-sticky', '"ms-pos-sticky"'],
+  ...['absolute', 'fixed'].flatMap((position) =>
+    [['top'], ['bottom'], ['left'], ['right'], ['left', 'top'], ['left', 'bottom'], ['right', 'top'], ['right', 'bottom']].map(
+      (edges) => [
+        `ms-posision-${position}-${edges.join('-')}`,
+        `"ms-pos-${position} ${edges.map((e) => `ms-pin-${{ left: 'start', right: 'end' }[e] ?? e}`).join(' ')}"`,
+      ],
+    ),
+  ),
+  // Flex
+  ['ms-flex-direction-row', '"ms-flex-row"'],
+  ['ms-flex-direction-column', '"ms-flex-col"'],
+  ['ms-flex-direction-row-reverse', css('flex-direction: row-reverse')],
+  ['ms-flex-direction-column-reverse', css('flex-direction: column-reverse')],
+  ['ms-flex-wrap-wrap', '"ms-flex-wrap"'],
+  ['ms-flex-wrap-nowrap', '"ms-flex-nowrap"'],
+  ['ms-flex-wrap-reverse', css('flex-wrap: wrap-reverse')],
+  ['ms-flex-justify-left', '"ms-justify-start"'],
+  ['ms-flex-justify-right', '"ms-justify-end"'],
+  ...['start', 'end', 'center', 'between', 'around', 'evenly'].map((v) => [`ms-flex-justify-${v}`, `"ms-justify-${v}"`]),
+  ...['start', 'end', 'center', 'baseline', 'stretch'].map((v) => [`ms-flex-align-items-${v}`, `"ms-items-${v}"`]),
+  ...['auto', 'start', 'end', 'center', 'baseline', 'stretch'].map((v) => [`ms-flex-align-self-${v}`, css(`align-self: ${v}`)]),
+  ...['start', 'end', 'center', 'stretch'].map((v) => [`ms-flex-align-content-${v}`, css(`align-content: ${v}`)]),
+  ...['between', 'around'].map((v) => [`ms-flex-align-content-${v}`, css(`align-content: space-${v}`)]),
+  ...['auto', '0'].map((v) => [`ms-flex-basis-${v}`, css(`flex-basis: ${v}`)]),
+  ...numbered(0, 12, (n) => [`ms-flex-item-${n}`, css(`order: ${n}`)]),
+  ...numbered(0, 12, (n) => [`ms-flex-shrink-${n}`, css(`flex-shrink: ${n}`)]),
+  ...numbered(1, 12, (n) => [`ms-flex-shrink-min-${n}`, 'removed — it never had any effect']),
+  ...[0, ...numbered(2, 12, (n) => n)].map((n) => [`ms-flex-grow-${n}`, css(`flex-grow: ${n}`)]),
+  // Spacing
+  ...spacing('m', 'm', 'margin', 9),
+  ...spacing('mt', 'mt', 'margin-top', 9),
+  ...spacing('mb', 'mb', 'margin-bottom', 9),
+  ...spacing('ml', 'ms', 'margin-left', 1),
+  ...spacing('mr', 'me', 'margin-right', 1),
+  ...spacing('p', 'p', 'padding', 9),
+  ...spacing('pt', 'pt', 'padding-top', 9),
+  ...spacing('pb', 'pb', 'padding-bottom', 9),
+  ...spacing('pl', 'ps', 'padding-left', 1),
+  ...spacing('pr', 'pe', 'padding-right', 1),
+  // Bootstrap's margin-start, whose "ms-" prefix V2 shared
+  ...[['0', '"ms-ms-0"'], ['1', '"ms-ms-1"'], ['2', '"ms-ms-2"'], ['3', '"ms-ms-4"'], ['4', '"ms-ms-6"'],
+    ['5', css('margin-inline-start: 3rem')], ['auto', css('margin-inline-start: auto')]].flatMap(([n, target]) => [
+    [`ms-${n}`, target],
+    ...['sm', 'md', 'lg', 'xl', 'xxl'].map((size) => [
+      `ms-${size}-${n}`,
+      'removed — utilities have no breakpoints. Replacement: margin-inline-start in a media query',
+    ]),
+  ]),
 ]);
 
 /* MS007 — unprefixed classes inherited from _browser.scss. */
