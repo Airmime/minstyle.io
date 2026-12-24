@@ -1,9 +1,10 @@
 /* Offline self-test of the harness. No request leaves the machine: the CLI
    runs in a process where opening a socket throws, and the adapter is given
-   a stub in place of fetch. */
+   a stub in place of fetch, or a server on the loopback interface. */
 
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -135,14 +136,28 @@ ok(system.with.includes('npx minstyle check') && system.with.includes('## ms-btn
 // --- The adapter, against a stub ------------------------------------------
 
 const json = (status, body, headers) => new Response(JSON.stringify(body), { status, headers });
-const answer = (over) =>
-  json(200, {
-    model: 'stub-model-served',
-    content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: '<p class="ms-btn">' }, { type: 'text', text: 'Hi</p>' }],
-    stop_reason: 'end_turn',
-    usage: { input_tokens: 1, output_tokens: 2 },
-    ...over,
-  });
+const sse = (events) => events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+const block = (index, content_block, ...deltas) => [
+  { type: 'content_block_start', index, content_block },
+  ...deltas.map((delta) => ({ type: 'content_block_delta', index, delta })),
+  { type: 'content_block_stop', index },
+];
+const text = (index, ...parts) => block(index, { type: 'text', text: '' }, ...parts.map((t) => ({ type: 'text_delta', text: t })));
+const START = { type: 'message_start', message: { model: 'stub-model-served', content: [], usage: { input_tokens: 1, output_tokens: 1 } } };
+const BLOCKS = [
+  ...block(0, { type: 'thinking', thinking: '' }, { type: 'thinking_delta', thinking: 'Hm' }, { type: 'signature_delta', signature: 'x' }),
+  { type: 'ping' },
+  ...text(1, '<p class=', '"ms-btn">'),
+  { type: 'some_future_event' },
+  ...text(2, 'Hé</p>'),
+];
+const events = (stop_reason = 'end_turn', blocks = BLOCKS) => [
+  START,
+  ...blocks,
+  { type: 'message_delta', delta: { stop_reason }, usage: { output_tokens: 2 } },
+  { type: 'message_stop' },
+];
+const answer = (...args) => new Response(sse(events(...args)));
 const apiError = (status, type, extra, headers) =>
   json(status, { type: 'error', error: { type, message: 'stub', ...extra } }, headers);
 
@@ -153,6 +168,7 @@ async function call(replies, input) {
   const outcome = await complete(
     { apiKey: KEY, model: 'stub-model', prompt: 'Hello', maxTokens: 50, ...input },
     {
+      silence: 200,
       fetch: async (url, init) => {
         requests.push({ url, ...init });
         const reply = replies.shift();
@@ -169,8 +185,10 @@ const plain = await call([answer()]);
 const [request] = plain.requests;
 same([request.url, request.method], ['https://api.anthropic.com/v1/messages', 'POST'], 'request line');
 same(request.headers, { 'content-type': 'application/json', 'x-api-key': KEY, 'anthropic-version': '2026-10-21' }, 'request headers');
-same(JSON.parse(request.body), { model: 'stub-model', max_tokens: 50, messages: [{ role: 'user', content: 'Hello' }] }, 'request body');
-same([plain.text, plain.stop, plain.model, plain.attempts], ['<p class="ms-btn">Hi</p>', 'complete', 'stub-model-served', 1], 'response');
+same(JSON.parse(request.body), { model: 'stub-model', max_tokens: 50, stream: true, messages: [{ role: 'user', content: 'Hello' }] }, 'request body');
+const TEXT = '<p class="ms-btn">Hé</p>';
+same([plain.text, plain.stop, plain.model, plain.attempts], [TEXT, 'complete', 'stub-model-served', 1], 'response');
+same(plain.usage, { input_tokens: 1, output_tokens: 2 }, 'usage');
 
 const withSystem = await call([answer()], { system: 'Rules' });
 same(
@@ -179,13 +197,13 @@ same(
   'system prompt',
 );
 
-same((await call([answer({ stop_reason: 'max_tokens' })])).stop, 'truncated', 'max_tokens');
-same((await call([answer({ stop_reason: 'refusal', content: [] })])).stop, 'refused', 'refusal');
-ok(/unexpected stop_reason "tool_use"/.test((await call([answer({ stop_reason: 'tool_use' })])).error), 'unknown stop_reason accepted');
+same((await call([answer('max_tokens')])).stop, 'truncated', 'max_tokens');
+same((await call([answer('refusal', [])])).stop, 'refused', 'refusal');
+ok(/unexpected stop_reason "tool_use"/.test((await call([answer('tool_use')])).error), 'unknown stop_reason accepted');
 ok(/malformed/.test((await call([new Response('<html>proxy page</html>')])).error), 'malformed response accepted');
 
 const lost = () => new TypeError('fetch failed', { cause: new Error('ECONNRESET') });
-const timeout = () => Object.assign(new Error('timed out'), { name: 'TimeoutError', cause: new Error('x') });
+const overloaded = { type: 'error', error: { type: 'overloaded_error', message: 'stub' } };
 const errors = [
   ['bad request', [apiError(400, 'invalid_request_error')], 1, [], 'HTTP 400 invalid_request_error: stub'],
   ['bad key', [apiError(401, 'authentication_error')], 1, [], 'HTTP 401'],
@@ -196,12 +214,57 @@ const errors = [
   ['error without JSON', [new Response('nope', { status: 403 })], 1, [], 'HTTP 403'],
   ['connection lost, then fine', [lost(), answer()], 2, [2], undefined],
   ['connection lost throughout', [lost(), lost(), lost()], MAX_ATTEMPTS, [2, 4], 'ECONNRESET'],
-  ['timeout', [timeout()], 1, [], 'no response within'],
+  ['error in the stream', [new Response(sse([START, ...BLOCKS, overloaded]))], 1, [], 'interrupted by overloaded_error: stub'],
+  ['stream without an end', [new Response(sse(events().slice(0, -1)))], 1, [], 'cut before its end'],
 ];
 for (const [what, replies, attempts, waits, message] of errors) {
   const r = await call(replies);
   same([r.requests.length, r.waits], [attempts, waits], `${what}: attempts and waits`);
   ok(message ? r.error?.includes(message) : r.error === undefined, `${what}: unexpected outcome "${r.error}"`);
+}
+
+/* Timing needs the real fetch, against a local server: `play` writes the
+   response, and the test ends the connection if the adapter did not. */
+async function stream(play) {
+  let requests = 0;
+  const server = createServer((_, res) => {
+    requests++;
+    play(res);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const outcome = await complete(
+    { apiKey: KEY, model: 'stub-model', prompt: 'Hello', maxTokens: 50 },
+    { fetch: (_, init) => fetch(`http://127.0.0.1:${server.address().port}`, init), sleep: async () => {}, silence: 400 },
+  ).catch((e) => ({ error: e.message }));
+  server.closeAllConnections();
+  await new Promise((r) => server.close(r));
+  return { ...outcome, requests };
+}
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* Sent in 12 pieces cut anywhere, inside the "é" as well, over more than twice
+   the silence allowed. */
+const bytes = Buffer.from(sse(events()));
+const accent = bytes.indexOf('é') + 1;
+const slow = await stream(async (res) => {
+  const cuts = [0, ...Array.from({ length: 10 }, (_, i) => Math.floor((accent * (i + 1)) / 10)), accent + 20];
+  for (const [i, cut] of cuts.entries()) {
+    res.write(bytes.subarray(cut, cuts[i + 1]));
+    await pause(80);
+  }
+  res.end();
+});
+same([slow.text, slow.stop, slow.error], [TEXT, 'complete', undefined], 'a slow response that keeps coming');
+
+for (const [what, play, message] of [
+  ['no response at all', () => {}, 'nothing received for 0.4 s'],
+  ['silence halfway', (res) => res.write(sse([START, ...BLOCKS])), 'nothing received for 0.4 s'],
+  ['connection cut halfway', (res) => res.write(sse([START, ...BLOCKS]), () => res.destroy()), 'network: '],
+]) {
+  const r = await stream(play);
+  ok(r.error?.includes(message), `${what}: unexpected outcome "${r.error}"`);
+  // Generation may have started: a second request could be billed twice.
+  same(r.requests, 1, `${what}: requests`);
 }
 
 // The real runtime error for a key with a line break quotes the key.
