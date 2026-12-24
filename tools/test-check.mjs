@@ -2,6 +2,10 @@
    It exercises the full chain: CSS → generated manifest → validation.
    The manifest is never hand-written, here either. */
 
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { report, check } from './check.mjs';
 import { generate } from './manifest.mjs';
 
@@ -67,6 +71,59 @@ if (clean.length > 0) {
   report(clean);
   failures.push(`${clean.length} problem(s) on the layout demo, 0 expected`);
 }
+
+/* Third part — MS005, against the real manifest: the small corpus has too few
+   blocks to cover every axis. The whole list is compared, so a false positive
+   fails just like a missing error. */
+const real = generate();
+
+const expectExactly = (file, entries, expected) => {
+  const got = check([file], entries).map((p) => [p.code, p.message, p.suggestion]);
+  for (let i = 0; i < Math.max(got.length, expected.length); i++) {
+    const [actual, wanted] = [got[i], expected[i]].map((p) => p?.filter(Boolean).join(' | '));
+    if (actual !== wanted) failures.push(`${file}: got "${actual}", expected "${wanted}"`);
+  }
+};
+
+const MS005 = [
+  ['"ms-primary" on "ms-table": axis not accepted (Intent)', 'accepted axes: Size, Variant, Density'],
+  ['"ms-lg" on "ms-grid": axis not accepted (Size)'],
+  ['"ms-outline" on "ms-switch": axis not accepted (Variant)', 'accepted axes: Intent, Size'],
+  ['"ms-pill" on "ms-hero": axis not accepted (Shape)', 'accepted axes: Intent, Size, Variant, Density'],
+  ['"ms-active" on "ms-menu": axis not accepted (State)', 'accepted axes: Size, Variant, Density, Orientation'],
+  ['"ms-block" on "ms-badge": axis not accepted (Width)', 'accepted axes: Intent, Size, Variant, Shape, State, Density'],
+  ['"ms-inline" on "ms-badge": axis not accepted (Orientation)', 'accepted axes: Intent, Size, Variant, Shape, State, Density'],
+  ['"ms-ghost" on "ms-alert": word not accepted on this axis (Variant)', 'accepted words: "ms-solid", "ms-outline", "ms-soft"'],
+  ['"ms-loading" on "ms-badge": word not accepted on this axis (State)', 'accepted words: "ms-active"'],
+  ['"ms-ghost" on "ms-card" and "ms-alert": word not accepted on this axis (Variant)', 'accepted words: "ms-solid", "ms-outline", "ms-soft"'],
+  ['"ms-ghost" on "ms-price" and "ms-alert": word not accepted on this axis (Variant)', 'accepted words: "ms-solid", "ms-outline", "ms-soft"'],
+  ['"ms-soft" on "ms-price" and "ms-gauge": axis not accepted (Variant)', 'accepted axes: Intent, Size'],
+];
+expectExactly('tests/fixtures/axis-refused.html', real, MS005.map((e) => ['MS005', ...e]));
+expectExactly('tests/fixtures/axis-accepted.html', real, []);
+
+// Every shipped block has a matrix row, so the case without one needs an entry
+// the CSS doesn't have.
+expectExactly(
+  'tests/fixtures/axis-skipped.html',
+  [...real, { name: 'ms-widget', kind: 'block', requires: [] }],
+  [
+    ['MS004', '"ms-ghost" without a block class'],
+    ['MS001', 'unknown class "ms-buton"', '"ms-btn"'],
+    ['MS002', '"ms-action2" is a V2 class', '"ms-success", "ms-warning", "ms-danger" or "ms-info" depending on meaning'],
+  ],
+);
+
+/* Through the real binary: the exit code is what CI and agents act on. */
+const dir = mkdtempSync(join(tmpdir(), 'minstyle-check-'));
+writeFileSync(join(dir, 'classes.json'), JSON.stringify(real));
+for (const [file, status] of [['axis-refused', 1], ['axis-accepted', 0]]) {
+  const run = spawnSync(process.execPath, [
+    'bin/minstyle.mjs', 'check', `tests/fixtures/${file}.html`, `--manifest=${join(dir, 'classes.json')}`,
+  ]);
+  if (run.status !== status) failures.push(`${file}.html: exit code ${run.status}, expected ${status}`);
+}
+rmSync(dir, { recursive: true, force: true });
 
 if (failures.length > 0) {
   console.error(`\n${failures.length} discrepancy(ies):`);

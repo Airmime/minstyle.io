@@ -7,7 +7,7 @@
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { ALIAS, AXIS_OF, DISABLED_TAGS, UNPREFIXED, V2 } from './grammar.mjs';
+import { ALIAS, AXES, AXIS_OF, DISABLED_TAGS, MATRIX, UNPREFIXED, V2, allowedWords } from './grammar.mjs';
 
 const EXTENSIONS = new Set(['.html', '.htm', '.erb', '.twig', '.php', '.jsx', '.vue', '.astro']);
 const IGNORED = new Set(['node_modules', 'dist', '.git']);
@@ -108,7 +108,10 @@ export function check(paths, manifest) {
         });
 
       const modifiers = [];
+      const nodeBlocks = [];
       let hasBlock = false;
+      // A part, or a name we can't resolve: the matrix can't judge the node.
+      let offMatrix = false;
 
       for (const name of n.classes) {
         if (!name.startsWith('ms-')) {
@@ -120,6 +123,7 @@ export function check(paths, manifest) {
 
         if (V2.has(name)) {
           add('MS002', `"${name}" is a V2 class`, V2.get(name));
+          offMatrix = true;
           continue;
         }
 
@@ -144,13 +148,18 @@ export function check(paths, manifest) {
                   return closest ? `"${closest[0]}"` : undefined;
                 })());
           add('MS001', `unknown class "${name}"`, suggestion);
+          offMatrix = true;
           continue;
         }
 
         if (entry.kind === 'modifier') modifiers.push(entry);
-        if (entry.kind === 'block') hasBlock = true;
+        if (entry.kind === 'block') {
+          hasBlock = true;
+          nodeBlocks.push(name);
+        }
         if (entry.kind === 'part') {
           hasBlock = true;
+          offMatrix = true;
           for (const required of entry.requires) {
             if (!allClasses.has(required)) {
               add('MS006', `"${name}" without "${required}" in the file`);
@@ -173,6 +182,35 @@ export function check(paths, manifest) {
       // verifiable on a partial template.
       if (modifiers.length > 0 && !hasBlock) {
         add('MS004', `"${modifiers.map((m) => m.name).join('", "')}" without a block class`);
+      }
+
+      // MS005 — a modifier the block doesn't accept. One block accepting the
+      // word is enough. "ms-disabled" and density escape the matrix.
+      if (nodeBlocks.length > 0 && !offMatrix && nodeBlocks.every((b) => MATRIX[b])) {
+        const accepted = (axis) =>
+          AXES[axis].filter((w) => nodeBlocks.some((b) => allowedWords(b, axis).includes(w)));
+
+        for (const { name, axis } of modifiers) {
+          if (name === 'ms-disabled' || axis === 'Density') continue;
+          const words = accepted(axis).map((w) => `ms-${w}`);
+          if (words.includes(name)) continue;
+
+          const subject = `"${name}" on "${nodeBlocks.join('" and "')}"`;
+          if (words.length > 0) {
+            add(
+              'MS005',
+              `${subject}: word not accepted on this axis (${axis})`,
+              `accepted words: "${words.join('", "')}"`,
+            );
+          } else {
+            const axes = Object.keys(AXES).filter((a) => accepted(a).length > 0);
+            add(
+              'MS005',
+              `${subject}: axis not accepted (${axis})`,
+              axes.length > 0 ? `accepted axes: ${axes.join(', ')}` : undefined,
+            );
+          }
+        }
       }
 
       // MS005b — a native state is exposed to assistive technologies, a

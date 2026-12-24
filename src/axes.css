@@ -111,8 +111,8 @@
    receives it through the `:where()` selector, of zero specificity.
 
    Only one block is excluded: `ms-alert` doesn't accept ms-ghost. With no
-   fill and no border, an alert no longer signals anything — and since MS005
-   isn't implemented, CSS is the only place that can refuse it. */
+   fill and no border, an alert no longer signals anything. MS005 reports it,
+   and CSS refuses it too, for pages that never go through the validator. */
 
 :where(.ms-btn, .ms-badge, .ms-alert),
 .ms-solid {
