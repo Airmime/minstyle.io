@@ -203,7 +203,10 @@
   gap: var(--ms-space-2);
   min-block-size: 2.25rem;
   padding-inline: calc(var(--ms-space-3) * var(--_d));
+  /* On a <button>, an `ms-dropdown-toggle` for instance. */
+  border: 0;
   border-radius: var(--ms-radius);
+  background-color: transparent;
   color: var(--ms-text-muted);
   text-decoration: none;
   transition: background-color var(--ms-duration) var(--ms-ease);
@@ -466,7 +469,7 @@
 
 .ms-dropdown-menu {
   min-inline-size: 12rem;
-  margin: 0;
+  margin: auto;
   padding: var(--ms-space-1);
   border: var(--ms-border-width) solid var(--ms-border);
   border-radius: var(--_r);
@@ -478,28 +481,30 @@
 
 /* The menu anchors under its toggle — `position-anchor: auto` designates
    the popover's invoker, without any anchor name having to be written in
-   the HTML. The two fallbacks flip it when it no longer fits: that's what
-   `<details>` couldn't do, which let it run off screen.
+   the HTML. The fallbacks flip it when it no longer fits, on one axis or both:
+   that's what `<details>` couldn't do, which let it run off screen.
 
    Two choices that were measured, not guessed:
    - `position-area`, rather than two insets via `anchor()`. With manual
      insets, `flip-inline` loses the inline axis — the menu ends up stuck
      to the page's left edge. The area, on the other hand, simply flips.
-   - `fixed`, rather than `absolute`. Overflow is measured against the
-     containing block: in absolute positioning that's the whole page, where
-     nothing ever overflows, so `flip-block` never triggered at the bottom
-     of the viewport. The menu follows the anchor on scroll either way.
+   - `fixed`, a popover's default, rather than `absolute`. Overflow is
+     measured against the containing block: in absolute positioning that's
+     the whole page, where nothing ever overflows, so `flip-block` never
+     triggered at the bottom of the viewport. The menu follows the anchor on
+     scroll either way.
 
-   Where anchoring is unsupported, these declarations are invalid and drop:
-   the menu falls back to a popover's default position, centered in the
+   Where anchoring is unsupported, the auto margins center the menu in the
    viewport. That's not the intended rendering, but it's a readable,
-   dismissible panel — not a functional regression. */
-.ms-dropdown-menu:popover-open {
-  position: fixed;
-  position-anchor: auto;
-  position-area: block-end span-inline-end;
-  margin-block-start: var(--ms-space-1);
-  position-try-fallbacks: flip-block, flip-inline;
+   dismissible panel — not a functional regression. The margins must stay
+   auto there, hence the @supports: at 0, the menu lands in the corner. */
+@supports (position-area: end) {
+  .ms-dropdown-menu {
+    position-anchor: auto;
+    position-area: block-end span-inline-end;
+    margin: var(--ms-space-1) 0;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
 }
 
 /* Entries are styled from the menu, without a class: an action list has no
