@@ -24,22 +24,22 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Fails if the size budget is exceeded — ROADMAP-V3.md §5.
+      # Fails if the size budget is exceeded.
       - run: npm run build
       - run: npm run manifest
       - run: npm run demo
       - run: npm run docs
-      # Fails if the validator misses an injected mistake — ROADMAP-V3.md §8.
+      # Fails if the validator misses an injected mistake.
       - run: npm run test:check
-      # Fails if `minstyle init` ever overwrites hand-written content — ROADMAP-V3.md §6.
+      # Fails if `minstyle init` ever overwrites hand-written content.
       - run: npm run test:init
       # The demo page is excluded from the default scan (dist/ is ignored).
       # We pass it explicitly, through the actually published binary.
       - run: node bin/minstyle.mjs check dist/demo.html
       - run: npx playwright install --with-deps chromium
-      # Fails if any ratio drops below its WCAG threshold — DESIGN.md §10.
+      # Fails if any ratio drops below its WCAG threshold.
       - run: npm run test:contrast
       # Fails on any axe-core violation, in light and dark mode.
       - run: npm run test:a11y
-      # Fails if the render drifts from the committed baseline — ROADMAP-V3.md §8, milestone 4bis.
+      # Fails if the render drifts from the committed baseline.
       - run: npm run test:visual

@@ -1,4 +1,4 @@
-/* Components — GRAMMAR.md §4.1, family C: at least one mandatory part,
+/* Components — at least one mandatory part,
    or an imposed tag structure.
 
    The axis protocol is the one described at the top of elements.css. The
@@ -8,7 +8,7 @@
 
    Parts inherit size, shape and density from their parent block: they read
    the same --_k, --_r, --ms-density, which pass down through CSS
-   inheritance. That's rule PT-10, applied without a single extra line. */
+   inheritance, without a single extra line. */
 
 .ms-card, .ms-field {
   --_i: var(--ms-primary);
@@ -87,7 +87,7 @@
 /* The icon frame — a rounded square that hosts an inlined SVG. The
    framework supplies the frame, never the glyph: beyond the three core
    icons, a catalog of 1600 names would be the biggest hallucination surface
-   in the project (PT-17).
+   in the project.
 
    The rule is shared with `ms-step-icon`: same object, same sizing driven
    by the parent block's Size axis, written once. */
@@ -292,8 +292,8 @@
    active bar follows the brand color, like links (base.css).
 
    The four variants change the nature of the control, not just its paint:
-   `ms-solid` underlines (default), `ms-soft` gives the segmented control
-   (PT-14), `ms-outline` frames, `ms-ghost` keeps only the color. That's why
+   `ms-solid` underlines (default), `ms-soft` gives the segmented control,
+   `ms-outline` frames, `ms-ghost` keeps only the color. That's why
    they're written as compound selectors in axes.css. */
 
 .ms-tab {
@@ -334,7 +334,7 @@
    screen reader. It's explicitly hidden.
 
    The ordered list is styled from the block, without a class: that's what
-   makes the breadcrumb a component in the sense of GRAMMAR.md §2.6. */
+   makes the breadcrumb a component rather than an element. */
 
 .ms-breadcrumb ol {
   display: flex;
@@ -422,7 +422,7 @@
 
 /* The toggle is a <button> that also carries ms-btn: no paint of its own,
    only the chevron's orientation. That's the sole reason
-   ms-icon-chevron-down exists in the core (PT-17). */
+   ms-icon-chevron-down exists in the core. */
 .ms-dropdown:has(.ms-dropdown-menu:popover-open) .ms-dropdown-toggle .ms-icon-chevron-down {
   rotate: 180deg;
   transition: rotate var(--ms-duration) var(--ms-ease);
@@ -467,7 +467,8 @@
 }
 
 /* Entries are styled from the menu, without a class: an action list has no
-   vocabulary of its own, and inventing one would contradict R2. */
+   vocabulary of its own, and inventing one would break the rule that no
+   component has a private vocabulary. */
 .ms-dropdown-menu a {
   display: block;
   padding-block: var(--ms-space-2);
@@ -500,8 +501,8 @@
 }
 
 /* V2's `ms-user-info` is untranslatable as-is: "info" is a word from the
-   Intent axis, so `ms-user-info` reads as "ms-user block + ms-info"
-   (GRAMMAR.md §2.4). The manifest generator refuses the name in our own
+   Intent axis, so `ms-user-info` reads as "ms-user block + ms-info".
+   The manifest generator refuses the name in our own
    sources — exactly what it was written for.
    The replacement invents nothing: `title` and `meta` are already the
    names carried by `ms-card`, `ms-article` and `ms-hero`. A model guesses
@@ -580,7 +581,7 @@
    weight, whereas a simple boldening would put it in competition with the
    title.
 
-   `ms-hero-eyebrow` is the least guessable part in the framework (§4.3),
+   `ms-hero-eyebrow` is the least guessable part in the framework,
    and it's kept for lack of an equivalent: `ms-hero-subtitle` follows the
    title, and a `ms-badge` is a pill. */
 .ms-hero-eyebrow {
@@ -595,7 +596,7 @@
 
 /* The title now follows the Size axis, which it previously didn't: it was
    fixed at `--ms-text-3xl`, so `ms-hero ms-xl` widened the padding while
-   leaving the title at 30px (DESIGN.md §7, amendment of 2026-08-13).
+   leaving the title at 30px.
 
    A multiplication by --_k, rather than five rules: the block doesn't need
    to know the axis's five steps to follow all of them. */
@@ -723,7 +724,7 @@
 .ms-browser-dots { display: flex; gap: var(--ms-space-1); }
 
 /* The dots have no class of their own: they're colored via `ms-dot-*`,
-   three closed utilities (GRAMMAR.md §6). Without them, they stay gray. */
+   three closed utilities. Without them, they stay gray. */
 .ms-browser-dots > * {
   inline-size: 0.75rem;
   block-size: 0.75rem;
@@ -806,7 +807,7 @@
 }
 
 /* ---- ms-code — a decorative frame for a code snippet, the editor
-   counterpart to ms-browser and ms-mobile (PT-34, 2026-08-13 scan). No
+   counterpart to ms-browser and ms-mobile. No
    semantics, no variant: like the other two frames, it frames and signals
    nothing. */
 
@@ -830,7 +831,7 @@
 }
 
 /* On <pre>: padding, scrolling and the font already come from the base
-   layer (§9). ms-code-content only reclaims the frame and gives its
+   layer. ms-code-content only reclaims the frame and gives its
    interior a tone different from the bar, like ms-browser-content. */
 .ms-code-content {
   border-radius: 0;
@@ -838,7 +839,7 @@
 }
 
 /* ===========================================================================
-   Product blocks — GRAMMAR.md §4.2, added 2026-08-13.
+   Product blocks — added 2026-08-13.
    =========================================================================== */
 
 /* ---- ms-stat — the key figure. Intent colors the value, not the
@@ -883,8 +884,8 @@
    renumbering the markup — and an agent can't produce two "02"s.
 
    The current step is marked with `aria-current="step"`, not `ms-active`:
-   `ms-step-item` isn't an interactive part (§4.3), and a state expressible
-   natively must be expressed that way (§9). The style follows the
+   `ms-step-item` isn't an interactive part, and a state expressible
+   natively must be expressed that way. The style follows the
    attribute, not the other way around. */
 
 .ms-step {
@@ -953,7 +954,7 @@
    whole numbers.
 
    No parts, then: nothing to name. And no `ms-icon-star` utility either,
-   the block reads the token directly (§6). */
+   the block reads the token directly. */
 
 .ms-rating {
   display: inline-block;

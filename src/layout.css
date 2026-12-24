@@ -1,8 +1,8 @@
-/* Layout — the 3 blocks of family L (GRAMMAR.md §4.1). They place, they
+/* Layout — the 4 layout blocks. They place, they
    signal nothing: no intent, no variant.
 
    The grid fully replaces V2's 70 KB of compiled Bootstrap, and with it the
-   `.ms-{0..9}` namespace collision (GRAMMAR.md §10). */
+   `.ms-{0..9}` namespace collision. */
 
 .ms-container {
   --_max: 64rem;
@@ -57,8 +57,8 @@
   font-size: var(--ms-text-sm);
 }
 
-/* The footer's five parts are all **optional**: `ms-footer` stays a layout
-   (§2.6), and a single-line footer is always written without any of them.
+/* The footer's five parts are all **optional**: `ms-footer` stays a layout,
+   and a single-line footer is always written without any of them.
    They only handle what composition can't — neutralizing a list,
    un-underlining a link — never column layout, which stays `ms-grid`'s job.
 
@@ -124,11 +124,11 @@
 }
 
 /* ---- ms-shell — the page shell: sidebar, top bar, content. Fourth layout
-   block (GRAMMAR.md §4.2). It places, it signals nothing.
+   block. It places, it signals nothing.
 
    It exists because the recipe it replaces — `ms-grid` + `ms-col-3/9` +
    `ms-pos-sticky` — works but has no name: two agents would derive two
-   different structures from it, which the grammar exists to prevent (PT-21).
+   different structures from it, which the grammar exists to prevent.
 
    Named areas rather than implicit placement: in normal flow, the top bar
    would land to the right of the sidebar and the content below it. Three

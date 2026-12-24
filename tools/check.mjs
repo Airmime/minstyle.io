@@ -1,4 +1,4 @@
-/* Validator — ROADMAP-V3.md §6 brick 2, error codes GRAMMAR.md §7.
+/* Validator behind `minstyle check`.
 
    Tolerant scan: `class` / `className` attributes are extracted without
    parsing each template language. Accepted trade-off, and documented — an
@@ -128,8 +128,8 @@ export function check(paths, manifest) {
           const seg = name.slice(3).split('-');
           const last = seg.at(-1);
           const head = `ms-${seg.slice(0, -1).join('-')}`;
-          // §2.4 — the forbidden compound name breaks down mechanically.
-          // §10.1 — a name the model invents: the target is known,
+          // The forbidden compound name breaks down mechanically.
+          // A name the model invents: the target is known,
           // Levenshtein distance wouldn't have found it. Stays MS001 and not
           // MS002: these names never existed, nothing was "renamed".
           const suggestion =

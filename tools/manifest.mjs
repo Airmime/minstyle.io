@@ -1,9 +1,9 @@
-/* Manifest generator — ROADMAP-V3.md §6, brick 1.
+/* Manifest generator.
    The manifest is a read of the AST, never a hand-maintained list: that's
    what guarantees the docs, the validator and the eval harness can't drift
    from the CSS actually shipped.
 
-   It also applies §2.3 and §2.4 to our own sources: a compound name
+   It also applies the naming rules to our own sources: a compound name
    `ms-{block}-{axis word}` written by mistake in the CSS fails the build. */
 
 import { pathToFileURL } from 'node:url';
@@ -44,7 +44,7 @@ const describeBlock = (name) => {
 
 export function generate(filename = 'src/minstyle.css') {
   const names = new Set();
-  // §2.6, second clause: a block that targets tag names beneath it imposes a
+  // A block that targets tag names beneath it imposes a
   // structure, which makes it a component just like a required part does.
   // `.ms-table :is(th, td)` and `.ms-field > label` already say so — no need
   // to keep a separate list.
@@ -80,16 +80,16 @@ export function generate(filename = 'src/minstyle.css') {
 
   const segmentsOf = (name) => name.slice(3).split('-');
 
-  // Pass 1 — the blocks. A single segment, outside the axis vocabulary (§2.3).
+  // Pass 1 — the blocks. A single segment, outside the axis vocabulary.
   const blocks = new Set(
     [...names].filter((n) => segmentsOf(n).length === 1 && !AXIS_OF.has(segmentsOf(n)[0])),
   );
 
   // BLOCKS and UTILITY_FAMILIES must stay disjoint: that's what makes reading
-  // a name deterministic (§2.3).
+  // a name deterministic.
   for (const b of blocks) {
     if (b.slice(3) in UTILITY_FAMILIES) {
-      throw new Error(`"${b}" is both a block and a utility family (§2.3).`);
+      throw new Error(`"${b}" is both a block and a utility family.`);
     }
   }
 
@@ -134,10 +134,10 @@ export function generate(filename = 'src/minstyle.css') {
     const head = `ms-${segs[0]}`;
 
     if (blocks.has(head)) {
-      // §2.4 — the forbidden compound name, checked against our own sources.
+      // The forbidden compound name, checked against our own sources.
       if (AXIS_OF.has(segs.at(-1))) {
         throw new Error(
-          `"${name}" is a forbidden compound name (§2.4): "${head} ms-${segs.at(-1)}".`,
+          `"${name}" is a forbidden compound name: "${head} ms-${segs.at(-1)}".`,
         );
       }
       partsOf.set(head, [...(partsOf.get(head) ?? []), name]);
@@ -173,10 +173,10 @@ export function generate(filename = 'src/minstyle.css') {
       continue;
     }
 
-    throw new Error(`"${name}" is neither a part nor a utility (§2.3).`);
+    throw new Error(`"${name}" is neither a part nor a utility.`);
   }
 
-  // A block's family is derived from its parts (§2.6): it's never decided
+  // A block's family is derived from its parts: it's never decided
   // case by case. Only `layout` is enumerated — nothing in the CSS
   // distinguishes a layout container from an element.
   const required = new Set(

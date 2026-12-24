@@ -1,4 +1,4 @@
-/* Visual regression — ROADMAP-V3.md §8, milestone 4bis exit criterion.
+/* Visual regression.
 
    Full-page screenshots of dist/demo.html, light and dark, compared
    pixel-for-pixel against committed baselines in tests/visual/. A token

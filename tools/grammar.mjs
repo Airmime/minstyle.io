@@ -3,7 +3,7 @@
    from the AST by manifest.mjs. All that's kept here is what a stylesheet
    can't say: which axis a word belongs to, and what a V2 class became.
 
-   Source: GRAMMAR.md §3 (closed vocabulary, frozen by R5) and §8. */
+   The axis vocabulary is closed and frozen for the whole 3.x line. */
 
 export const AXES = {
   Intent: ['primary', 'success', 'warning', 'danger', 'info', 'gradient'],
@@ -21,9 +21,9 @@ export const AXIS_OF = new Map(
   Object.entries(AXES).flatMap(([axis, words]) => words.map((w) => [w, axis])),
 );
 
-/* The block x axes matrix — GRAMMAR.md §4.1, transcribed word for word.
+/* The block x axes matrix.
    An absent axis means "not applicable"; `true` means "the whole vocabulary",
-   an array means the subset noted ⊂ in the document.
+   an array means that subset of it.
 
    Two modifiers deliberately escape the table, and so don't appear in it:
    `ms-disabled`, which applies to any node, and density, which is inherited —
@@ -32,7 +32,7 @@ export const AXIS_OF = new Map(
    This is the data the tooling was missing: without it, a demo page can only
    show a block in its default state, and MS005 can't be written.
 
-   `gradient` — added 2026-08-17 under §11.2 — joined the Intent axis, and
+   `gradient` — added 2026-08-17 — joined the Intent axis, and
    this table did not move by a single character: every block carrying Intent
    carries it in full, so the word reached all eighteen of them for free.
    That's the property an axis is supposed to have, and it's the reason the
@@ -67,7 +67,7 @@ export const MATRIX = {
   'ms-grid': {},
   'ms-footer': { Size: true, Density: true },
 
-  /* The 9 product blocks — GRAMMAR.md §4.2, added 2026-08-13. None of them
+  /* The 9 product blocks — added 2026-08-13. None of them
      needed a single extra vocabulary word: the 25 modifiers are enough to
      describe all nine, which is the check that the grammar holds under
      growth. */
@@ -81,13 +81,13 @@ export const MATRIX = {
   'ms-rating': { Intent: true, Size: true },
   'ms-shell': { Size: true, Density: true },
 
-  /* Second chart form — GRAMMAR.md §11.7, added 2026-08-13. Same matrix as
+  /* Second chart form — added 2026-08-13. Same matrix as
      ms-line: a value normalized per category, no appearance axis besides
      Intent and Size. */
   'ms-bar': { Intent: true, Size: true },
 
-  /* Three more blocks — competitive review of 2026-08-13, GRAMMAR.md §4.2.4
-     and §12.3 (PT-31/32/34). Still the same 25 words: none of them needed
+  /* Three more blocks — competitive review of 2026-08-13.
+     Still the same 25 words: none of them needed
      new vocabulary. */
   'ms-divider': { Size: true, Density: true, Orientation: true },
   'ms-list': { Size: true, Variant: ['solid', 'outline', 'ghost'], Shape: true, Density: true, Orientation: true },
@@ -102,8 +102,8 @@ export const allowedWords = (block, axis) => {
   return allowed === true ? AXES[axis] : AXES[axis].filter((w) => allowed.includes(w));
 };
 
-/* The 28 utility families — GRAMMAR.md §6. Spacing prefixes count
-   separately: the validator resolves them independently (§2.3). */
+/* The 28 utility families. Spacing prefixes count
+   separately: the validator resolves them independently. */
 const SPACING = ['0', '1', '2', '3', '4', '5', '6', '7', '8'];
 
 export const UTILITY_FAMILIES = {
@@ -125,7 +125,7 @@ export const UTILITY_FAMILIES = {
   shadow: ['none', 'sm', 'md', 'lg'],
   sr: ['only'],
   icon: ['x', 'menu', 'chevron-down'],
-  /* Two registers — GRAMMAR.md §6. The first three are literal and not
+  /* Two registers. The first three are literal and not
      themed: they quote the buttons of a macOS window in `ms-browser`, and
      repainting them to the theme would destroy the quote. The next six are
      themed like the rest of the framework. */
@@ -169,8 +169,8 @@ export const UTILITY_DESCRIPTIONS = {
   dot: 'A small colored dot.',
 };
 
-/* Names a model produces spontaneously that never existed — GRAMMAR.md
-   §10.1. Distinct from V2: these aren't renames, hence MS001 and not MS002.
+/* Names a model produces spontaneously that never existed.
+   Distinct from V2: these aren't renames, hence MS001 and not MS002.
    Levenshtein distance wouldn't catch them ("ms-sidebar" is nowhere near
    three edits from anything), hence the table.
 
@@ -210,7 +210,7 @@ export const ALIAS = new Map([
   ['ms-no-data', '"ms-empty"'],
 ]);
 
-/* Renamed or removed V2 classes — GRAMMAR.md §8.1. Dedicated message, never
+/* Renamed or removed V2 classes. Dedicated message, never
    a distance-based suggestion: the replacement is known. */
 export const V2 = new Map([
   ['ms-action', '"ms-success", "ms-warning", "ms-danger" or "ms-info" depending on meaning'],
@@ -253,12 +253,12 @@ export const UNPREFIXED = new Map([
   ['green', 'ms-dot-green'],
 ]);
 
-/* What a stylesheet can't say, second batch — GRAMMAR.md §4.3 and §2.6.
+/* What a stylesheet can't say, second batch.
    `required` on a part isn't expressible in CSS, and a block's family is
    derived from it: element = no required part, component = at least one,
    layout = neither status nor appearance of its own.
    Only `layout` stays enumerated: nothing in the CSS distinguishes a layout
-   container from an element. The three names are frozen by GRAMMAR.md §4.1. */
+   container from an element. */
 export const REQUIRED_PARTS = new Set([
   'ms-card-body',
   'ms-menu-list',
@@ -336,7 +336,7 @@ const PLACEHOLDER =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 9'%3E" +
   "%3Crect width='16' height='9' fill='%23b4b4b4'/%3E%3C/svg%3E";
 
-/* Canonical markup per block — GRAMMAR.md §4.4. It feeds the manifest's
+/* Canonical markup per block. It feeds the manifest's
    `example` field, of which the docs and demo pages are projections.
    `%s` receives the block's classes, modifiers included. */
 export const EXAMPLES = new Map([
@@ -490,8 +490,8 @@ export const EXAMPLES = new Map([
       '<div class="ms-footer-bottom"><p>© 2026 minstyle.io</p><p>MIT License</p></div></footer>',
   ],
 
-  /* The 9 product blocks — GRAMMAR.md §4.2. Each ships its example, as §11.1
-     point 6 requires: it's this guard that refused the import as long as
+  /* The 9 product blocks. Each ships its example:
+     it's this guard that refused the import as long as
      they were missing. */
 
   [
@@ -562,8 +562,8 @@ export const EXAMPLES = new Map([
       '<main class="ms-shell-main"><h1>Overview</h1></main></div>',
   ],
 
-  /* Three more blocks — competitive review of 2026-08-13, GRAMMAR.md §4.2.4.
-     Same requirement as for the nine product blocks (§11.1 point 6). */
+  /* Three more blocks — competitive review of 2026-08-13.
+     Same requirement as for the nine product blocks. */
   ['ms-divider', '<div class="%s" role="separator">Or continue with</div>'],
   [
     'ms-list',
@@ -578,9 +578,8 @@ export const EXAMPLES = new Map([
   ],
 ]);
 
-/* Self-check of the matrix — it's the only table in this file that
-   duplicates a GRAMMAR.md table line for line, so it's the only one that
-   could drift without anything saying so. A block added without its row, a
+/* Self-check of the matrix — it's written by hand, so without this
+   check it could drift without anything saying so. A block added without its row, a
    word filed under the wrong axis: the import fails instead of producing a
    wrong page. */
 for (const [name, axes] of Object.entries(MATRIX)) {

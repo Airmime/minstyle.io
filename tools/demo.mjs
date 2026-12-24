@@ -1,4 +1,4 @@
-/* Demo page generator — ROADMAP-V3.md §8, milestone 4.
+/* Demo page generator.
 
    The page is a projection of the manifest, never a hand-maintained file:
    that's what guarantees no demo can show stale markup. It serves three
@@ -90,7 +90,7 @@ ${body}
 
    The base layer has no classes, so no manifest entry: it would never make
    it into the demo, the axe-core audit, or visual regression. It's the only
-   hand-written markup in this file, and it follows GRAMMAR.md §9 — inventing
+   hand-written markup in this file, and it carries no class — inventing
    `ms-h1` or `ms-link` is an MS001 error. */
 const BASE = `<p>A paragraph with a <a href="#contenu">link</a>, some <strong>bold</strong>,
 some <code>inline code</code>, an <kbd>Esc</kbd> key, some <mark>highlighted text</mark>,
@@ -107,7 +107,7 @@ const FAMILIES = [
 
 /* Each axis is rendered on a block that actually carries it, otherwise it
    never enters the axe-core audit. `ms-btn` is the grammar's reference
-   (GRAMMAR.md §4.1) and carries six of the eight axes; Orientation means
+   and carries six of the eight axes; Orientation means
    nothing on a button, it's shown on an alert instead. */
 const BLOCK_BY_AXIS = { Orientation: 'ms-alert' };
 const blockFor = (axis) => blocks.find((b) => b.name === (BLOCK_BY_AXIS[axis] ?? 'ms-btn'));
@@ -124,8 +124,8 @@ const allowed = (b, modifier) =>
    The framework's promise is "the same vocabulary on every block". A page
    that only shows each block in its default state doesn't demonstrate that —
    it asks you to take it on faith. So every block carries the two axes that
-   read at a glance — Intent and Variant — over the exact subset GRAMMAR.md
-   §4.1 grants it.
+   read at a glance — Intent and Variant — over the exact subset the
+   matrix grants it.
 
    Size, Shape, State and Density aren't replayed block by block: their full
    vocabulary is already shown in the "The eight axes" section, and repeating
@@ -136,7 +136,7 @@ const SHOWN_AXES = ['Intent', 'Variant'];
 /* Two blocks paint nothing from intent alone, and a naive row would show
    five rigorously identical specimens — the page would demonstrate the
    opposite of what it claims. That's not a flaw in the blocks: a banner
-   without a variant is a neutral bar (GRAMMAR.md §4.1), and a switch's
+   without a variant is a neutral bar, and a switch's
    intent is by definition the color of its active position. So the boost is
    spelled out on screen, not hidden. */
 const BOOST = {
@@ -328,7 +328,7 @@ const STYLES = `<style>
 .demo-specimen:has(.ms-progress) { min-inline-size: 7rem; }
 /* A chart's month labels are nowrap; below ~18rem two of them collide,
    since the origin label pins to the leading edge with zero width to its
-   own segment (§ ms-line/ms-bar in elements.css). */
+   own segment (see ms-line/ms-bar in elements.css). */
 .demo-specimen:has(.ms-line), .demo-specimen:has(.ms-bar) { flex: 1 1 18rem; }
 .demo-specimen > * { margin-block: 0; }
 /* An article thumbnail lives in a grid track, never at the full 1024px
@@ -346,7 +346,7 @@ const STYLES = `<style>
 </style>`;
 
 /* ---- Page-specific behavior — never the framework's, whose non-goal #1 is
-   "zero runtime JavaScript" (ROADMAP-V3.md §1).
+   "zero runtime JavaScript".
 
    Theme toggle: until touched, `data-ms-theme` stays absent and the page
    follows the OS — dark-mode level 1. The first click sets the override,

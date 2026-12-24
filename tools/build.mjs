@@ -3,20 +3,20 @@ import { gzipSync } from 'node:zlib';
 import browserslist from 'browserslist';
 import { Features, bundle, browserslistToTargets } from 'lightningcss';
 
-/* Core budgets — ROADMAP-V3.md §5. Exceeding them fails the build.
+/* Core budgets. Exceeding them fails the build.
 
    Seven raises, all paid for in features, never in comfort:
    25,000 → 32,000 once it became clear that at 25kB the core could only fit
    by giving up forced-contrast, switch RTL and link styling;
    32,000 → 44,000 absorbing the 12 blocks that had been reserved for 3.1;
-   44,000 → 50,000 for the 9 product blocks in GRAMMAR.md §4.2, which unlock
+   44,000 → 50,000 for the 9 product blocks, which unlock
    the SaaS showcase and the dashboard;
-   50,000 → 51,000 for `ms-mobile`, `ms-dropdown`'s menu anchoring (§9.3) and
+   50,000 → 51,000 for `ms-mobile`, `ms-dropdown`'s menu anchoring and
    `ms-line`'s dots — the only raise in the series buying render and behavior
    rather than blocks;
-   51,000 → 53,000 for `ms-bar` (§11.7), the second chart form;
+   51,000 → 53,000 for `ms-bar`, the second chart form;
    53,000 → 54,200 for `ms-divider`, `ms-list` and `ms-code`;
-   54,200 → 57,000 for `ms-gradient` (§11.2), a sixth intent — the only raise
+   54,200 → 57,000 for `ms-gradient`, a sixth intent — the only raise
    in the series buying a word of vocabulary rather than a block. Two thirds
    of it is reach: the ramp is painted on every surface that already fills
    with `--_i`, not only on the button.
@@ -30,7 +30,7 @@ const BUDGET_GZIP = 11_000;
 
 const targets = browserslistToTargets(browserslist());
 
-// light-dark() is progressive enhancement only (ROADMAP-V3.md §5). Without
+// light-dark() is progressive enhancement only. Without
 // this exclusion, Lightning CSS injects its fallback variables as soon as it
 // sees `color-scheme`, for a function we don't use.
 const compile = (minify) =>

@@ -1,5 +1,5 @@
 /* minstyle.io V3 — entry point.
-   The layer order is normative: see DESIGN.md §9 and GRAMMAR.md.
+   The layer order is normative.
    ms.axes comes AFTER ms.elements and ms.components so that an axis
    modifier wins over its block's base style without raising specificity. */
 

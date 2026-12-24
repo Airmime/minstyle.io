@@ -1,6 +1,6 @@
 /* Minimal corpus for the tooling's self-test. This is not shipped CSS:
    it exists so the manifest generator has an entry while the core still
-   has no blocks (milestone 3). */
+   has no blocks. */
 
 @layer ms.elements {
   .ms-btn { display: inline-flex; }
