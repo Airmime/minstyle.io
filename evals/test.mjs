@@ -1,16 +1,14 @@
 /* Offline self-test of the harness. No request leaves the machine: the CLI
-   runs in a process where opening a socket throws, and the adapter is given
-   a stub in place of fetch, or a server on the loopback interface. */
+   runs in a process where opening a socket throws, and a stub stands in for
+   the `claude` command. */
 
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KEY_ENV, MAX_ATTEMPTS, complete } from './anthropic.mjs';
+import { complete } from './claude-code.mjs';
 import { FIXTURES } from './fixtures.mjs';
-import { main } from './run.mjs';
 import { extractHtml, summarize } from './score.mjs';
 import { TASKS, artifacts, conditions } from './tasks.mjs';
 
@@ -22,7 +20,48 @@ const same = (actual, expected, what) => {
 const ok = (value, what) => { if (!value) failures.push(what); };
 
 const scratch = mkdtempSync(join(tmpdir(), 'minstyle-evals-test-'));
-const KEY = 'fake-key-for-the-self-test';
+
+/* The `claude` stub: answers STUB_AUTH to `auth status`, else STUB_REPLY, and
+   appends what it was given to STUB_LOG. */
+const bin = join(scratch, 'bin');
+const LOG = join(scratch, 'calls.jsonl');
+mkdirSync(bin);
+writeFileSync(join(bin, 'claude'), `#!${process.execPath}
+const fs = require('node:fs');
+const args = process.argv.slice(2);
+if (args[0] === 'auth') {
+  console.log(process.env.STUB_AUTH);
+} else {
+  const at = args.indexOf('--system-prompt-file');
+  fs.appendFileSync(process.env.STUB_LOG, JSON.stringify({
+    args,
+    system: at < 0 ? null : fs.readFileSync(args[at + 1], 'utf8'),
+    prompt: fs.readFileSync(0, 'utf8'),
+    cwd: process.cwd(),
+    env: Object.keys(process.env).filter((k) => /^(ANTHROPIC|CLAUDE)/.test(k)),
+  }) + '\\n');
+  if (process.env.STUB_FAIL_FIRST && fs.readFileSync(process.env.STUB_LOG, 'utf8').split('\\n').length === 2) {
+    console.error('stub failure');
+    process.exit(1);
+  }
+  console.log(process.env.STUB_REPLY);
+}
+`, { mode: 0o755 });
+
+const reply = (over) => JSON.stringify({
+  type: 'result', subtype: 'success', is_error: false, result: '<p class="ms-btn">Hi</p>', stop_reason: 'end_turn',
+  modelUsage: { 'stub-model-served': {} }, usage: { output_tokens: 2 }, ...over,
+});
+const signedIn = (authMethod, loggedIn = true) => JSON.stringify({ loggedIn, authMethod });
+const stub = (over) => ({
+  PATH: [bin, process.env.PATH].join(delimiter),
+  STUB_AUTH: signedIn('claude.ai'), STUB_REPLY: reply(), STUB_LOG: LOG, ...over,
+});
+const calls = () => {
+  const lines = existsSync(LOG) ? readFileSync(LOG, 'utf8').trim().split('\n') : [];
+  rmSync(LOG, { force: true });
+  return lines.map((l) => JSON.parse(l));
+};
 
 const newRun = (out) => {
   const [name] = readdirSync(out);
@@ -37,10 +76,8 @@ Socket.prototype.connect = () => { throw new Error('NETWORK USED'); };
 globalThis.fetch = () => { throw new Error('NETWORK USED'); };
 `)}`;
 const node = (args, env = {}) => {
-  const clean = Object.fromEntries(
-    Object.entries(process.env).filter(([k]) => k !== KEY_ENV && k !== 'MINSTYLE_EVALS_MODEL'),
-  );
-  const r = spawnSync(process.execPath, ['--import', GUARD, ...args], { env: { ...clean, ...env }, encoding: 'utf8' });
+  const { MINSTYLE_EVALS_MODEL: _, ...rest } = process.env;
+  const r = spawnSync(process.execPath, ['--import', GUARD, ...args], { env: { ...rest, ...stub(), ...env }, encoding: 'utf8' });
   return { code: r.status, output: r.stdout + r.stderr };
 };
 const cli = (args, env) => node([fileURLToPath(new URL('run.mjs', import.meta.url)), ...args], env);
@@ -51,10 +88,12 @@ for (const attempt of ['await fetch("http://127.0.0.1:9")', '(await import("node
   ok(r.code !== 0 && r.output.includes('NETWORK USED'), `the network guard let this through: ${attempt}`);
 }
 
-const configured = { [KEY_ENV]: KEY, MINSTYLE_EVALS_MODEL: 'stub-model' };
+const configured = { MINSTYLE_EVALS_MODEL: 'stub-model' };
 const usage = [
-  ['live without a model', ['--live'], { [KEY_ENV]: KEY }, 'No model'],
-  ['live without a key', ['--live', '--model', 'stub-model'], {}, KEY_ENV],
+  ['live without a model', ['--live'], {}, 'No model'],
+  ['live without Claude Code', ['--live'], { ...configured, PATH: scratch }, 'not found'],
+  ['live without signing in', ['--live'], { ...configured, STUB_AUTH: signedIn('none', false) }, 'not signed in'],
+  ['live on an API key', ['--live'], { ...configured, STUB_AUTH: signedIn('api_key') }, 'would be billed'],
   ['live and offline', ['--live', '--offline'], configured, 'mutually exclusive'],
   ['unknown option', ['--lve'], configured, '--lve'],
   ['zero repetitions', ['--reps', '0'], configured, '--reps'],
@@ -69,12 +108,13 @@ for (const [what, args, env, message] of usage) {
 const plan = cli(['--reps', '3', '--out', join(scratch, 'plan')], configured);
 same(plan.code, 0, 'exit code, plan');
 ok(plan.output.includes('60 calls') && plan.output.includes('Nothing was sent'), 'plan: wrong output');
-ok(!plan.output.includes(KEY), 'plan: the key was printed');
 
 // --- The simulated run ----------------------------------------------------
 
 const offline = cli(['--offline', '--out', join(scratch, 'offline')], configured);
 same(offline.code, 0, `exit code, offline (${offline.output.slice(-300)})`);
+
+same(calls().length, 0, 'calls made without --live');
 
 const simulated = newRun(join(scratch, 'offline'));
 ok(simulated.simulated === true && simulated.model === null && /SIMULATED/.test(simulated.warning), 'results.json is not labelled as simulated');
@@ -133,163 +173,60 @@ same(system.without, undefined, 'system prompt without artifacts');
 for (const { path, text } of artifacts()) ok(system.with.includes(text.trim()), `${path} is not in the "with" condition`);
 ok(system.with.includes('npx minstyle check') && system.with.includes('## ms-btn'), 'the artifacts look empty');
 
-// --- The adapter, against a stub ------------------------------------------
+// --- The adapter, against the stub ----------------------------------------
 
-const json = (status, body, headers) => new Response(JSON.stringify(body), { status, headers });
-const sse = (events) => events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
-const block = (index, content_block, ...deltas) => [
-  { type: 'content_block_start', index, content_block },
-  ...deltas.map((delta) => ({ type: 'content_block_delta', index, delta })),
-  { type: 'content_block_stop', index },
-];
-const text = (index, ...parts) => block(index, { type: 'text', text: '' }, ...parts.map((t) => ({ type: 'text_delta', text: t })));
-const START = { type: 'message_start', message: { model: 'stub-model-served', content: [], usage: { input_tokens: 1, output_tokens: 1 } } };
-const BLOCKS = [
-  ...block(0, { type: 'thinking', thinking: '' }, { type: 'thinking_delta', thinking: 'Hm' }, { type: 'signature_delta', signature: 'x' }),
-  { type: 'ping' },
-  ...text(1, '<p class=', '"ms-btn">'),
-  { type: 'some_future_event' },
-  ...text(2, 'Hé</p>'),
-];
-const events = (stop_reason = 'end_turn', blocks = BLOCKS) => [
-  START,
-  ...blocks,
-  { type: 'message_delta', delta: { stop_reason }, usage: { output_tokens: 2 } },
-  { type: 'message_stop' },
-];
-const answer = (...args) => new Response(sse(events(...args)));
-const apiError = (status, type, extra, headers) =>
-  json(status, { type: 'error', error: { type, message: 'stub', ...extra } }, headers);
-
-/** Plays `replies` in order; an Error is thrown, a Response returned. */
-async function call(replies, input) {
-  const requests = [];
-  const waits = [];
-  const outcome = await complete(
-    { apiKey: KEY, model: 'stub-model', prompt: 'Hello', maxTokens: 50, ...input },
-    {
-      silence: 200,
-      fetch: async (url, init) => {
-        requests.push({ url, ...init });
-        const reply = replies.shift();
-        if (reply instanceof Error) throw reply;
-        return reply;
-      },
-      sleep: async (s) => waits.push(s),
-    },
-  ).catch((e) => ({ error: e.message }));
-  return { ...outcome, requests, waits };
-}
-
-const plain = await call([answer()]);
-const [request] = plain.requests;
-same([request.url, request.method], ['https://api.anthropic.com/v1/messages', 'POST'], 'request line');
-same(request.headers, { 'content-type': 'application/json', 'x-api-key': KEY, 'anthropic-version': '2026-10-21' }, 'request headers');
-same(JSON.parse(request.body), { model: 'stub-model', max_tokens: 50, stream: true, messages: [{ role: 'user', content: 'Hello' }] }, 'request body');
-const TEXT = '<p class="ms-btn">Hé</p>';
-same([plain.text, plain.stop, plain.model, plain.attempts], [TEXT, 'complete', 'stub-model-served', 1], 'response');
-same(plain.usage, { input_tokens: 1, output_tokens: 2 }, 'usage');
-
-const withSystem = await call([answer()], { system: 'Rules' });
-same(
-  JSON.parse(withSystem.requests[0].body).system,
-  [{ type: 'text', text: 'Rules', cache_control: { type: 'ephemeral' } }],
-  'system prompt',
-);
-
-same((await call([answer('max_tokens')])).stop, 'truncated', 'max_tokens');
-same((await call([answer('refusal', [])])).stop, 'refused', 'refusal');
-ok(/unexpected stop_reason "tool_use"/.test((await call([answer('tool_use')])).error), 'unknown stop_reason accepted');
-ok(/malformed/.test((await call([new Response('<html>proxy page</html>')])).error), 'malformed response accepted');
-
-const lost = () => new TypeError('fetch failed', { cause: new Error('ECONNRESET') });
-const overloaded = { type: 'error', error: { type: 'overloaded_error', message: 'stub' } };
-const errors = [
-  ['bad request', [apiError(400, 'invalid_request_error')], 1, [], 'HTTP 400 invalid_request_error: stub'],
-  ['bad key', [apiError(401, 'authentication_error')], 1, [], 'HTTP 401'],
-  ['rate limit, then fine', [apiError(429, 'rate_limit_error', {}, { 'retry-after': '7' }), answer()], 2, [7], undefined],
-  ['overloaded throughout', Array.from({ length: 9 }, () => apiError(529, 'overloaded_error')), MAX_ATTEMPTS, [2, 4], 'after 3 attempts'],
-  ['wait too long', [apiError(429, 'rate_limit_error', {}, { 'retry-after': '3600' })], 1, [], 'HTTP 429'],
-  ['spend cap', [apiError(429, 'rate_limit_error', { details: { error_code: 'enforced_spend_limit_reached' } })], 1, [], 'HTTP 429'],
-  ['error without JSON', [new Response('nope', { status: 403 })], 1, [], 'HTTP 403'],
-  ['connection lost, then fine', [lost(), answer()], 2, [2], undefined],
-  ['connection lost throughout', [lost(), lost(), lost()], MAX_ATTEMPTS, [2, 4], 'ECONNRESET'],
-  ['error in the stream', [new Response(sse([START, ...BLOCKS, overloaded]))], 1, [], 'interrupted by overloaded_error: stub'],
-  ['stream without an end', [new Response(sse(events().slice(0, -1)))], 1, [], 'cut before its end'],
-];
-for (const [what, replies, attempts, waits, message] of errors) {
-  const r = await call(replies);
-  same([r.requests.length, r.waits], [attempts, waits], `${what}: attempts and waits`);
-  ok(message ? r.error?.includes(message) : r.error === undefined, `${what}: unexpected outcome "${r.error}"`);
-}
-
-/* Timing needs the real fetch, against a local server: `play` writes the
-   response, and the test ends the connection if the adapter did not. */
-async function stream(play) {
-  let requests = 0;
-  const server = createServer((_, res) => {
-    requests++;
-    play(res);
-  });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const outcome = await complete(
-    { apiKey: KEY, model: 'stub-model', prompt: 'Hello', maxTokens: 50 },
-    { fetch: (_, init) => fetch(`http://127.0.0.1:${server.address().port}`, init), sleep: async () => {}, silence: 400 },
-  ).catch((e) => ({ error: e.message }));
-  server.closeAllConnections();
-  await new Promise((r) => server.close(r));
-  return { ...outcome, requests };
-}
-const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-
-/* Sent in 12 pieces cut anywhere, inside the "é" as well, over more than twice
-   the silence allowed. */
-const bytes = Buffer.from(sse(events()));
-const accent = bytes.indexOf('é') + 1;
-const slow = await stream(async (res) => {
-  const cuts = [0, ...Array.from({ length: 10 }, (_, i) => Math.floor((accent * (i + 1)) / 10)), accent + 20];
-  for (const [i, cut] of cuts.entries()) {
-    res.write(bytes.subarray(cut, cuts[i + 1]));
-    await pause(80);
+const ask = (env, input) => {
+  try {
+    return complete({ model: 'stub-model', prompt: 'Hello', ...input }, { ...stub(), ...env });
+  } catch (e) {
+    return { error: e.message };
   }
-  res.end();
+};
+
+const plain = ask({
+  // Any of these would bill another account or change the answers.
+  ANTHROPIC_API_KEY: 'x', ANTHROPIC_AUTH_TOKEN: 'x', ANTHROPIC_BASE_URL: 'x', CLAUDE_CODE_USE_BEDROCK: '1', CLAUDE_EFFORT: 'max',
+  CLAUDE_CONFIG_DIR: 'kept', CLAUDE_CODE_OAUTH_TOKEN: 'kept',
 });
-same([slow.text, slow.stop, slow.error], [TEXT, 'complete', undefined], 'a slow response that keeps coming');
+same(
+  plain,
+  { text: '<p class="ms-btn">Hi</p>', stop: 'complete', stopReason: 'end_turn', model: 'stub-model-served', usage: { output_tokens: 2 } },
+  'response',
+);
+const [seen] = calls();
+same(seen.env.sort(), ['CLAUDE_CODE_OAUTH_TOKEN', 'CLAUDE_CONFIG_DIR'], 'environment passed on');
+same([seen.prompt, seen.system], ['Hello', null], 'prompts');
+const after = (flag) => seen.args[seen.args.indexOf(flag) + 1];
+same([after('--model'), after('--tools'), after('--system-prompt')], ['stub-model', '', ''], 'model, tools and system prompt');
+ok(seen.args.includes('--safe-mode') && seen.args.includes('--strict-mcp-config'), "the user's own configuration is loaded");
+ok(!existsSync(seen.cwd), 'the working directory was left behind');
 
-for (const [what, play, message] of [
-  ['no response at all', () => {}, 'nothing received for 0.4 s'],
-  ['silence halfway', (res) => res.write(sse([START, ...BLOCKS])), 'nothing received for 0.4 s'],
-  ['connection cut halfway', (res) => res.write(sse([START, ...BLOCKS]), () => res.destroy()), 'network: '],
+ask({}, { system: 'Rules' });
+same(calls()[0].system, 'Rules', 'system prompt');
+
+same(ask({ STUB_REPLY: reply({ stop_reason: 'max_tokens' }) }).stop, 'truncated', 'max_tokens');
+same(ask({ STUB_REPLY: reply({ stop_reason: 'refusal', result: '' }) }).stop, 'refused', 'refusal');
+for (const [what, env, message] of [
+  ['unknown stop_reason', { STUB_REPLY: reply({ stop_reason: 'tool_use' }) }, 'unexpected stop_reason "tool_use"'],
+  ['API error', { STUB_REPLY: reply({ is_error: true, result: 'limit reached' }) }, 'limit reached'],
+  ['interrupted run', { STUB_REPLY: reply({ subtype: 'error_during_execution', result: undefined }) }, 'error_during_execution'],
+  ['output that is not JSON', { STUB_REPLY: 'nope' }, 'claude exited with 0: nope'],
 ]) {
-  const r = await stream(play);
+  const r = ask(env);
   ok(r.error?.includes(message), `${what}: unexpected outcome "${r.error}"`);
-  // Generation may have started: a second request could be billed twice.
-  same(r.requests, 1, `${what}: requests`);
 }
+calls();
 
-// The real runtime error for a key with a line break quotes the key.
-const leak = await call([new TypeError(`Headers.append: "${KEY}" is an invalid header value.`)]);
-ok(leak.error.includes('[redacted]') && !leak.error.includes(KEY), 'the key leaked into an error message');
+// --- A whole live run, against the stub -----------------------------------
 
-// --- A whole live run, against a stub -------------------------------------
-
-const printed = [];
-const { log, error } = console;
-console.log = console.error = (line) => printed.push(line);
-const bodies = [];
-const code = await main(['--live', '--model', 'stub-model', '--out', join(scratch, 'live')], { [KEY_ENV]: KEY }, {
-  fetch: async (_, init) => {
-    bodies.push(JSON.parse(init.body));
-    return bodies.length === 1 ? apiError(400, 'invalid_request_error') : answer();
-  },
-}).finally(() => Object.assign(console, { log, error }));
-
-same(code, 1, 'exit code, live run with a failed call');
-ok(printed[0].startsWith('20 calls'), 'the number of calls is not announced first');
-same(bodies.length, 20, 'calls made');
-const [before, after] = [bodies.filter((b) => !b.system), bodies.filter((b) => b.system)];
-same(before.map((b) => b.messages), after.map((b) => b.messages), 'prompts differ between conditions');
-same(before.length, 10, 'calls without artifacts');
+const run = cli(['--live', '--out', join(scratch, 'live')], { ...configured, STUB_FAIL_FIRST: '1' });
+same(run.code, 1, `exit code, live run with a failed call (${run.output.slice(-300)})`);
+ok(run.output.startsWith('20 calls'), 'the number of calls is not announced first');
+const made = calls();
+same(made.length, 20, 'calls made');
+const [without, withArtifacts] = [made.filter((c) => c.system === null), made.filter((c) => c.system !== null)];
+same(without.map((c) => c.prompt), withArtifacts.map((c) => c.prompt), 'prompts differ between conditions');
+same(without.length, 10, 'calls without artifacts');
 
 const live = newRun(join(scratch, 'live'));
 same([live.simulated, live.model, live.records.length], [false, 'stub-model', 20], 'live results');
@@ -301,7 +238,6 @@ same(
 );
 const files = readdirSync(live.dir, { recursive: true }).filter((f) => /\.(txt|html|json)$/.test(f));
 same(files.length, 41, 'files written');
-ok(![...printed, ...files.map((f) => readFileSync(join(live.dir, f), 'utf8'))].join('\n').includes(KEY), 'the key was logged or written');
 
 rmSync(scratch, { recursive: true, force: true });
 

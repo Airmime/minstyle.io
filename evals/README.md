@@ -13,25 +13,27 @@ The generated files must exist: `npm run build && npm run docs`.
 ```bash
 npm run evals                                   # the plan: number of calls, input size. Sends nothing.
 npm run evals -- --offline                      # replays the simulated responses, no network
-npm run evals -- --live --model <model-id>      # calls the model, billed to your key
+npm run evals -- --live --model <model>         # asks the model, on your Claude subscription
 npm run test:evals                              # self-test of the harness, offline
 ```
 
-A live run needs `ANTHROPIC_API_KEY` in the environment and a model, given by
-`--model` or `MINSTYLE_EVALS_MODEL`. There is no default model. Calls are made
-one after the other.
+A live run needs [Claude Code](https://code.claude.com), signed in with a Claude
+subscription, and a model name it accepts, given by `--model` or
+`MINSTYLE_EVALS_MODEL`. There is no default model. Calls are made one after the
+other and count toward the limits of the plan. API keys in the environment are
+ignored, and an account that isn't a subscription is refused. If you turned on
+usage credits, they still apply once the plan's limit is reached.
 
 | Option | Default | |
 | --- | --- | --- |
 | `--reps <n>` | 1 | Responses per task and condition. |
-| `--max-tokens <n>` | 16000 | Output limit per response, including any reasoning the model does. |
 | `--out <dir>` | `evals/results` | Git-ignored. Each run gets its own directory. |
 
 Exit code: 0 when the run is complete, 1 when at least one call failed, 2 on a
-usage error (missing model or key, unknown option).
+usage error (missing model, Claude Code not ready, unknown option).
 
 Each run directory holds the raw responses, the HTML that was validated, and
-`results.json`: model, date, package version, limits, a summary per condition
+`results.json`: model, date, package version, a summary per condition
 and one record per response. A simulated run says so in its directory name, in
 `results.json` and in everything it prints. **Its rates come from hand-written
 fixtures: never publish them.**
@@ -39,7 +41,9 @@ fixtures: never publish them.**
 ## Conditions
 
 The user prompt is the same, character for character, in both conditions. It
-names minstyle.io and describes a page, without any class name or rule.
+names minstyle.io and describes a page, without any class name or rule. Claude
+Code runs without tools, and without your settings, memory or plugins. It still
+adds a few lines of its own (date, system, account email), the same in both.
 
 - **without**: nothing else.
 - **with**: a system prompt containing the `AGENTS.md` written by the real
@@ -68,7 +72,7 @@ the denominator of the first metric, and are reported by name:
 | `unparseable` | No HTML tag, or a document that stops inside a tag. |
 | `truncated` | Stopped by the output or context limit. |
 | `refused` | Declined by the model. |
-| `failed` | The call failed, after retries where they made sense. |
+| `failed` | The call failed. |
 
 When an answer has HTML code blocks, only those are validated.
 
@@ -91,14 +95,15 @@ the model, so run it again rather than compare it.
   load it.
 - Models may know an earlier version of the framework, whose classes had no
   prefix. Such an answer is mostly reported as `no-class`.
-- The model runs with the provider's default settings, which vary between
-  models.
+- The model runs with Claude Code's default settings, which vary between models
+  and versions.
 
 ## Files
 
 - `run.mjs`: command line, loop, results.
 - `tasks.mjs`: the prompts and the two conditions.
 - `score.mjs`: from a response to a verdict.
-- `anthropic.mjs`: the provider. Another one is a module with the same exports.
+- `claude-code.mjs`: where answers come from. Another source is a module with the
+  same exports.
 - `fixtures.mjs`: the simulated responses and their expected verdicts.
 - `test.mjs`: the self-test.
