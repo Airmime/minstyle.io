@@ -433,10 +433,12 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  padding: 0;
   border: var(--ms-border-width) solid var(--ms-border);
   border-radius: var(--_r);
   background-color: var(--ms-surface);
   font-size: var(--_fs);
+  list-style: none;
 }
 
 .ms-list > li {
