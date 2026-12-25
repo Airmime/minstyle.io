@@ -204,6 +204,7 @@ export const ALIAS = new Map([
   ['ms-slider', 'an <input type="range"> in a "ms-field"'],
   ['ms-range', 'an <input type="range"> in a "ms-field"'],
   ['ms-input-group', '"ms-field-group"'],
+  ['ms-tooltip', 'the "data-ms-tooltip" attribute on the control'],
   ['ms-item', 'a "ms-list" item with a "ms-list-title"'],
   ['ms-layout', '"ms-shell", or "ms-grid" for a grid'],
   ['ms-kpi', '"ms-stat"'],

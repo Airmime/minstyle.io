@@ -24,6 +24,7 @@ const EXPECTED = [
      Levenshtein distance, which would have found nothing under three
      edits. */
   ['MS001', 'ms-sidebar', '"ms-shell" with a "ms-shell-side"'],
+  ['MS001', 'ms-tooltip', 'the "data-ms-tooltip" attribute on the control'],
 ];
 
 const manifest = generate('tests/fixtures/grammar.css');
@@ -130,11 +131,12 @@ expectExactly('tests/fixtures/v2-names.html', real, [
 ]);
 
 /* A replacement that doesn't exist sends the reader from one error to another,
-   and an entry that is still a class would reject valid markup. */
+   and an entry that is still a class would reject valid markup. An attribute
+   such as "data-ms-tooltip" isn't a class. */
 const names = new Set(real.map((e) => e.name));
 for (const [name, target] of [...V2, ...ALIAS, ...UNPREFIXED]) {
   if (names.has(name)) failures.push(`grammar.mjs: "${name}" is still a class`);
-  for (const t of target.match(/ms-[a-z0-9-]+/g) ?? []) {
+  for (const t of target.match(/(?<!data-)ms-[a-z0-9-]+/g) ?? []) {
     if (!names.has(t)) failures.push(`grammar.mjs: "${name}" points to "${t}", which doesn't exist`);
   }
 }
