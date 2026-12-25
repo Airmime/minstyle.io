@@ -3,7 +3,7 @@
    arrive quoted, so no shell has expanded them. */
 
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { generate } from './manifest.mjs';
@@ -97,6 +97,29 @@ for (const [args, code, files] of CASES) {
   }
 }
 
+// Help asked for goes to stdout and does nothing else; a missing or unknown
+// command is a usage error.
+const USAGE = [
+  [['--help'], 0], [['-h'], 0],
+  [['check', '--help'], 0], [['check', 'src', '-h'], 0],
+  [['init', '--help'], 0], [['init', '-h'], 0],
+  [[], 2], [['chekc'], 2],
+];
+
+for (const [args, code] of USAGE) {
+  const run = spawnSync(process.execPath, [join(pkg, 'bin/minstyle.mjs'), ...args], {
+    cwd: project,
+    encoding: 'utf8',
+  });
+  const label = `minstyle ${args.join(' ')}`.trim();
+  const [shown, silent] = code === 0 ? [run.stdout, run.stderr] : [run.stderr, run.stdout];
+  if (run.status !== code) failures.push(`${label}: exit ${run.status}, expected ${code}`);
+  if (!shown.startsWith('usage: minstyle check') || silent !== '') {
+    failures.push(`${label}: expected the usage alone, on ${code === 0 ? 'stdout' : 'stderr'}`);
+  }
+}
+if (existsSync(join(project, 'AGENTS.md'))) failures.push('minstyle init --help: wrote files');
+
 rmSync(project, { recursive: true, force: true });
 
 if (failures.length > 0) {
@@ -105,4 +128,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`CLI self-test: ${CASES.length} cases conform.`);
+console.log(`CLI self-test: ${CASES.length + USAGE.length} cases conform.`);

@@ -7,6 +7,17 @@ import { report, check } from '../tools/check.mjs';
 import { init } from '../tools/init.mjs';
 
 const [command, ...args] = process.argv.slice(2);
+const usage = `usage: minstyle check [paths...]   check class names in files, folders or globs (default: .)
+       minstyle init               write the rules for coding agents into this project
+
+  --manifest=<file>   check against another manifest
+  -h, --help          show this help`;
+
+// Before any command: asking for help must not write files.
+if ([command, ...args].some((a) => a === '--help' || a === '-h')) {
+  console.log(usage);
+  process.exit(0);
+}
 
 if (command === 'init') {
   const written = init(process.cwd());
@@ -19,7 +30,7 @@ if (command === 'init') {
 }
 
 if (command !== 'check') {
-  console.error('usage: minstyle check [paths...]\n       minstyle init');
+  console.error(usage);
   process.exit(2);
 }
 
