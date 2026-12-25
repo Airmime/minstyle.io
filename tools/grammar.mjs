@@ -92,6 +92,10 @@ export const MATRIX = {
   'ms-divider': { Size: true, Density: true, Orientation: true },
   'ms-list': { Size: true, Variant: ['solid', 'outline', 'ghost'], Shape: true, Density: true, Orientation: true },
   'ms-code': { Size: true, Shape: true },
+
+  /* Size is a width here, as on `ms-container`. No Intent: the question is
+     neutral, its button carries the danger. */
+  'ms-dialog': { Size: true, Shape: true, Density: true },
 };
 
 /** The words of an axis a block actually accepts. Empty array if the axis
@@ -192,8 +196,15 @@ export const ALIAS = new Map([
   ['ms-collapse', '"ms-accordion"'],
   ['ms-disclosure', '"ms-accordion"'],
   ['ms-sidebar', '"ms-shell" with a "ms-shell-side"'],
-  ['ms-drawer', '"ms-shell" with a "ms-shell-side"'],
-  ['ms-offcanvas', '"ms-shell" with a "ms-shell-side"'],
+  ['ms-drawer', '"ms-dialog ms-pin-end", or "ms-shell" with a "ms-shell-side" if it stays open'],
+  ['ms-offcanvas', '"ms-dialog ms-pin-end", or "ms-shell" with a "ms-shell-side" if it stays open'],
+  ['ms-sheet', '"ms-dialog ms-pin-end"'],
+  ['ms-modal', '"ms-dialog"'],
+  ['ms-popup', '"ms-dialog", or "ms-dropdown" for a menu'],
+  ['ms-slider', 'an <input type="range"> in a "ms-field"'],
+  ['ms-range', 'an <input type="range"> in a "ms-field"'],
+  ['ms-input-group', '"ms-field-group"'],
+  ['ms-item', 'a "ms-list" item with a "ms-list-title"'],
   ['ms-layout', '"ms-shell", or "ms-grid" for a grid'],
   ['ms-kpi', '"ms-stat"'],
   ['ms-metric', '"ms-stat"'],
@@ -413,6 +424,7 @@ export const REQUIRED_PARTS = new Set([
   'ms-step-item',
   'ms-shell-main',
   'ms-code-content',
+  'ms-dialog-body',
 ]);
 
 export const LAYOUT = new Set(['ms-container', 'ms-grid', 'ms-footer', 'ms-shell']);
@@ -460,6 +472,7 @@ export const DESCRIPTIONS = new Map([
   ['ms-divider', 'A horizontal rule, optionally labelled.'],
   ['ms-list', 'A vertical list of items, navigable when the items are links.'],
   ['ms-code', 'A code sample, optionally titled by a bar.'],
+  ['ms-dialog', 'A question or a form that holds the page until answered. Native `<dialog>`.'],
 ]);
 
 /* Sample image, as a data URI: the pages generated from this file are
@@ -702,12 +715,24 @@ export const EXAMPLES = new Map([
     'ms-list',
     '<ul class="%s"><li><a class="ms-list-link" href="/settings/profile">Profile</a></li>' +
       '<li><a class="ms-list-link" href="/settings/billing">Billing</a></li>' +
-      '<li>Version 3.0.0</li></ul>',
+      '<li><p class="ms-list-title">Notifications</p><p class="ms-list-meta">By email, once a day.</p>' +
+      '<div class="ms-list-actions"><input class="ms-switch" type="checkbox" checked aria-label="Notifications"></div></li></ul>',
   ],
   [
     'ms-code',
     '<div class="%s"><p class="ms-code-bar">tokens.css</p>' +
       '<pre class="ms-code-content"><code>.ms-btn { --_i: var(--ms-primary); }</code></pre></div>',
+  ],
+  [
+    /* The button is part of the example: closed, a dialog shows nothing. The
+       form closes it with no script, whatever the browser. */
+    'ms-dialog',
+    '<button class="ms-btn ms-outline" type="button" command="show-modal" commandfor="confirm">Delete</button>' +
+      '<dialog class="%s" id="confirm" aria-labelledby="confirm-title">' +
+      '<h2 class="ms-dialog-title" id="confirm-title">Delete the project?</h2>' +
+      '<div class="ms-dialog-body"><p>Its pages go offline. This can\'t be undone.</p></div>' +
+      '<form class="ms-dialog-actions" method="dialog"><button class="ms-btn ms-outline" value="cancel">Cancel</button>' +
+      '<button class="ms-btn ms-danger" value="delete">Delete</button></form></dialog>',
   ],
 ]);
 

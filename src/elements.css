@@ -87,7 +87,7 @@
 
 /* An inlined SVG arrives at 24px. Beside a label it is 16px for 14px of
    text, whatever the block's size. */
-:is(.ms-btn, .ms-alert, .ms-menu-link, .ms-tab-link) > svg {
+:is(.ms-btn, .ms-alert, .ms-menu-link, .ms-tab-link, .ms-field-group) > svg {
   flex: none;
   inline-size: calc(8em / 7);
   block-size: calc(8em / 7);
@@ -506,6 +506,37 @@
 }
 
 .ms-list-link:hover { background-color: var(--ms-surface-hover); }
+
+/* The rich item: an image or an icon, a title, a line under it, actions. The
+   parts are written flat, in that order, and only the title is needed. No
+   column gap: a missing image would leave its own behind. */
+:is(.ms-list > li, .ms-list-link):has(> .ms-list-title) {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+}
+
+/* Alone, the title takes both rows and stays centered on the image. */
+.ms-list-title {
+  grid-area: 1 / 2 / span 2;
+  margin-block: 0;
+  font-weight: var(--ms-weight-medium);
+}
+.ms-list-title:has(+ .ms-list-meta) { grid-row-end: 2; }
+.ms-list-meta { grid-column: 2; }
+
+:has(> .ms-list-title) > :first-child:not(.ms-list-title) {
+  grid-row: 1 / span 2;
+  margin-inline-end: var(--ms-space-3);
+}
+
+.ms-list-actions {
+  display: flex;
+  grid-area: 1 / 3 / span 2;
+  align-items: center;
+  gap: var(--ms-space-2);
+  margin-inline-start: var(--ms-space-3);
+}
 
 /* ===========================================================================
    Product blocks — added 2026-08-13.

@@ -58,13 +58,13 @@
 }
 
 /* `gap` spaces the body: a paragraph's flow margins would add to it. */
-.ms-card-body > p { margin-block: 0; }
+:is(.ms-card-body, .ms-dialog-body) > p { margin-block: 0; }
 /* The description belongs to the title. */
 .ms-card-title + p {
   margin-block-start: calc(-1 * var(--ms-space-1));
   color: var(--ms-text-muted);
 }
-.ms-card-body > * + .ms-field { margin-block-start: var(--ms-space-4); }
+:is(.ms-card-body, .ms-dialog-body) > * + .ms-field { margin-block-start: var(--ms-space-4); }
 
 .ms-card-image {
   display: block;
@@ -72,7 +72,7 @@
   object-fit: cover;
 }
 
-.ms-card-title {
+.ms-card-title, .ms-dialog-title {
   margin-block: 0;
   font-size: var(--ms-text-lg);
   font-weight: var(--ms-weight-medium);
@@ -80,15 +80,17 @@
   letter-spacing: -0.01em;
 }
 
-.ms-card-actions {
+.ms-card-actions, .ms-dialog-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ms-space-2);
   margin-block-start: var(--ms-space-4);
 }
 
-/* Placed after the body rather than inside it, the row is the card's footer. */
-.ms-card > .ms-card-actions {
+/* Placed after the body rather than inside it, the row is the card's footer.
+   A dialog's always is. */
+.ms-card > .ms-card-actions,
+.ms-dialog > .ms-dialog-actions {
   margin-block-start: 0;
   padding-block: calc(var(--ms-space-4) * var(--_d));
   padding-inline: calc(var(--ms-space-5) * var(--_d));
@@ -289,7 +291,8 @@
 }
 
 /* A checkbox, a radio or an ms-switch keeps its own size. */
-.ms-field > :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+.ms-field > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea),
+.ms-field-group {
   inline-size: 100%;
   min-block-size: var(--_c);
   padding-block: calc(var(--ms-space-1) * var(--_d));
@@ -306,7 +309,7 @@
 .ms-field > textarea { padding-block: calc(var(--ms-space-2) * var(--_d)); }
 
 /* The ring covers the border rather than floating around it. */
-.ms-field > :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus-visible { outline-offset: -1px; }
+.ms-field > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus-visible { outline-offset: -1px; }
 
 .ms-field ::placeholder { color: var(--ms-text-muted); opacity: 1; }
 
@@ -320,6 +323,105 @@
   background-size: 1rem;
 }
 [dir="rtl"] .ms-field > select { background-position-x: 0.625rem; }
+
+/* The browser's own button, reduced to its label: it's a word inside the
+   field, not a second control beside it. */
+.ms-field ::file-selector-button {
+  margin-inline-end: var(--ms-space-3);
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--ms-weight-medium);
+}
+.ms-field > input[type="file"] {
+  color: var(--ms-text-muted);
+  line-height: calc(var(--_c) - 2 * var(--ms-border-width) - 2 * var(--ms-space-1) * var(--_d));
+}
+.ms-field > [type="file"]::file-selector-button { color: var(--ms-text); }
+
+/* ---- The group: a control sharing its box with an icon, a unit or a button.
+   The box is the field's own, written once above; the control inside gives up
+   its frame, and the group shows the focus and the error in its place. */
+
+.ms-field-group {
+  display: flex;
+  align-items: center;
+  gap: var(--ms-space-2);
+  /* None at the top: the height scale decides, with a button inside or not. */
+  padding-block: 0;
+  color: var(--ms-text-muted);
+}
+
+.ms-field-group > :is(input, select, textarea) {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--ms-text);
+  outline: none;
+}
+.ms-field-group:has(> :is(input, select, textarea):focus-visible) {
+  outline: 2px solid var(--ms-ring);
+  outline-offset: -1px;
+}
+
+/* Concentric with the box, and as far from its end as from its top. */
+.ms-field-group > .ms-btn {
+  --_r: calc(var(--ms-radius) - var(--ms-space-1));
+}
+.ms-field-group > .ms-btn:first-child { margin-inline-start: calc(-1 * var(--ms-space-2)); }
+.ms-field-group > .ms-btn:last-child { margin-inline-end: calc(-1 * var(--ms-space-2)); }
+
+/* ---- The slider. The filled part has no pseudo-element outside Firefox: the
+   thumb paints the track on both sides of itself instead, as the two halves of
+   a border image wide enough to reach either end, and the input clips it. */
+
+.ms-field > [type="range"] {
+  --_track: linear-gradient(90deg, var(--_i) 50%, var(--ms-surface-hover) 0) 0 1 / calc(50% - 3px) 100vw / 0 100vw;
+
+  appearance: none;
+  inline-size: 100%;
+  /* Touch target, WCAG 2.5.8. */
+  block-size: 1.5rem;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--ms-radius-full);
+  background-color: transparent;
+  cursor: pointer;
+}
+[dir="rtl"] .ms-field > [type="range"] {
+  --_track: linear-gradient(-90deg, var(--_i) 50%, var(--ms-surface-hover) 0) 0 1 / calc(50% - 3px) 100vw / 0 100vw;
+}
+
+/* Two rules and not a list: an unknown pseudo-element would void both. */
+.ms-field > [type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: var(--ms-radius-full);
+  background-color: var(--ms-n-0);
+  border-image: var(--_track);
+  box-shadow: inset 0 0 0 1.5px var(--_i);
+}
+.ms-field > [type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border: 0;
+  border-radius: var(--ms-radius-full);
+  background-color: var(--ms-n-0);
+  border-image: var(--_track);
+  box-shadow: inset 0 0 0 1.5px var(--_i);
+}
+
+/* Shadows and border images are dropped there: the browser's slider is not. */
+@media (forced-colors: active) {
+  .ms-field > [type="range"] { appearance: auto; overflow: visible; }
+  .ms-field > [type="range"]::-webkit-slider-thumb { appearance: auto; }
+}
 
 /* Drawn like the other controls of the form rather than left to the browser,
    whose blue follows neither the theme nor the intent. On a checkbox without
@@ -376,9 +478,11 @@
 }
 
 /* Only after interaction — never on load, never a false positive. */
-.ms-field > :is(input, select, textarea):user-invalid { border-color: var(--ms-danger); }
+.ms-field > :is(input, select, textarea):user-invalid,
+.ms-field-group:has(> :user-invalid) { border-color: var(--ms-danger); }
 
-.ms-field > :is(input, select, textarea):disabled {
+.ms-field > :is(input, select, textarea):disabled,
+.ms-field-group:has(> :is(input, select, textarea):disabled) {
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -577,6 +681,76 @@
 
 .ms-dropdown-menu a:hover { background-color: var(--ms-surface-hover); }
 
+/* ---- ms-dialog — on a native <dialog>, so focus containment, Escape, the
+   inert page behind and the stacking order all come from the browser. A
+   `<form method="dialog">` closes it without a script; `command` and
+   `commandfor` on a button open it the same way, where they're supported.
+
+   Size is a width, as on `ms-container`. `ms-pin-start`, `ms-pin-end` and
+   `ms-pin-bottom` make it a panel held to that edge: the utility already says
+   exactly that, so the block takes no word of its own for it. */
+
+.ms-dialog {
+  --_r: var(--ms-radius-lg);
+  --_d: var(--ms-density);
+  --_max: 28rem;
+
+  inline-size: calc(100% - 2 * var(--ms-space-4));
+  max-inline-size: var(--_max);
+  max-block-size: calc(100dvh - 2 * var(--ms-space-4));
+  /* The reset cleared the margin that centers a modal. */
+  margin: auto;
+  padding: 0;
+  border: var(--ms-border-width) solid var(--ms-border);
+  border-radius: var(--_r);
+  background-color: var(--ms-surface);
+  box-shadow: var(--ms-shadow-lg);
+  color: var(--ms-text);
+}
+
+/* Only when open: `display` on the block alone would show it closed. */
+.ms-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: ms-enter var(--ms-duration) var(--ms-ease);
+}
+
+.ms-dialog::backdrop {
+  background-color: oklch(0 0 0 / 0.5);
+  backdrop-filter: blur(4px);
+}
+
+@keyframes ms-enter {
+  from { opacity: 0; scale: 0.97; }
+}
+
+.ms-dialog-title {
+  padding-block-start: calc(var(--ms-space-5) * var(--_d));
+  padding-inline: calc(var(--ms-space-5) * var(--_d));
+}
+
+/* The body scrolls, the title and the actions stay in view. */
+.ms-dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ms-space-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--ms-space-5) * var(--_d));
+  /* Too long, it takes the focus so the keyboard can scroll it: the ring goes
+     inside, where the title doesn't cut it. */
+  outline-offset: -2px;
+}
+.ms-dialog-title + .ms-dialog-body { padding-block-start: var(--ms-space-1); }
+.ms-dialog-body > p:first-child { color: var(--ms-text-muted); }
+
+.ms-dialog-actions {
+  justify-content: flex-end;
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
 /* ---- ms-user — the profile card. No Intent axis: a person doesn't carry
    a semantic status. Presence state is set on `ms-avatar-status`, an
    optional part, colored via `ms-bg-*` utility — this replaces V2's
@@ -611,8 +785,8 @@
   line-height: var(--ms-leading-tight);
 }
 
-/* The secondary line, the same on the three blocks that have one. */
-.ms-user-meta, .ms-article-meta, .ms-stat-label {
+/* The secondary line, the same on the four blocks that have one. */
+.ms-user-meta, .ms-article-meta, .ms-stat-label, .ms-list-meta {
   margin-block: 0;
   color: var(--ms-text-muted);
   font-size: var(--ms-text-sm);
