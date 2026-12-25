@@ -447,7 +447,7 @@ export const DESCRIPTIONS = new Map([
   ['ms-card', 'A self-contained block of related content.'],
   ['ms-table', 'Tabular data.'],
   ['ms-menu', 'Site navigation: brand, links, and a toggle on small screens.'],
-  ['ms-field', 'One form control with its label and hint. Validates via `:user-invalid`.'],
+  ['ms-field', 'One form control with its label and hint. Validates via `:user-invalid`, or `aria-invalid="true"` on the control.'],
   ['ms-user', 'A person, with their handle, bio and metadata.'],
   ['ms-hero', 'The opening block of a page: headline, pitch, call to action.'],
   ['ms-tab', 'Sibling panels, one visible at a time.'],

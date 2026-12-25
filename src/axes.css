@@ -23,6 +23,10 @@
 .ms-danger { --_i: var(--ms-danger); }
 .ms-info { --_i: var(--ms-info); }
 
+/* A control marked invalid puts its field in danger, over any intent written
+   on it: what is announced is also shown. */
+.ms-field:has([aria-invalid="true"]) { --_i: var(--ms-danger); }
+
 /* The sixth intent — added 2026-08-17. It names the
    project's identity where the other five name a status, and the exception
    is deliberate.
@@ -684,4 +688,5 @@
 .ms-field.ms-warning,
 .ms-field.ms-danger,
 .ms-field.ms-info,
-.ms-field.ms-gradient { --_bd: var(--_i); --_hint: var(--_i-text); }
+.ms-field.ms-gradient,
+.ms-field:has([aria-invalid="true"]) { --_bd: var(--_i); --_hint: var(--_i-text); }
