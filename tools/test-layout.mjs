@@ -98,6 +98,88 @@ for (const [size, height] of [['ms-xs', 28], ['ms-sm', 32], ['', 36], ['ms-lg', 
   expect(`${size || 'default'}: ${height}px`, heights.every((h) => h === height), heights.join(', '));
 }
 
+console.log('\nms-field-group — the box of a plain field, the control inside without its own');
+for (const size of ['ms-xs', 'ms-sm', '', 'ms-lg', 'ms-xl']) {
+  await render(
+    `<div class="ms-field ${size}"><label for="a">A</label><input id="a"></div>` +
+      `<div class="ms-field ${size}"><label for="b">B</label><div class="ms-field-group">${icon}<input id="b"><button class="ms-btn ms-xs">Go</button></div></div>`,
+  );
+  const [plain, group] = await page.evaluate(() =>
+    ['#a', '.ms-field-group'].map((s) => document.querySelector(s).getBoundingClientRect().toJSON()),
+  );
+  // A 28px button can't fit in the frame of a 28px field.
+  const taller = size === 'ms-xs' ? 2 : 0;
+  expect(`${size || 'default'}: same box`, plain.width === group.width && group.height === plain.height + taller, `${plain.height} and ${group.height}`);
+}
+await page.focus('#b');
+const rings = await page.evaluate(() => ['.ms-field-group', '#b'].map((s) => getComputedStyle(document.querySelector(s)).outlineStyle));
+expect('the group shows the focus', rings.join() === 'solid,none', rings.join());
+
+console.log('\nms-field type="range" — a target of 24px');
+await render('<div class="ms-field"><label for="r">R</label><input id="r" type="range"></div>');
+const range = await page.evaluate(() => document.querySelector('#r').getBoundingClientRect().height);
+expect('tall enough', range >= 24, `${range}px`);
+
+console.log('\nms-list-title — the parts line up, whichever are there');
+const row = (html) => `<li>${html}</li>`;
+await render(
+  `<ul class="ms-list">${row(`${icon}<p class="ms-list-title">A</p>`)}` +
+    `${row(`${icon}<p class="ms-list-title">B</p><p class="ms-list-meta">b</p><div class="ms-list-actions"><button class="ms-btn">x</button></div>`)}` +
+    `${row('<p class="ms-list-title">C</p><p class="ms-list-meta">c</p>')}${row('D')}</ul>`,
+);
+const items = await page.evaluate(() => {
+  const box = (n) => n?.getBoundingClientRect().toJSON();
+  return [...document.querySelectorAll('li')].map((li) => {
+    const range = document.createRange();
+    range.selectNodeContents(li);
+    const { title, meta, actions } = Object.fromEntries(['title', 'meta', 'actions'].map((p) => [p, box(li.querySelector(`.ms-list-${p}`))]));
+    return { li: box(li), text: box(range), icon: box(li.querySelector('svg')), title, meta, actions };
+  });
+});
+const middle = (r) => r.top + r.height / 2;
+expect('title alone: centered on the icon', near(middle(items[0].title), middle(items[0].icon)), JSON.stringify(items[0]));
+expect('title and line: same edge, one above the other', items[1].title.left === items[1].meta.left && items[1].title.bottom <= items[1].meta.top + 1, JSON.stringify(items[1]));
+expect('actions: at the end, centered', near(items[1].li.right - items[1].actions.right, 16) && near(middle(items[1].actions), middle(items[1].li)), JSON.stringify(items[1]));
+expect('no image: no hole', near(items[2].title.left, items[3].text.left), `${items[2].title.left} and ${items[3].text.left}`);
+
+console.log('\ndata-ms-tooltip — on hover and on keyboard focus, never cut');
+const bubble = () => page.evaluate(() => {
+  const { content, position } = getComputedStyle(document.querySelector('[data-ms-tooltip]'), '::after');
+  return `${content} ${position}`;
+});
+await render('<div class="ms-card"><button class="ms-btn" data-ms-tooltip="Archive">x</button></div>');
+expect('at rest: nothing', (await bubble()).startsWith('none'), await bubble());
+await page.hover('.ms-btn');
+expect('hovered: the text, out of the card', /^"Archive".* fixed$/.test(await bubble()), await bubble());
+await page.mouse.move(0, 500);
+await page.keyboard.press('Tab');
+expect('focused: the text', (await bubble()).startsWith('"Archive"'), await bubble());
+
+console.log('\nms-dialog — closed until opened, centered or held to an edge');
+for (const [modifiers, held] of [['', ''], ['ms-xl', ''], ['ms-pin-start', 'top left bottom'], ['ms-pin-end', 'top right bottom'], ['ms-pin-bottom', 'left right bottom']]) {
+  await render(
+    `<button command="show-modal" commandfor="d">Open</button><dialog class="ms-dialog ${modifiers}" id="d" aria-label="D">` +
+      `<div class="ms-dialog-body">${'<p>Text</p>'.repeat(modifiers === 'ms-xl' ? 60 : 1)}</div>` +
+      '<form class="ms-dialog-actions" method="dialog"><button class="ms-btn" value="ok">OK</button></form></dialog>',
+  );
+  const name = modifiers || 'default';
+  const hidden = await page.evaluate(() => document.querySelector('dialog').getBoundingClientRect().height === 0);
+  await page.click('button');
+  const r = await page.evaluate(async () => {
+    const dialog = document.querySelector('dialog');
+    await Promise.all(dialog.getAnimations().map((a) => a.finished));
+    const { top, left, right, bottom } = dialog.getBoundingClientRect();
+    const actions = document.querySelector('.ms-dialog-actions').getBoundingClientRect().bottom;
+    return { open: dialog.open, top, left, right: innerWidth - right, bottom: innerHeight - bottom, visible: actions <= innerHeight };
+  });
+  const edges = ['top', 'left', 'right', 'bottom'].filter((e) => near(r[e], 0)).sort().join(' ');
+  expect(`${name}: hidden, then open`, hidden && r.open, JSON.stringify(r));
+  expect(`${name}: ${held ? `on ${held}` : 'centered'}`, edges === held.split(' ').sort().join(' ') && (held || (near(r.left, r.right) && near(r.top, r.bottom))), JSON.stringify(r));
+  expect(`${name}: the actions stay in view`, r.visible, JSON.stringify(r));
+  await page.click('.ms-dialog-actions button');
+  expect(`${name}: the form closes it`, await page.evaluate(() => !document.querySelector('dialog').open), 'still open');
+}
+
 console.log('\nms-article-overlay — the cover is the image, not the whole article');
 for (const modifiers of ['', 'ms-outline', 'ms-stacked']) {
   await render(cover(modifiers));

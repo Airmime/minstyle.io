@@ -51,6 +51,13 @@ Every class listed below is the complete vocabulary for that block. Never invent
 
 ${blocks.map(componentBlock).join('\n\n')}
 
+## Without a class
+- Tooltip: \`data-ms-tooltip="Archive"\` on a control. An icon alone still needs its \`aria-label\`.
+- Slider, file, checkbox, radio: the native \`<input>\` in a \`ms-field\`.
+- Icon, unit or button inside a field: wrap them with the \`<input>\` in \`ms-field-group\`, after the \`<label>\`.
+- Side panel: \`ms-pin-end\`, \`ms-pin-start\` or \`ms-pin-bottom\` on a \`ms-dialog\`.
+- List item with an image, a title, a line and actions: write them flat, in that order, in the \`<li>\`.
+
 ## Utilities
 ${utilities.length} classes across ${utilityFamilies.length} families: ${utilityFamilies.map((f) => `\`ms-${f}-*\``).join(', ')}. Full list: \`node_modules/minstyle.io/dist/minstyle.classes.json\`.
 `;

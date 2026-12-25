@@ -18,6 +18,8 @@ import { chromium } from 'playwright';
 
 const PAGES = [
   ['demo', new URL('../dist/demo.html', import.meta.url).href],
+  // Closed, a dialog is hidden, and axe-core skips what's hidden.
+  ['demo, dialog open', new URL('../dist/demo.html', import.meta.url).href, () => document.querySelector('.ms-dialog').showModal()],
   ['showcase', new URL('../tests/fixtures/showcase.html', import.meta.url).href],
   ['dashboard', new URL('../tests/fixtures/dashboard.html', import.meta.url).href],
 ];
@@ -25,7 +27,7 @@ const PAGES = [
 const browser = await chromium.launch();
 let total = 0;
 
-for (const [name, url] of PAGES) for (const mode of ['light', 'dark']) {
+for (const [name, url, prepare] of PAGES) for (const mode of ['light', 'dark']) {
   const context = await browser.newContext({ colorScheme: mode });
   const page = await context.newPage();
   await page.goto(url);
@@ -40,6 +42,8 @@ for (const [name, url] of PAGES) for (const mode of ['light', 'dark']) {
     console.error('dist/minstyle.css missing or not loaded. Run "npm run build" first.');
     process.exit(2);
   }
+
+  if (prepare) await page.evaluate(prepare);
 
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

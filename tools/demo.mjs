@@ -47,7 +47,7 @@ const uniqueIds = (html) => {
   // A single suffix per example: `for` must keep pointing at its `id`.
   const suffix = ++n;
   return html.replace(
-    /\s(id|for|popovertarget|aria-describedby|aria-labelledby)="([^"]+)"/g,
+    /\s(id|for|popovertarget|commandfor|aria-describedby|aria-labelledby)="([^"]+)"/g,
     ` $1="$2-${suffix}"`,
   );
 };
@@ -98,6 +98,37 @@ a <abbr title="Cascading Style Sheets">CSS</abbr> acronym and a <small>fine-prin
 <ul><li>First point</li><li>Second point</li></ul>
 <hr>
 <figure><figcaption>A figure caption.</figcaption></figure>`;
+
+/* What the generated cases can't reach: the native controls `ms-field` draws,
+   and the only data attribute. Neither is a class, so neither has an entry. */
+const SEARCH_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+  '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>';
+const CONTROLS = [
+  renderCase(
+    'ms-field-group',
+    'ms-field ms-field-group icon prefix unit button',
+    `<div class="ms-field"><label for="ex-search">Search</label>
+<div class="ms-field-group">${SEARCH_ICON}<input id="ex-search" type="search" placeholder="Invoice, client…"><button class="ms-btn ms-soft ms-xs" type="button">Go</button></div></div>
+<div class="ms-field"><label for="ex-site">Site</label>
+<div class="ms-field-group"><span>https://</span><input id="ex-site" type="text" value="minstyle.io"></div></div>`,
+  ),
+  renderCase(
+    'type="range"',
+    'ms-field range slider',
+    '<div class="ms-field"><label for="ex-volume">Volume</label><input id="ex-volume" type="range" value="60"></div>',
+  ),
+  renderCase(
+    'type="file"',
+    'ms-field file upload',
+    '<div class="ms-field"><label for="ex-file">Attachment</label><input id="ex-file" type="file"></div>',
+  ),
+  renderCase(
+    'data-ms-tooltip',
+    'tooltip attribute',
+    `<button class="ms-btn ms-outline ms-px-0" type="button" data-ms-tooltip="Search" aria-label="Search">${SEARCH_ICON}</button>`,
+  ),
+].join('\n');
 
 const FAMILIES = [
   ['element', 'element', 'Elements', 'The node alone is a complete render. No required part.'],
@@ -195,6 +226,13 @@ const SECTIONS = [
     'Base layer',
     renderCase('no class at all', 'base text link code kbd mark list', BASE),
     'Styled by element selector. Inventing <code>ms-h1</code> or <code>ms-link</code> is an MS001 error.',
+  ),
+
+  section(
+    'controls',
+    'Native controls and tooltip',
+    CONTROLS,
+    'Drawn from the element or the attribute: no class to learn beyond <code>ms-field-group</code>.',
   ),
 
   ...FAMILIES.map(([key, id, title, intro]) =>
@@ -306,6 +344,7 @@ const STYLES = `<style>
   border: var(--ms-border-width) solid var(--ms-border);
   border-radius: var(--ms-radius-lg); background-color: var(--ms-surface); }
 .demo-rendu > * { margin-block: 0; }
+.demo-rendu > .ms-field + .ms-field { margin-block-start: var(--ms-space-4); }
 /* A 16:9 example image is 576px tall on a 1024px frame: it swallows the
    section. We cap the space it gets — the block already sets object-fit, so
    it's cropped, not distorted. */
@@ -325,6 +364,8 @@ const STYLES = `<style>
 /* Two blocks whose natural width is the page's own: stacked, their five
    intents add up to a thousand pixels of scrolling. Tiled, they compare. */
 .demo-specimen:has(.ms-hero), .demo-specimen:has(.ms-menu) { flex: 1 1 18rem; }
+/* A size container has no width of its own: it takes its specimen's. */
+.demo-specimen > .ms-menu { align-self: stretch; }
 .demo-specimen:has(.ms-progress) { min-inline-size: 7rem; }
 /* A chart's month labels are nowrap; below ~18rem two of them collide,
    since the origin label pins to the leading edge with zero width to its

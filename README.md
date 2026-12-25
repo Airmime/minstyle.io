@@ -40,7 +40,7 @@ Or from a CDN, no install at all:
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/minstyle.io@3/dist/minstyle.min.css">
 ```
 
-**61 kB minified, 11.3 kB gzipped** — 38 blocks, no font request, no script, no build step. Nothing in the package makes a network call at runtime, and CI fails if one appears.
+**66 kB minified, 12.3 kB gzipped** — 39 blocks, no font request, no script, no build step. Nothing in the package makes a network call at runtime, and CI fails if one appears.
 
 ---
 
@@ -69,26 +69,26 @@ If you know `ms-btn ms-primary ms-lg`, you already know `ms-badge ms-primary ms-
 
 Eight axes, 26 words, and that is the entire modifier vocabulary. Not every axis applies to every block — an alert has no width, a table has no shape. The full matrix is at [minstyle.io/docs/axes](https://minstyle.io/docs/axes).
 
-The 38 blocks, all of them in 3.0:
+The 39 blocks, all of them in 3.0:
 
 | | |
 |---|---|
 | **Elements** — complete on their own | `ms-alert` `ms-avatar` `ms-badge` `ms-btn` `ms-divider` `ms-gauge` `ms-progress` `ms-quote` `ms-rating` `ms-skeleton` `ms-spinner` `ms-switch` |
-| **Components** — one required part or an imposed tag structure | `ms-accordion` `ms-article` `ms-bar` `ms-breadcrumb` `ms-browser` `ms-card` `ms-code` `ms-dropdown` `ms-empty` `ms-field` `ms-hero` `ms-line` `ms-list` `ms-menu` `ms-mobile` `ms-pagination` `ms-price` `ms-stat` `ms-step` `ms-tab` `ms-table` `ms-user` |
+| **Components** — one required part or an imposed tag structure | `ms-accordion` `ms-article` `ms-bar` `ms-breadcrumb` `ms-browser` `ms-card` `ms-code` `ms-dialog` `ms-dropdown` `ms-empty` `ms-field` `ms-hero` `ms-line` `ms-list` `ms-menu` `ms-mobile` `ms-pagination` `ms-price` `ms-stat` `ms-step` `ms-tab` `ms-table` `ms-user` |
 | **Layout** — they place, they signal nothing | `ms-container` `ms-footer` `ms-grid` `ms-shell` |
 
 That split is not editorial: a block is a component when it has a required part or imposes a tag structure, and the manifest derives it rather than declaring it.
 
-Thirteen of these blocks exist to ship a product rather than to port V2 — a FAQ, a pricing figure, key metrics, numbered steps, a rating, a page shell, a radial gauge, an empty state, two charts, a divider, a settings list and a code sample. They cost **thirteen blocks and not one new modifier**: the axis words already described all of them. That is the test the grammar has to keep passing as it grows. Exactly one word has been added since the vocabulary was frozen — `ms-gradient`, a sixth intent carrying the project's own ramp — and it reached all eighteen blocks that take an intent without a single line of matrix changing. Re-theme it with `--ms-gradient-from` and `--ms-gradient-to`.
+Fourteen of these blocks exist to ship a product rather than to port V2 — a FAQ, a pricing figure, key metrics, numbered steps, a rating, a page shell, a radial gauge, an empty state, two charts, a divider, a settings list, a code sample and a dialog. They cost **fourteen blocks and not one new modifier**: the axis words already described all of them. That is the test the grammar has to keep passing as it grows. Exactly one word has been added since the vocabulary was frozen — `ms-gradient`, a sixth intent carrying the project's own ramp — and it reached all eighteen blocks that take an intent without a single line of matrix changing. Re-theme it with `--ms-gradient-from` and `--ms-gradient-to`.
 
-The dropdown is a `popover` anchored to its own button, the accordion a group of `<details>`, the switch an `<input type="checkbox">`, the progress bar a `<progress>`. Click-outside, Escape and keyboard behaviour come from the platform, not from us — that is how the framework ships zero runtime JavaScript without giving anything up.
+The dropdown is a `popover` anchored to its own button, the accordion a group of `<details>`, the switch an `<input type="checkbox">`, the progress bar a `<progress>`, the dialog a `<dialog>`. Click-outside, Escape and keyboard behaviour come from the platform, not from us — that is how the framework ships zero runtime JavaScript without giving anything up.
 
 The line and bar charts go further: their data lives in a `<table>`, so with CSS off the page shows a readable table of numbers, and with CSS on the same markup becomes a plot. No `<canvas>` chart can offer that. They trace and compare, they don't interact — no curve smoothing, no tooltips, no zoom.
 
 **What you get by default**, without writing anything:
 
 - **Dark mode**, following the OS, overridable with `data-ms-theme="light|dark"`.
-- **AA contrast by construction.** Colors are derived in OKLCH from a lightness range clamped per mode, so a retheme cannot produce unreadable text. 134 ratios are measured on real rendering in CI.
+- **AA contrast by construction.** Colors are derived in OKLCH from a lightness range clamped per mode, so a retheme cannot produce unreadable text. 168 ratios are measured on real rendering in CI.
 - **Cascade layers**, so your own CSS overrides the framework without a single `!important` — there are zero in the build, down from 1227 in V2.
 - **Logical properties** throughout, so RTL works.
 - `prefers-reduced-motion` and `forced-colors` respected.
@@ -121,7 +121,7 @@ Everything else is a projection of one machine-readable manifest, published with
 
 ```js
 import classes from 'minstyle.io/classes.json';
-// 336 entries: 38 blocks, 58 parts, 26 modifiers, 214 utilities
+// 344 entries: 39 blocks, 65 parts, 26 modifiers, 214 utilities
 ```
 
 Each entry carries what it is, which axis it belongs to, which classes it conflicts with, a canonical example and its documentation URL. The validator, the docs, the demo pages and the editor data are all readings of that one file.

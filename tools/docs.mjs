@@ -98,6 +98,12 @@ ${FAMILIES.map(([key, title, intro]) => {
   return `## ${title}\n\n${intro}\n\n${list}`;
 }).join('\n\n')}
 
+## Without a class
+
+- **Tooltip**: \`data-ms-tooltip="Archive"\` on a control. It names nothing: an icon alone still needs its \`aria-label\`.
+- **Slider, file, checkbox, radio**: the native \`<input>\` in a \`ms-field\`, drawn with the rest of the form.
+- **Side panel**: \`ms-pin-end\`, \`ms-pin-start\` or \`ms-pin-bottom\` on a \`ms-dialog\`.
+
 ## Reference
 
 [Axes](./axes.md) · [Utilities](./utilities.md)

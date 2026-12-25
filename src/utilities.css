@@ -268,6 +268,63 @@
   border: 0;
 }
 
+/* ---- Tooltip. An attribute and not a class: a tooltip has a content, which a
+   class can't carry. It names nothing — a pseudo-element isn't reliably
+   exposed, hence the empty alternative text — so a control without a visible
+   label still needs its `aria-label` (MS008).
+
+   The transparent borders are part of the box: the pointer can cross to the
+   bubble without leaving the element, and select nothing on the way. */
+
+[data-ms-tooltip] { position: relative; }
+
+[data-ms-tooltip]:is(:hover, :focus-visible)::after {
+  content: attr(data-ms-tooltip);
+  content: attr(data-ms-tooltip) / "";
+  position: absolute;
+  z-index: 1;
+  inset-block-end: 100%;
+  /* Physical, both of them: centered the same way in either direction. */
+  left: 50%;
+  translate: -50%;
+  inline-size: max-content;
+  max-inline-size: 16rem;
+  margin: 0;
+  padding: var(--ms-space-1) var(--ms-space-2);
+  border: 0 solid transparent;
+  border-block-width: 0.375rem;
+  border-radius: var(--ms-radius-sm) / 0.75rem;
+  background: var(--ms-text) padding-box;
+  color: var(--ms-bg);
+  font-size: var(--ms-text-xs);
+  font-weight: var(--ms-weight-medium);
+  line-height: calc(4 / 3);
+  text-align: center;
+  white-space: normal;
+  animation: ms-fade var(--ms-duration) var(--ms-ease);
+}
+
+/* Where anchoring exists, the bubble leaves the flow of its container: a card
+   no longer cuts it, and it moves below when there's no room above. */
+@supports (position-area: end) {
+  [data-ms-tooltip]:is(:hover, :focus-visible)::after {
+    position: fixed;
+    position-anchor: auto;
+    position-area: block-start;
+    position-try-fallbacks: flip-block;
+    inset: auto;
+    translate: none;
+  }
+}
+
+@keyframes ms-fade {
+  from { opacity: 0; }
+}
+
+@media (forced-colors: active) {
+  [data-ms-tooltip]:is(:hover, :focus-visible)::after { border-width: 1px; }
+}
+
 /* ---- Icons. Three, and only three: each is required by a block that
    cannot render without it. As `mask-image`, so colored by
    `currentcolor` — dark mode follows with no extra line. No requests, no
