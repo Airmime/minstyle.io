@@ -74,6 +74,30 @@ const between = await page.evaluate(() => {
 });
 expect('two wrapped paragraphs stay apart', between >= 8, `${between}px`);
 
+console.log('\nms-alert — a leading icon gets its own column');
+const icon = '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"></svg>';
+for (const modifiers of ['', 'ms-solid', 'ms-xs', 'ms-xl']) {
+  await render(alert(modifiers, `${icon}<strong>Title</strong><p>Text</p>`));
+  const r = await page.evaluate(() =>
+    Object.fromEntries(['svg', 'strong', 'p'].map((tag) => [tag, document.querySelector(`.ms-alert ${tag}`).getBoundingClientRect().toJSON()])),
+  );
+  const name = modifiers || 'default';
+  expect(`${name}: the text lines up under the title`, near(r.strong.left, r.p.left) && r.svg.right < r.strong.left, JSON.stringify(r));
+  expect(`${name}: the icon is centered on the title`, near(r.svg.top + r.svg.height / 2, r.strong.top + r.strong.height / 2), JSON.stringify(r));
+}
+
+console.log('\nms-btn, ms-field, ms-tab — one height per size');
+for (const [size, height] of [['ms-xs', 28], ['ms-sm', 32], ['', 36], ['ms-lg', 40], ['ms-xl', 44]]) {
+  await render(
+    `<button class="ms-btn ${size}">Send</button><div class="ms-field ${size}"><label>A</label><input><select><option>B</option></select></div>` +
+      `<nav class="ms-tab ms-soft ${size}"><a class="ms-tab-link">C</a></nav>`,
+  );
+  const heights = await page.evaluate(() =>
+    ['.ms-btn', 'input', 'select', '.ms-tab'].map((s) => document.querySelector(s).getBoundingClientRect().height),
+  );
+  expect(`${size || 'default'}: ${height}px`, heights.every((h) => h === height), heights.join(', '));
+}
+
 console.log('\nms-article-overlay — the cover is the image, not the whole article');
 for (const modifiers of ['', 'ms-outline', 'ms-stacked']) {
   await render(cover(modifiers));

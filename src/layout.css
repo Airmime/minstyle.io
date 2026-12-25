@@ -82,9 +82,8 @@
   text-decoration: none;
 }
 
-/* Neither uppercase nor letter-spaced, unlike `ms-menu-title`: that one
-   separates groups within a bar, this one titles a column of links and reads
-   like a heading. */
+/* In the text color, unlike `ms-menu-title`: that one separates groups within
+   a bar, this one titles a column of links and reads like a heading. */
 .ms-footer-title {
   margin-block: 0 var(--ms-space-3);
   font-size: var(--ms-text-sm);

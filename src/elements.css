@@ -12,6 +12,7 @@
      --_on       the text to place ON the flat fill
      --_bg --_fg --_bd --_bg-hover   the painted triplet   (Variant axis)
      --_fs --_k  text size, padding factor                 (Size axis)
+     --_c        height of a control                       (Size axis)
      --_r        radius                                    (Shape axis)
      --_grad --_grad-hover           the ramp, ms-gradient only (axes.css)
      --_fill-img the ramp as a background layer, `none` everywhere else
@@ -43,6 +44,7 @@
 .ms-btn, .ms-badge, .ms-alert, .ms-quote, .ms-accordion, .ms-empty {
   --_fs: var(--ms-text-md);
   --_k: 1;
+  --_c: 2.25rem;
   --_r: var(--ms-radius);
   /* The padding factor, written once. It recalculates as soon as an
      ms-lg or an ms-compact sets --_k or --ms-density. */
@@ -57,9 +59,12 @@
   align-items: center;
   justify-content: center;
   gap: var(--ms-space-2);
-  /* Tap target: 36px, well above the required 24px. */
-  min-block-size: 2.25rem;
-  padding-block: calc(var(--ms-space-2) * var(--_d));
+  /* The height decides, not the padding: it falls on a whole pixel at every
+     size. Tap target: 28px at least, above the required 24px. */
+  min-block-size: var(--_c);
+  /* With `ms-px-0`, a button holding a lone icon is a square. */
+  min-inline-size: var(--_c);
+  padding-block: calc(var(--ms-space-1) * var(--_d));
   padding-inline: calc(var(--ms-space-4) * var(--_d));
   border: var(--ms-border-width) solid var(--_bd);
   border-radius: var(--_r);
@@ -78,6 +83,15 @@
 }
 
 .ms-btn:hover { background-color: var(--_bg-hover); }
+.ms-btn:active { translate: 0 1px; }
+
+/* An inlined SVG arrives at 24px. Beside a label it is 16px for 14px of
+   text, whatever the block's size. */
+:is(.ms-btn, .ms-alert, .ms-menu-link, .ms-tab-link) > svg {
+  flex: none;
+  inline-size: calc(8em / 7);
+  block-size: calc(8em / 7);
+}
 
 /* The native attribute is authoritative, never a class (MS005b). */
 .ms-btn:disabled, .ms-btn[aria-disabled="true"] {
@@ -97,26 +111,34 @@
   display: inline-flex;
   align-items: center;
   gap: var(--ms-space-1);
-  padding-block: calc(var(--ms-space-1) * var(--_d));
+  padding-block: calc(var(--ms-space-1) * var(--_d) / 2);
   padding-inline: calc(var(--ms-space-2) * var(--_d));
   border: var(--ms-border-width) solid var(--_bd);
   border-radius: var(--_r);
   background-color: var(--_bg);
   color: var(--_fg);
-  font-size: var(--_fs);
+  /* One step below the text it annotates: 12px beside 14, 22px tall. */
+  font-size: calc(var(--_fs) * 6 / 7);
   font-weight: var(--ms-weight-medium);
-  line-height: var(--ms-leading-tight);
+  line-height: calc(4 / 3);
   white-space: nowrap;
 }
 
 /* ---- ms-alert — no State axis: an alert doesn't carry an interaction
    state. No parts: the title is a <strong>, the close button an ms-btn.
-   The ms-ghost variant would make it invisible, so it's excluded. */
+   The ms-ghost variant would make it invisible, so it's excluded.
+
+   By default it's a panel: the title and the icon carry the intent, the text
+   under the title steps back. */
 
 .ms-alert {
+  --_bg: var(--ms-surface);
+  --_fg: var(--_i-text);
+  --_bd: var(--ms-border);
+
   display: flex;
   flex-direction: column;
-  gap: var(--ms-space-2);
+  gap: 0.125rem var(--ms-space-3);
   padding-block: calc(var(--ms-space-3) * var(--_d));
   padding-inline: calc(var(--ms-space-4) * var(--_d));
   border: var(--ms-border-width) solid var(--_bd);
@@ -125,6 +147,18 @@
   color: var(--_fg);
   font-size: var(--_fs);
 }
+
+.ms-alert strong { font-weight: var(--ms-weight-medium); }
+.ms-alert:not(.ms-solid, .ms-soft) strong ~ p { color: var(--ms-text-muted); }
+
+/* A leading icon gets its own column: the text lines up under the title. */
+.ms-alert:not(.ms-inline):has(> svg:first-child) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+}
+.ms-alert:not(.ms-inline) > svg:first-child ~ * { grid-column: 2; }
+/* Centered on the first line. */
+.ms-alert:not(.ms-inline) > svg:first-child { margin-block-start: calc(2.5em / 14); }
 
 /* The children are spaced by `gap`: their flow margins go. A wrapper — needed
    as soon as `ms-inline` puts a button beside the text — keeps the rhythm
@@ -141,7 +175,8 @@
 
    The thumb is painted as a background rather than a pseudo-element: an
    <input> is a replaced element, and ::before isn't reliably rendered on
-   it. */
+   it. Unchecked, the track is filled with the control color rather than
+   outlined: it carries the 3:1, and the thumb is a hole in it. */
 
 .ms-switch {
   --_h: calc(1.25rem * var(--_k, 1));
@@ -152,12 +187,12 @@
   block-size: var(--_h);
   border: var(--ms-border-width) solid var(--ms-border-control);
   border-radius: var(--ms-radius-full);
-  background-color: var(--ms-surface);
-  background-image: radial-gradient(circle at 50%, currentcolor 42%, transparent 43%);
+  background-color: var(--ms-border-control);
+  background-image: radial-gradient(closest-side, currentcolor calc(100% - 1.5px), #0000 calc(100% - 1px));
   background-repeat: no-repeat;
   background-position: 0 50%;
-  background-size: var(--_h) 100%;
-  color: var(--ms-border-control);
+  background-size: calc(var(--_h) - 2px) 100%;
+  color: var(--ms-surface);
   cursor: pointer;
   transition:
     background-color var(--ms-duration) var(--ms-ease),
@@ -173,10 +208,10 @@
      The three positional properties gain a second value for the same
      reason — otherwise the ramp inherits the thumb's square size and its
      right-hand anchor, and only paints under the thumb. */
-  background-image: radial-gradient(circle at 50%, currentcolor 42%, transparent 43%),
+  background-image: radial-gradient(closest-side, currentcolor calc(100% - 1.5px), #0000 calc(100% - 1px)),
     var(--_fill-img);
   background-position: 100% 50%, 0 0;
-  background-size: var(--_h) 100%, 100% 100%;
+  background-size: calc(var(--_h) - 2px) 100%, 100% 100%;
   color: var(--_on);
 }
 
@@ -210,7 +245,7 @@
   background-image: linear-gradient(
     90deg,
     transparent,
-    color-mix(in oklab, var(--ms-text) 10%, transparent),
+    color-mix(in oklab, var(--ms-text) 6%, transparent),
     transparent
   );
   background-repeat: no-repeat;
@@ -283,9 +318,8 @@
    the same way as ms-field's border, set in axes.css.
 
    It's a pseudo-element rather than a border: a border can't end in a
-   half-circle — giving it a radius rounds a corner, not a cap. It occupies
-   the first 5 pixels of the padding, which totals 16: the gap to the text
-   shrinks by that much, and the block's geometry doesn't move. */
+   half-circle — giving it a radius rounds a corner, not a cap. It takes its
+   2 pixels from the padding: the block's geometry doesn't move. */
 
 .ms-quote {
   --_bg: transparent;
@@ -309,7 +343,7 @@
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
-  inline-size: 5px;
+  inline-size: 2px;
   border-radius: var(--ms-radius-full);
   background-color: var(--_bd);
 }
@@ -439,7 +473,7 @@
 
 .ms-list {
   --_fs: var(--ms-text-md);
-  --_r: var(--ms-radius);
+  --_r: var(--ms-radius-lg);
   --_k: 1;
   --_d: calc(var(--_k) * var(--ms-density));
 
@@ -562,7 +596,7 @@
   flex: none;
   inline-size: 1em;
   block-size: 1em;
-  background-color: currentcolor;
+  background-color: var(--ms-text-muted);
   mask: var(--ms-chevron) center / contain no-repeat;
   transition: rotate var(--ms-duration) var(--ms-ease);
 }
@@ -684,9 +718,11 @@
   margin-block: 0;
   color: var(--ms-text);
   font-size: var(--ms-text-lg);
+  font-weight: var(--ms-weight-medium);
 }
 
 .ms-empty > p { margin-block: 0; }
+.ms-empty > .ms-btn { margin-block-start: var(--ms-space-2); }
 
 /* ---- ms-line — the line chart, without a single line of JavaScript.
 

@@ -88,6 +88,9 @@ const checks = [
   // Non-text: only what has no other way of being identified.
   { name: 'border-control / surface', fg: 'var(--ms-border-control)', bg: 'var(--ms-surface)', threshold: NON_TEXT_THRESHOLD },
   { name: 'border-control / bg', fg: 'var(--ms-border-control)', bg: 'var(--ms-bg)', threshold: NON_TEXT_THRESHOLD },
+  // A field: its border against its own fill, and its placeholder.
+  { name: 'border-control / control', fg: 'var(--ms-border-control)', bg: 'var(--ms-control)', threshold: NON_TEXT_THRESHOLD },
+  { name: 'text-muted / control', fg: 'var(--ms-text-muted)', bg: 'var(--ms-control)', threshold: TEXT_THRESHOLD },
   { name: 'ring / bg', fg: 'var(--ms-ring)', bg: 'var(--ms-bg)', threshold: NON_TEXT_THRESHOLD },
   { name: 'ring / surface', fg: 'var(--ms-ring)', bg: 'var(--ms-surface)', threshold: NON_TEXT_THRESHOLD },
 
@@ -124,6 +127,11 @@ const checks = [
     { name: `btn ghost ${i}`, class: `ms-btn ms-ghost ms-${i}`, bg: 'var(--ms-bg)', threshold: TEXT_THRESHOLD },
   ]),
 
+  // The alert's own default, a panel: title and icon in the intent's color.
+  ...['primary', ...INTENTIONS, 'gradient'].map((i) => (
+    { name: `alert ${i}`, class: `ms-alert ms-${i}`, threshold: TEXT_THRESHOLD }
+  )),
+
   /* Hovering a fill: it's a visible state, it holds the same thresholds.
      `gradient` reads its token rather than `--ms-gradient`, which doesn't
      exist: the intent's color IS the ramp's low stop. */
@@ -132,7 +140,7 @@ const checks = [
     return {
       name: `btn solid ${i} hover`,
       fg: `oklch(from var(${token}) clamp(0, (0.65 - l) * 100, 1) 0 0)`,
-      bg: `color-mix(in oklab, var(${token}) 86%, var(--ms-text))`,
+      bg: `oklch(from var(${token}) calc(l + clamp(-0.05, (0.4 - l) * 100, 0.08)) c h)`,
       threshold: TEXT_THRESHOLD,
     };
   }),

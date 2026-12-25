@@ -15,6 +15,7 @@
   --_fill-img: none;
   --_fs: var(--ms-text-md);
   --_k: 1;
+  --_c: 2.25rem;
   --_d: calc(var(--_k) * var(--ms-density));
 }
 
@@ -25,6 +26,7 @@
   --_fill-img: none;
   --_fs: var(--ms-text-md);
   --_k: 1;
+  --_c: 2.25rem;
   --_d: calc(var(--_k) * var(--ms-density));
 }
 
@@ -41,6 +43,7 @@
   border: var(--ms-border-width) solid var(--ms-border);
   border-radius: var(--_r);
   background-color: var(--ms-surface);
+  box-shadow: var(--ms-shadow-sm);
   color: var(--ms-text);
   font-size: var(--_fs);
   /* So the header image hugs the radius without repeating it. */
@@ -51,8 +54,17 @@
   display: flex;
   flex-direction: column;
   gap: var(--ms-space-2);
-  padding: calc(var(--ms-space-4) * var(--_d));
+  padding: calc(var(--ms-space-5) * var(--_d));
 }
+
+/* `gap` spaces the body: a paragraph's flow margins would add to it. */
+.ms-card-body > p { margin-block: 0; }
+/* The description belongs to the title. */
+.ms-card-title + p {
+  margin-block-start: calc(-1 * var(--ms-space-1));
+  color: var(--ms-text-muted);
+}
+.ms-card-body > * + .ms-field { margin-block-start: var(--ms-space-4); }
 
 .ms-card-image {
   display: block;
@@ -63,16 +75,25 @@
 .ms-card-title {
   margin-block: 0;
   font-size: var(--ms-text-lg);
-  font-weight: var(--ms-weight-semibold);
+  font-weight: var(--ms-weight-medium);
   line-height: var(--ms-leading-tight);
-  letter-spacing: var(--ms-tracking-tight);
+  letter-spacing: -0.01em;
 }
 
 .ms-card-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--ms-space-2);
-  margin-block-start: var(--ms-space-2);
+  margin-block-start: var(--ms-space-4);
+}
+
+/* Placed after the body rather than inside it, the row is the card's footer. */
+.ms-card > .ms-card-actions {
+  margin-block-start: 0;
+  padding-block: calc(var(--ms-space-4) * var(--_d));
+  padding-inline: calc(var(--ms-space-5) * var(--_d));
+  border-block-start: var(--ms-border-width) solid var(--ms-border);
+  background-color: var(--ms-bg-subtle);
 }
 
 /* The icon frame — a rounded square that hosts an inlined SVG. The
@@ -108,7 +129,7 @@
 .ms-card-section-item {
   display: block;
   padding-block: calc(var(--ms-space-3) * var(--_d));
-  padding-inline: calc(var(--ms-space-4) * var(--_d));
+  padding-inline: calc(var(--ms-space-5) * var(--_d));
 }
 
 .ms-card-section-item + .ms-card-section-item {
@@ -123,6 +144,8 @@
   inline-size: 100%;
   border-collapse: collapse;
   font-size: var(--_fs);
+  /* Figures in a column line up digit by digit. */
+  font-variant-numeric: tabular-nums;
   text-align: start;
 }
 
@@ -131,13 +154,20 @@
   padding-inline: calc(var(--ms-space-3) * var(--_d));
   border-block-end: var(--ms-border-width) solid var(--ms-border);
   text-align: start;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .ms-table th {
-  font-weight: var(--ms-weight-semibold);
-  color: var(--ms-text);
+  font-weight: var(--ms-weight-medium);
+  color: var(--ms-text-muted);
 }
+
+/* Edge to edge in a card, the outer columns line up with the card's text. */
+.ms-card > .ms-table :is(th, td):first-child { padding-inline-start: var(--ms-space-5); }
+.ms-card > .ms-table :is(th, td):last-child { padding-inline-end: var(--ms-space-5); }
+
+/* The last line would double the edge of whatever holds the table. */
+.ms-table tbody:last-child tr:last-child > * { border-block-end: 0; }
 
 .ms-table caption {
   padding-block-end: var(--ms-space-2);
@@ -145,7 +175,7 @@
   text-align: start;
 }
 
-.ms-table tbody tr:hover { background-color: var(--ms-surface-hover); }
+.ms-table tbody tr:hover { background-color: color-mix(in oklab, var(--ms-surface-hover) 60%, transparent); }
 
 /* ---- ms-menu — no intent: a navigation bar doesn't carry a status; it's
    colored via the ms-bg-* utility.
@@ -184,8 +214,6 @@
   color: var(--ms-text-muted);
   font-size: var(--ms-text-xs);
   font-weight: var(--ms-weight-medium);
-  letter-spacing: var(--ms-tracking-wide);
-  text-transform: uppercase;
 }
 
 .ms-menu-list {
@@ -201,13 +229,14 @@
   display: inline-flex;
   align-items: center;
   gap: var(--ms-space-2);
-  min-block-size: 2.25rem;
+  min-block-size: var(--_c);
   padding-inline: calc(var(--ms-space-3) * var(--_d));
   /* On a <button>, an `ms-dropdown-toggle` for instance. */
   border: 0;
   border-radius: var(--ms-radius);
   background-color: transparent;
   color: var(--ms-text-muted);
+  font-weight: var(--ms-weight-medium);
   text-decoration: none;
   transition: background-color var(--ms-duration) var(--ms-ease);
 }
@@ -262,16 +291,35 @@
 /* A checkbox, a radio or an ms-switch keeps its own size. */
 .ms-field > :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
   inline-size: 100%;
-  min-block-size: 2.25rem;
-  padding-block: calc(var(--ms-space-2) * var(--_d));
+  min-block-size: var(--_c);
+  padding-block: calc(var(--ms-space-1) * var(--_d));
   padding-inline: calc(var(--ms-space-3) * var(--_d));
   border: var(--ms-border-width) solid var(--_bd);
   border-radius: var(--_r);
-  background-color: var(--ms-surface);
+  background-color: var(--ms-control);
+  box-shadow: var(--ms-shadow-sm);
   color: var(--ms-text);
   font-size: var(--_fs);
   transition: border-color var(--ms-duration) var(--ms-ease);
 }
+
+.ms-field > textarea { padding-block: calc(var(--ms-space-2) * var(--_d)); }
+
+/* The ring covers the border rather than floating around it. */
+.ms-field > :is(input:not([type="checkbox"], [type="radio"]), select, textarea):focus-visible { outline-offset: -1px; }
+
+.ms-field ::placeholder { color: var(--ms-text-muted); opacity: 1; }
+
+/* The same chevron as everywhere else, instead of each browser's own. */
+.ms-field > select:not([multiple], [size]) {
+  appearance: none;
+  padding-inline-end: 2.25rem;
+  background-image: var(--ms-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 1rem;
+}
+[dir="rtl"] .ms-field > select { background-position-x: 0.625rem; }
 
 /* Drawn like the other controls of the form rather than left to the browser,
    whose blue follows neither the theme nor the intent. On a checkbox without
@@ -285,12 +333,14 @@
   display: inline-grid;
   place-content: center;
   flex: none;
-  inline-size: 1.25em;
-  block-size: 1.25em;
+  /* 16px beside 14px text. */
+  inline-size: calc(8em / 7);
+  block-size: calc(8em / 7);
   border: var(--ms-border-width) solid var(--_bd);
-  border-radius: 0.35em;
-  background-color: var(--ms-surface);
-  vertical-align: -0.25em;
+  border-radius: 0.3em;
+  background-color: var(--ms-control);
+  box-shadow: var(--ms-shadow-sm);
+  vertical-align: -0.2em;
   /* Without it the mark becomes the box's baseline: ticking it inside a
      <label> would move it, and the page below. */
   contain: layout;
@@ -299,7 +349,7 @@
 /* The radio's ring thickens until only a dot is left in the middle. It has no
    mark in `--_on` to be read by: amber alone is under 3:1 on a light page. */
 .ms-field [type="radio"] { border-radius: var(--ms-radius-full); }
-.ms-field [type="radio"]:checked { border: 0.4em solid var(--_i); }
+.ms-field [type="radio"]:checked { border: 0.36em solid var(--_i); }
 .ms-field.ms-warning [type="radio"]:checked { border-color: var(--_i-text); }
 
 .ms-field [type="checkbox"]:where(:not(.ms-switch)):is(:checked, :indeterminate) {
@@ -310,10 +360,10 @@
 .ms-field [type="checkbox"]:where(:not(.ms-switch)):is(:checked, :indeterminate)::before {
   content: "";
   inline-size: 0.35em;
-  block-size: 0.65em;
+  block-size: 0.6em;
   margin-block-end: 0.15em;
   border: solid var(--_on);
-  border-width: 0 2px 2px 0;
+  border-width: 0 1.5px 1.5px 0;
   rotate: 45deg;
 }
 
@@ -321,7 +371,7 @@
 .ms-field [type="checkbox"]:indeterminate::before {
   block-size: 0;
   margin: 0;
-  border-width: 0 0.3em 2px 0;
+  border-width: 0 0.3em 1.5px 0;
   rotate: none;
 }
 
@@ -353,20 +403,22 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ms-space-1);
+  gap: var(--ms-space-1) calc(var(--ms-space-6) * var(--_d));
   font-size: var(--_fs);
 }
 
+/* No inline padding: the active bar is exactly as wide as its label, and the
+   row starts on the same edge as the text around it. */
 .ms-tab-link {
   display: inline-flex;
   align-items: center;
   gap: var(--ms-space-2);
-  /* Tap target: 36px, well above the required 24px. */
-  min-block-size: 2.25rem;
-  padding-inline: calc(var(--ms-space-3) * var(--_d));
+  min-block-size: var(--_c);
   border-block-end: 2px solid transparent;
   border-radius: var(--ms-radius-sm) var(--ms-radius-sm) 0 0;
   color: var(--ms-text-muted);
+  /* The same weight in both states: the row doesn't shift on a click. */
+  font-weight: var(--ms-weight-medium);
   text-decoration: none;
   transition: color var(--ms-duration) var(--ms-ease);
 }
@@ -394,7 +446,7 @@
 .ms-breadcrumb li:not(:last-child)::after {
   content: "/";
   margin-inline-start: var(--ms-space-2);
-  color: var(--ms-text-muted);
+  color: var(--ms-border-strong);
 }
 
 .ms-breadcrumb-link {
@@ -431,20 +483,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: 2.25rem;
-  min-block-size: 2.25rem;
+  min-inline-size: var(--_c);
+  min-block-size: var(--_c);
   padding-inline: calc(var(--ms-space-2) * var(--_d));
   border: var(--ms-border-width) solid transparent;
   border-radius: var(--_r);
-  color: var(--ms-text-muted);
+  color: var(--ms-text);
+  font-weight: var(--ms-weight-medium);
   text-decoration: none;
   transition: background-color var(--ms-duration) var(--ms-ease);
 }
 
-.ms-pagination-link:hover {
-  background-color: var(--ms-surface-hover);
-  color: var(--ms-text);
-}
+.ms-pagination-link:hover { background-color: var(--ms-surface-hover); }
 
 /* ---- ms-dropdown — built on the `popover` API, so always without a
    single line of JavaScript: opening, closing on outside click, closing on
@@ -479,7 +529,7 @@
   border: var(--ms-border-width) solid var(--ms-border);
   border-radius: var(--_r);
   background-color: var(--ms-surface);
-  box-shadow: 0 4px 12px oklch(0 0 0 / 0.12);
+  box-shadow: var(--ms-shadow-md);
   font-size: var(--_fs);
   list-style: none;
 }
@@ -517,9 +567,10 @@
    component has a private vocabulary. */
 .ms-dropdown-menu a {
   display: block;
-  padding-block: var(--ms-space-2);
-  padding-inline: var(--ms-space-3);
-  border-radius: var(--ms-radius-sm);
+  padding-block: 0.375rem;
+  padding-inline: var(--ms-space-2);
+  /* Concentric with the menu's own radius. */
+  border-radius: calc(var(--_r) - var(--ms-space-1));
   color: var(--ms-text);
   text-decoration: none;
 }
@@ -556,7 +607,7 @@
 
 .ms-user-title {
   margin-block: 0;
-  font-weight: var(--ms-weight-semibold);
+  font-weight: var(--ms-weight-medium);
   line-height: var(--ms-leading-tight);
 }
 
@@ -584,7 +635,8 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background-color: var(--ms-bg-subtle);
+  /* Half a step: a band this wide needs less than a frame or a footer. */
+  background-color: color-mix(in oklab, var(--ms-bg-subtle) 50%, var(--ms-bg));
   color: var(--ms-text);
   font-size: var(--_fs);
 }
@@ -650,7 +702,7 @@
 .ms-hero-title {
   margin-block: 0;
   font-size: calc(var(--ms-text-4xl) * var(--_k));
-  font-weight: var(--ms-weight-bold);
+  font-weight: var(--ms-weight-semibold);
   line-height: var(--ms-leading-tight);
   letter-spacing: var(--ms-tracking-tight);
 }
@@ -733,7 +785,7 @@
 .ms-step-item > :is(h1, h2, h3, h4, h5, h6) {
   margin-block: 0;
   font-size: var(--ms-text-lg);
-  font-weight: var(--ms-weight-semibold);
+  font-weight: var(--ms-weight-medium);
   line-height: var(--ms-leading-tight);
 }
 
@@ -902,7 +954,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--ms-space-1);
-  padding: calc(var(--ms-space-4) * var(--_d));
+  padding: calc(var(--ms-space-5) * var(--_d));
   border: var(--ms-border-width) solid transparent;
   border-radius: var(--_r);
   font-size: var(--_fs);
@@ -946,7 +998,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--ms-space-2);
-  padding: calc(var(--ms-space-4) * var(--_d));
+  padding: calc(var(--ms-space-5) * var(--_d));
   border: var(--ms-border-width) solid var(--ms-border);
   border-radius: var(--ms-radius-lg);
   background-color: var(--ms-surface);
@@ -958,9 +1010,9 @@
    convention every mockup of this kind uses. */
 .ms-step-item::before {
   content: counter(ms-step, decimal-leading-zero);
-  color: var(--ms-border-strong);
-  font-size: calc(var(--ms-text-2xl) * var(--_k));
-  font-weight: var(--ms-weight-semibold);
+  color: var(--ms-text-muted);
+  font-size: calc(var(--ms-text-md) * var(--_k));
+  font-weight: var(--ms-weight-medium);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -977,8 +1029,8 @@
    pseudo-element and so can't host it as a sibling. */
 .ms-step-icon {
   position: absolute;
-  inset-block-start: calc(var(--ms-space-4) * var(--_d));
-  inset-inline-end: calc(var(--ms-space-4) * var(--_d));
+  inset-block-start: calc(var(--ms-space-5) * var(--_d));
+  inset-inline-end: calc(var(--ms-space-5) * var(--_d));
 }
 
 /* ---- ms-rating — a read-only rating. A single node: the mask repeats the

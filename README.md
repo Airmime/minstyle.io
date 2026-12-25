@@ -40,7 +40,7 @@ Or from a CDN, no install at all:
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/minstyle.io@3/dist/minstyle.min.css">
 ```
 
-**54 kB minified, 9.7 kB gzipped** — 38 blocks, no font request, no script, no build step. Nothing in the package makes a network call at runtime, and CI fails if one appears.
+**61 kB minified, 11.3 kB gzipped** — 38 blocks, no font request, no script, no build step. Nothing in the package makes a network call at runtime, and CI fails if one appears.
 
 ---
 
