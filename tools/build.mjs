@@ -5,7 +5,7 @@ import { Features, bundle, browserslistToTargets } from 'lightningcss';
 
 /* Core budgets. Exceeding them fails the build.
 
-   Eight raises, paid for in features or fixes, never in comfort:
+   Nine raises, paid for in features or fixes, never in comfort:
    25,000 → 32,000 once it became clear that at 25kB the core could only fit
    by giving up forced-contrast, switch RTL and link styling;
    32,000 → 44,000 absorbing the 12 blocks that had been reserved for 3.1;
@@ -21,14 +21,18 @@ import { Features, bundle, browserslistToTargets } from 'lightningcss';
    of it is reach: the ramp is painted on every surface that already fills
    with `--_i`, not only on the button;
    57,000 → 57,500 for `ms-dropdown`'s menu, which landed in the corner of
-   the page without anchoring, and `ms-menu-link` on a button.
+   the page without anchoring, and `ms-menu-link` on a button;
+   57,500 → 61,000 (gzip 11,000 → 11,500) for the visual refresh: one height
+   scale shared by every control, elevation tokens, and washes and hairlines
+   computed per intent rather than diluted from the fill, an icon column in
+   `ms-alert`, a footer in `ms-card`.
 
-   57kB is still 2 times lighter than V2 (115,266 B) for 38 blocks versus
+   61kB is still almost 2 times lighter than V2 (115,266 B) for 38 blocks versus
    12. It's a ceiling, not a target: the real figure prints on every build,
    and the gap to the ceiling is the margin 3.2 has to work with. It's never
    raised as a precaution — only on an overrun observed here. */
-const BUDGET_MIN = 57_500;
-const BUDGET_GZIP = 11_000;
+const BUDGET_MIN = 61_000;
+const BUDGET_GZIP = 11_500;
 
 const targets = browserslistToTargets(browserslist());
 

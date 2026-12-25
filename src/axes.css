@@ -75,13 +75,15 @@
 }
 
 /* ---- Size (5). Same word, same scale, across all blocks: --_fs carries the
-   text, --_k the padding. Parts inherit it. */
+   text, --_k the padding, --_c the height of a control — 28, 32, 36, 40 and
+   44px, so a button, a field and a tab of the same size line up. Parts inherit
+   them. */
 
-.ms-xs { --_fs: var(--ms-text-xs); --_k: 0.625; }
-.ms-sm { --_fs: var(--ms-text-sm); --_k: 0.8; }
-.ms-md { --_fs: var(--ms-text-md); --_k: 1; }
-.ms-lg { --_fs: var(--ms-text-lg); --_k: 1.25; }
-.ms-xl { --_fs: var(--ms-text-xl); --_k: 1.5; }
+.ms-xs { --_fs: var(--ms-text-xs); --_k: 0.625; --_c: 1.75rem; }
+.ms-sm { --_fs: var(--ms-text-sm); --_k: 0.8; --_c: 2rem; }
+.ms-md { --_fs: var(--ms-text-md); --_k: 1; --_c: 2.25rem; }
+.ms-lg { --_fs: var(--ms-text-lg); --_k: 1.25; --_c: 2.5rem; }
+.ms-xl { --_fs: var(--ms-text-xl); --_k: 1.5; --_c: 2.75rem; }
 
 /* On a layout, size is a width or a spacing, not text. ms-md isn't listed
    here: it's the block's default, the rule would be a duplicate. */
@@ -110,32 +112,37 @@
    value is thus written only once, and a block with no variant class
    receives it through the `:where()` selector, of zero specificity.
 
+   A hovered fill moves away from its own end of the scale: a dark one
+   lightens, the others darken. Mixed with the text color, black stayed black.
+
    Only one block is excluded: `ms-alert` doesn't accept ms-ghost. With no
    fill and no border, an alert no longer signals anything. MS005 reports it,
    and CSS refuses it too, for pages that never go through the validator. */
 
-:where(.ms-btn, .ms-badge, .ms-alert),
+/* The alert's own default is a panel (elements.css): painted edge to edge, a
+   message shouts louder than the page it reports on. `ms-solid` still does. */
+:where(.ms-btn, .ms-badge),
 .ms-solid {
   --_bg: var(--_i);
   --_fg: var(--_on);
   --_bd: var(--_i);
-  --_bg-hover: color-mix(in oklab, var(--_i) 86%, var(--ms-text));
+  --_bg-hover: oklch(from var(--_i) calc(l + clamp(-0.05, (0.4 - l) * 100, 0.08)) c h);
 }
 
 .ms-outline {
   --_fill-img: none;
   --_bg: transparent;
   --_fg: var(--_i-text);
-  --_bd: var(--_i-text);
-  --_bg-hover: color-mix(in oklab, var(--_i) 12%, var(--ms-bg));
+  --_bd: oklch(from var(--_i) var(--ms-i-line) calc(c * 0.35) h);
+  --_bg-hover: oklch(from var(--_i) var(--ms-i-soft) calc(c * var(--ms-i-soft-c)) h);
 }
 
 .ms-soft {
   --_fill-img: none;
-  --_bg: color-mix(in oklab, var(--_i) 14%, var(--ms-bg));
+  --_bg: oklch(from var(--_i) var(--ms-i-soft) calc(c * var(--ms-i-soft-c)) h);
   --_fg: var(--_i-text);
   --_bd: transparent;
-  --_bg-hover: color-mix(in oklab, var(--_i) 24%, var(--ms-bg));
+  --_bg-hover: color-mix(in oklab, var(--_i) 6%, var(--_bg));
 }
 
 .ms-ghost:not(.ms-alert) {
@@ -143,7 +150,15 @@
   --_bg: transparent;
   --_fg: var(--_i-text);
   --_bd: transparent;
-  --_bg-hover: color-mix(in oklab, var(--_i) 12%, var(--ms-bg));
+  --_bg-hover: oklch(from var(--_i) var(--ms-i-soft) calc(c * var(--ms-i-soft-c)) h);
+}
+
+/* Outlined, a button keeps a surface: it stays a raised control wherever it
+   is placed. */
+.ms-btn.ms-outline {
+  --_bg: var(--ms-control);
+
+  box-shadow: var(--ms-shadow-sm);
 }
 
 /* The ramp replaces the flat fill — and only the fill. `ms-outline`,
@@ -158,7 +173,7 @@
    it's the node itself; `ms-hero` and `ms-progress` are further down. */
 .ms-btn.ms-gradient:not(.ms-outline):not(.ms-soft):not(.ms-ghost),
 .ms-badge.ms-gradient:not(.ms-outline):not(.ms-soft):not(.ms-ghost),
-.ms-alert.ms-gradient:not(.ms-outline):not(.ms-soft) {
+.ms-alert.ms-gradient.ms-solid {
   background-image: var(--_grad);
   /* A background image is CLIPPED to the border box but SIZED from the
      padding box, and it repeats. So the border strip shows the tail of the
@@ -254,8 +269,8 @@
 /* On a card, a table or a menu, the variant describes a surface treatment,
    not an intent fill. */
 :is(.ms-card, .ms-menu, .ms-user).ms-solid { background-color: var(--ms-surface); }
-.ms-card.ms-outline { background-color: transparent; }
-.ms-card.ms-soft { background-color: var(--ms-bg-subtle); border-color: transparent; }
+.ms-card.ms-outline { background-color: transparent; box-shadow: none; }
+.ms-card.ms-soft { background-color: var(--ms-bg-subtle); border-color: transparent; box-shadow: none; }
 
 /* On the grouped list, same reading as on the card: ms-solid (the default,
    bordered and filled) stays written once, in the block's layer. */
@@ -268,18 +283,28 @@
    paint. `ms-solid` — the default — underlines: nothing to write, the
    geometry is already the block's own. The other three replace it. */
 
+.ms-tab:is(.ms-soft, .ms-outline, .ms-ghost, .ms-stacked, .ms-block) { gap: var(--ms-space-1); }
+.ms-tab:is(.ms-soft, .ms-outline, .ms-ghost, .ms-stacked, .ms-block) .ms-tab-link { padding-inline: calc(var(--ms-space-3) * var(--_d)); }
+
+/* A segmented control is as wide as its segments, and as tall as a button. */
 .ms-tab.ms-soft {
   padding: var(--ms-space-1);
   border-radius: var(--_r);
   background-color: var(--ms-bg-subtle);
 }
+.ms-tab.ms-soft:not(.ms-block) { inline-size: fit-content; }
 
 .ms-tab.ms-soft .ms-tab-link {
-  border-block-end-color: transparent;
-  border-radius: var(--ms-radius-sm);
+  min-block-size: calc(var(--_c) - 2 * var(--ms-space-1));
+  border-block-end: 0;
+  border-radius: calc(var(--_r) - var(--ms-space-1));
 }
 
+.ms-tab.ms-outline { border-block-end: var(--ms-border-width) solid var(--ms-border); }
+
+/* The active tab covers the row's hairline: it opens onto the panel below. */
 .ms-tab.ms-outline .ms-tab-link {
+  margin-block-end: calc(-1 * var(--ms-border-width));
   border: var(--ms-border-width) solid transparent;
   border-radius: var(--ms-radius-sm) var(--ms-radius-sm) 0 0;
 }
@@ -322,6 +347,8 @@
   background-color: transparent;
 }
 
+.ms-accordion.ms-ghost > details > * { padding-inline: 0; }
+
 /* The hairline must stay **between** items, never under the last one: that's
    what distinguishes a list from a table. Hence `+ details` and not
    `> details`. */
@@ -337,6 +364,7 @@
 .ms-stat.ms-solid {
   border-color: var(--ms-border);
   background-color: var(--ms-surface);
+  box-shadow: var(--ms-shadow-sm);
 }
 
 .ms-stat.ms-soft { background-color: var(--ms-bg-subtle); }
@@ -405,7 +433,7 @@
 .ms-hero.ms-gradient .ms-hero-subtitle { color: inherit; }
 
 .ms-hero.ms-soft {
-  background-color: color-mix(in oklab, var(--_i) 14%, var(--ms-bg));
+  background-color: var(--_bg);
   color: var(--_i-text);
 }
 
@@ -483,7 +511,6 @@
 .ms-menu-link.ms-active {
   background-color: var(--ms-surface-hover);
   color: var(--ms-text);
-  font-weight: var(--ms-weight-medium);
 }
 
 .ms-list-link.ms-active {
@@ -498,18 +525,19 @@
 .ms-tab-link.ms-active {
   border-block-end-color: var(--ms-primary);
   color: var(--ms-text);
-  font-weight: var(--ms-weight-medium);
 }
 
+/* The chip stands above its track in both modes: white stays white, a dark
+   surface is lifted. */
 .ms-tab.ms-soft .ms-tab-link.ms-active {
-  background-color: var(--ms-surface);
-  color: var(--ms-text);
+  background-color: oklch(from var(--ms-surface) calc(l + (1 - l) * 0.18) c h);
+  box-shadow: var(--ms-shadow-sm);
 }
 
 .ms-tab.ms-outline .ms-tab-link.ms-active {
   border-color: var(--ms-border);
-  border-block-end-color: var(--ms-surface);
-  background-color: var(--ms-surface);
+  border-block-end-color: var(--ms-bg);
+  background-color: var(--ms-bg);
 }
 
 /* The current page of a pagination is an intent fill, like a solid button:
@@ -554,13 +582,18 @@
    to the left of the text — the most common benefits grid of a landing
    page. It then no longer has the body's padding, and must reclaim it. */
 .ms-card.ms-inline > .ms-card-icon {
-  margin-block: calc(var(--ms-space-4) * var(--_d));
-  margin-inline-start: calc(var(--ms-space-4) * var(--_d));
+  margin-block: calc(var(--ms-space-5) * var(--_d));
+  margin-inline-start: calc(var(--ms-space-5) * var(--_d));
 }
 .ms-card.ms-inline > .ms-card-body { flex: 1; }
 
-.ms-menu.ms-stacked { flex-direction: column; align-items: stretch; }
+.ms-menu.ms-stacked { flex-direction: column; align-items: stretch; gap: var(--ms-space-1); }
 .ms-menu.ms-stacked .ms-menu-list { flex-direction: column; align-items: stretch; }
+/* The brand starts on the same edge as the labels under it. */
+.ms-menu.ms-stacked .ms-menu-brand { padding: var(--ms-space-2) calc(var(--ms-space-3) * var(--_d)); }
+/* A sidebar is read, not scanned: its entries take the text color, and the
+   gray is left to the group titles. */
+.ms-menu.ms-stacked .ms-menu-link { display: flex; color: var(--ms-text); font-weight: var(--ms-weight-normal); }
 
 /* The word describes the meaning of the neighboring content, not the
    block's: set on a divider, `ms-inline` says "for inline-flowing content"

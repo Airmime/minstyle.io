@@ -475,7 +475,7 @@ const PLACEHOLDER =
 export const EXAMPLES = new Map([
   ['ms-btn', '<button class="%s" type="button">Send</button>'],
   ['ms-badge', '<span class="%s">New</span>'],
-  ['ms-alert', '<div class="%s" role="status"><strong>Saved.</strong></div>'],
+  ['ms-alert', '<div class="%s" role="status"><strong>Saved.</strong><p>Your changes are online.</p></div>'],
   ['ms-switch', '<input class="%s" type="checkbox" aria-label="Notifications">'],
   ['ms-skeleton', '<div class="%s ms-w-full"></div>'],
   [

@@ -11,7 +11,7 @@
   --ms-n-200: oklch(0.922 0 0);
   --ms-n-300: oklch(0.87 0 0);
   --ms-n-400: oklch(0.708 0 0);
-  --ms-n-500: oklch(0.556 0 0);
+  --ms-n-500: oklch(0.54 0 0);
   --ms-n-700: oklch(0.371 0 0);
   --ms-n-800: oklch(0.269 0 0);
   --ms-n-900: oklch(0.205 0 0);
@@ -19,7 +19,7 @@
 
   /* Surface roles */
   --ms-bg: var(--ms-n-0);
-  --ms-bg-subtle: var(--ms-n-50);
+  --ms-bg-subtle: var(--ms-n-100);
   --ms-surface: var(--ms-n-0);
   --ms-surface-hover: var(--ms-n-100);
   --ms-text: var(--ms-n-950);
@@ -27,7 +27,7 @@
   --ms-border: var(--ms-n-200);
   --ms-border-strong: var(--ms-n-300);
   /* Distinct from --ms-border: carries the 3:1 ratio for unlabeled controls. */
-  --ms-border-control: oklch(0.635 0 0);
+  --ms-border-control: oklch(0.655 0 0);
   --ms-primary: var(--ms-n-900);
   --ms-primary-hover: var(--ms-n-800);
   --ms-primary-fg: var(--ms-n-50);
@@ -40,6 +40,9 @@
      links, and the underline alone carries the distinction (WCAG 1.4.1). */
   --ms-link: var(--ms-primary);
   --ms-mark: color-mix(in oklab, var(--ms-warning) 30%, var(--ms-bg));
+  /* The fill of a field or an outlined button. White stays white; a dark
+     surface is lifted, so a control never sinks into the card holding it. */
+  --ms-control: oklch(from var(--ms-surface) calc(l + (1 - l) * 0.05) c h);
 
   /* Intents. Bold chroma is intentional: lightness is what carries the contrast. */
   --ms-success: oklch(0.515 0.155 150);
@@ -50,6 +53,13 @@
   /* Bounds for an intent's text step. On light backgrounds, lightness is capped. */
   --ms-i-text-min: 0;
   --ms-i-text-max: 0.475;
+
+  /* An intent's wash and hairline: a fixed lightness, and a share of its
+     chroma. Every intent lands on the same step, and a neutral one stays a
+     clean gray instead of a diluted black. */
+  --ms-i-soft: 0.96;
+  --ms-i-soft-c: 0.14;
+  --ms-i-line: 0.9;
 
   /* The brand ramp — the framework's only decorative color, and the
      only one that isn't derived from anything. It quotes the mark's top two
@@ -97,7 +107,7 @@
 
   --ms-leading: 1.5;
   --ms-leading-tight: 1.25;
-  --ms-tracking-tight: -0.02em;
+  --ms-tracking-tight: -0.025em;
   /* The counterpart to the previous token, for uppercase eyebrows: without
      positive tracking, a line of capitals reads as one long word. */
   --ms-tracking-wide: 0.12em;
@@ -122,8 +132,10 @@
   /* The chevron has two consumers — the `ms-icon-chevron-down` utility and
      an `ms-accordion`'s marker — and a literal with two consumers is a token.
      Placing it here mainly guarantees they can't diverge:
-     two different chevrons on the same page would be noticeable. */
-  --ms-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+     two different chevrons on the same page would be noticeable.
+     Its gray only shows on a <select>, where it's an image and not a mask: it
+     reads on both modes. */
+  --ms-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 
   /* The star for `ms-rating`, as a repeated mask. It has **no**
      `ms-icon-star` utility: the admission rule lets in an icon a block
@@ -134,12 +146,18 @@
      and a rating needs a flat fill. */
   --ms-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.9 6.26 6.6.72-4.9 4.6 1.3 6.42L12 16.9l-5.9 3.1 1.3-6.42-4.9-4.6 6.6-.72z'/%3E%3C/svg%3E");
 
-  /* Shape. No shadow by default. */
+  /* Shape */
   --ms-radius-sm: 0.375rem;
-  --ms-radius: 0.5rem;
-  --ms-radius-lg: 0.75rem;
+  --ms-radius: 0.625rem;
+  --ms-radius-lg: 0.875rem;
   --ms-radius-full: 9999px;
   --ms-border-width: 1px;
+
+  /* Elevation. `sm` lifts a control or a card off the page by a hair, `md` is
+     for what floats above it. */
+  --ms-shadow-sm: 0 1px 2px 0 oklch(0 0 0 / 0.05);
+  --ms-shadow-md: 0 4px 6px -1px oklch(0 0 0 / 0.1), 0 2px 4px -2px oklch(0 0 0 / 0.1);
+  --ms-shadow-lg: 0 10px 15px -3px oklch(0 0 0 / 0.1), 0 4px 6px -4px oklch(0 0 0 / 0.1);
 
   /* Motion */
   --ms-duration: 150ms;
@@ -156,22 +174,24 @@
 /* Dark set. Both selectors carry the same set, identically: any change
    to one must be mirrored on the other.
    Only surface roles and intent lightness get inverted; not hues, not
-   radii, not spacing, not font weights. */
+   radii, not spacing, not font weights.
+   The border is translucent: one hairline, equally discreet on the page and
+   on the surfaces raised above it. */
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-ms-theme="light"]) {
     color-scheme: dark;
 
-    --ms-bg: oklch(0.16 0 0);
-    --ms-bg-subtle: oklch(0.135 0 0);
+    --ms-bg: oklch(0.145 0 0);
+    --ms-bg-subtle: oklch(0.235 0 0);
     --ms-surface: oklch(0.205 0 0);
-    --ms-surface-hover: oklch(0.25 0 0);
+    --ms-surface-hover: oklch(0.27 0 0);
     --ms-text: oklch(0.985 0 0);
     --ms-text-muted: oklch(0.7 0 0);
-    --ms-border: oklch(0.31 0 0);
+    --ms-border: oklch(1 0 0 / 0.1);
     --ms-border-strong: oklch(0.4 0 0);
-    --ms-border-control: oklch(0.56 0 0);
-    --ms-primary: oklch(0.95 0 0);
+    --ms-border-control: oklch(0.54 0 0);
+    --ms-primary: oklch(0.922 0 0);
     --ms-primary-hover: oklch(0.87 0 0);
     --ms-primary-fg: oklch(0.18 0 0);
     --ms-ring: oklch(0.65 0 0);
@@ -184,22 +204,25 @@
     /* Inverted bounds: on dark backgrounds, lightness is floored. */
     --ms-i-text-min: 0.72;
     --ms-i-text-max: 1;
+    --ms-i-soft: 0.28;
+    --ms-i-soft-c: 0.35;
+    --ms-i-line: 0.36;
   }
 }
 
 :root[data-ms-theme="dark"] {
   color-scheme: dark;
 
-  --ms-bg: oklch(0.16 0 0);
-  --ms-bg-subtle: oklch(0.135 0 0);
+  --ms-bg: oklch(0.145 0 0);
+  --ms-bg-subtle: oklch(0.235 0 0);
   --ms-surface: oklch(0.205 0 0);
-  --ms-surface-hover: oklch(0.25 0 0);
+  --ms-surface-hover: oklch(0.27 0 0);
   --ms-text: oklch(0.985 0 0);
   --ms-text-muted: oklch(0.7 0 0);
-  --ms-border: oklch(0.31 0 0);
+  --ms-border: oklch(1 0 0 / 0.1);
   --ms-border-strong: oklch(0.4 0 0);
-  --ms-border-control: oklch(0.56 0 0);
-  --ms-primary: oklch(0.95 0 0);
+  --ms-border-control: oklch(0.54 0 0);
+  --ms-primary: oklch(0.922 0 0);
   --ms-primary-hover: oklch(0.87 0 0);
   --ms-primary-fg: oklch(0.18 0 0);
   --ms-ring: oklch(0.65 0 0);
@@ -211,4 +234,7 @@
 
   --ms-i-text-min: 0.72;
   --ms-i-text-max: 1;
+  --ms-i-soft: 0.28;
+  --ms-i-soft-c: 0.35;
+  --ms-i-line: 0.36;
 }
