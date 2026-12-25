@@ -267,7 +267,7 @@
 }
 
 /* ---- ms-field — intent signals validation, complementing
-   `:user-invalid`. ms-disabled is forbidden here: the native attribute is
+   `:user-invalid` and `aria-invalid`. ms-disabled is forbidden here: the native attribute is
    authoritative. */
 
 .ms-field {

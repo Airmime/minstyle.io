@@ -120,6 +120,34 @@ await render('<div class="ms-field"><label for="r">R</label><input id="r" type="
 const range = await page.evaluate(() => document.querySelector('#r').getBoundingClientRect().height);
 expect('tall enough', range >= 24, `${range}px`);
 
+console.log('\naria-invalid="true" — the field looks like ms-danger, whatever its intent');
+const CONTROLS = {
+  input: (a) => `<input ${a}>`,
+  select: (a) => `<select ${a}><option>A</option></select>`,
+  textarea: (a) => `<textarea ${a}></textarea>`,
+  group: (a) => `<div class="ms-field-group"><input ${a}></div>`,
+  checkbox: (a) => `<label><input type="checkbox" ${a}> A</label>`,
+  'checked checkbox': (a) => `<label><input type="checkbox" checked ${a}> A</label>`,
+  'checked radio': (a) => `<label><input type="radio" checked ${a}> A</label>`,
+};
+for (const [name, control] of Object.entries(CONTROLS)) {
+  const field = (intent, a) => `<div class="ms-field ${intent}">${control(a)}<p class="ms-field-hint">H</p></div>`;
+  await render(
+    field('ms-danger', '') + field('', 'aria-invalid="true"') + field('ms-success', 'aria-invalid="true"') +
+      field('', '') + field('', 'aria-invalid="false"'),
+  );
+  // Colors only: the background carries the fill, the border the frame.
+  const [danger, invalid, over, plain, valid] = await page.evaluate(() =>
+    [...document.querySelectorAll('.ms-field')].map((f) =>
+      [f.querySelector('.ms-field-group') ?? f.querySelector('input, select, textarea'), f.querySelector('.ms-field-hint')]
+        .map((e) => getComputedStyle(e))
+        .map((s) => `${s.borderTopColor} ${s.backgroundColor} ${s.color}`)
+        .join(' / '),
+    ),
+  );
+  expect(name, invalid === danger && over === danger && valid === plain && plain !== danger, [danger, invalid, over, plain, valid].join('\n      '));
+}
+
 console.log('\nms-list-title — the parts line up, whichever are there');
 const row = (html) => `<li>${html}</li>`;
 await render(

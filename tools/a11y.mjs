@@ -16,10 +16,17 @@
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 
+/* Once faded in: audited halfway, its text is still translucent. */
+const openDialog = async () => {
+  const dialog = document.querySelector('.ms-dialog');
+  dialog.showModal();
+  await Promise.all(dialog.getAnimations({ subtree: true }).map((a) => a.finished));
+};
+
 const PAGES = [
   ['demo', new URL('../dist/demo.html', import.meta.url).href],
   // Closed, a dialog is hidden, and axe-core skips what's hidden.
-  ['demo, dialog open', new URL('../dist/demo.html', import.meta.url).href, () => document.querySelector('.ms-dialog').showModal()],
+  ['demo, dialog open', new URL('../dist/demo.html', import.meta.url).href, openDialog],
   ['showcase', new URL('../tests/fixtures/showcase.html', import.meta.url).href],
   ['dashboard', new URL('../tests/fixtures/dashboard.html', import.meta.url).href],
 ];
