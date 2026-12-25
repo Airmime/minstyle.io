@@ -344,6 +344,7 @@ const STYLES = `<style>
   border: var(--ms-border-width) solid var(--ms-border);
   border-radius: var(--ms-radius-lg); background-color: var(--ms-surface); }
 .demo-rendu > * { margin-block: 0; }
+.demo-rendu > .ms-field + .ms-field { margin-block-start: var(--ms-space-4); }
 /* A 16:9 example image is 576px tall on a 1024px frame: it swallows the
    section. We cap the space it gets — the block already sets object-fit, so
    it's cropped, not distorted. */
@@ -363,6 +364,8 @@ const STYLES = `<style>
 /* Two blocks whose natural width is the page's own: stacked, their five
    intents add up to a thousand pixels of scrolling. Tiled, they compare. */
 .demo-specimen:has(.ms-hero), .demo-specimen:has(.ms-menu) { flex: 1 1 18rem; }
+/* A size container has no width of its own: it takes its specimen's. */
+.demo-specimen > .ms-menu { align-self: stretch; }
 .demo-specimen:has(.ms-progress) { min-inline-size: 7rem; }
 /* A chart's month labels are nowrap; below ~18rem two of them collide,
    since the origin label pins to the leading edge with zero width to its
