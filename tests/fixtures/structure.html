@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head><title>Structure</title></head>
+  <body>
+    <!-- Reported. -->
+    <div class="ms-card"></div>
+    <div class="ms-card"><div>Text touching the border</div></div>
+    <div class="ms-field"><span>Email</span><input type="email" id="lost"></div>
+    <div class="ms-field"><select><option>One</option></select></div>
+    <div class="ms-gird"></div>
+    <div class="ms-select"></div>
+    <div class="ms-foo"></div>
+    <div :class="['ms-wrong-list', size]"></div>
+
+    <!-- Complete, or impossible to judge from here. -->
+    <div class="ms-card"><div><div class="ms-card-body">Deeper</div></div></div>
+    <div class="ms-card"><table class="ms-table"></table></div>
+    <div class="ms-card">{{ content }}</div>
+    <div class="ms-card"><%= yield %></div>
+    <div class="ms-card"><slot></slot></div>
+    <div class="ms-card"><user-card></user-card></div>
+    <div class="ms-card" v-html="content"></div>
+    <label class="ms-field">Name <input></label>
+    <div class="ms-field"><label for="a">Name</label><input id="a"></div>
+    <div class="ms-field"><input aria-label="Search"></div>
+    <div class="ms-field"><input type="hidden"><button class="ms-btn">Send</button></div>
+    <label for="b">Outside</label>
+    <div class="ms-field"><input id="b"></div>
+    <div class="ms-field">{{ form.email.label_tag }}<input></div>
+    <div class="ms-card">Never closed
+  </body>
+</html>
