@@ -37,8 +37,10 @@
      substitution happens at the point of use, and both dark sets recompute
      them without redeclaring them.
      The link follows the brand color: re-theming `--ms-primary` colors the
-     links, and the underline alone carries the distinction (WCAG 1.4.1). */
-  --ms-link: var(--ms-primary);
+     links, and the underline alone carries the distinction (WCAG 1.4.1).
+     It takes the text step, not the fill: a yellow brand would otherwise
+     write yellow links on a white page. */
+  --ms-link: oklch(from var(--ms-primary) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h);
   --ms-mark: color-mix(in oklab, var(--ms-warning) 30%, var(--ms-bg));
   /* The fill of a field or an outlined button. White stays white; a dark
      surface is lifted, so a control never sinks into the card holding it. */
@@ -68,7 +70,7 @@
      It stops there on purpose. The mark's bottom plate — oklch(0.52 0.175 8) —
      measures 3.44:1 against black and 6.10:1 against white, so a ramp running
      the full logo would need two opposite text colors for one `color`. The
-     two stops kept are both above the 0.65 pivot: black reads on either end,
+     two stops kept are both on the light side of the pivot: black reads on either end,
      at 12.15:1 and 6.72:1.
 
      `to` is the mark's fourth stop lifted by 0.02. At the logo's own value
@@ -203,7 +205,7 @@
     --ms-info: oklch(0.735 0.155 250);
 
     /* Inverted bounds: on dark backgrounds, lightness is floored. */
-    --ms-i-text-min: 0.72;
+    --ms-i-text-min: 0.76;
     --ms-i-text-max: 1;
     --ms-i-soft: 0.28;
     --ms-i-soft-c: 0.35;
@@ -233,7 +235,7 @@
   --ms-danger: oklch(0.7 0.19 27);
   --ms-info: oklch(0.735 0.155 250);
 
-  --ms-i-text-min: 0.72;
+  --ms-i-text-min: 0.76;
   --ms-i-text-max: 1;
   --ms-i-soft: 0.28;
   --ms-i-soft-c: 0.35;

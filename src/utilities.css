@@ -7,8 +7,8 @@
 
 /* ---- Background. The fill carries its own text: a background color set
    without its text color breaks AA contrast, which is a product guarantee.
-   The 0.65 lightness threshold picks black or white with no hardcoded
-   exception. */
+   Black or white is picked by luminance, as `--_on` is (elements.css), with
+   no hardcoded exception. */
 
 .ms-bg-primary { --_u-bg: var(--ms-primary); }
 .ms-bg-success { --_u-bg: var(--ms-success); }
@@ -18,7 +18,7 @@
 
 .ms-bg-primary, .ms-bg-success, .ms-bg-warning, .ms-bg-danger, .ms-bg-info {
   background-color: var(--_u-bg);
-  color: oklch(from var(--_u-bg) clamp(0, (0.65 - l) * 100, 1) 0 0);
+  color: oklch(from color(from var(--_u-bg) xyz-d65 y y y) clamp(0, (0.5655 - l) * 1e5, 1) 0 0);
 }
 
 .ms-bg-surface { background-color: var(--ms-surface); color: var(--ms-text); }

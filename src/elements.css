@@ -17,6 +17,13 @@
      --_grad --_grad-hover           the ramp, ms-gradient only (axes.css)
      --_fill-img the ramp as a background layer, `none` everywhere else
 
+   `--_on` is white below a luminance of 0.179 and black above it: at that
+   exact point both read 4.58:1, so whichever side a fill falls on, its text
+   passes AA. The pivot has to be luminance (`y`), not OKLCH lightness: at one
+   lightness, a blue and a yellow don't have the same contrast. The fill is
+   turned into a gray of the same luminance, and 0.5655 is that gray's
+   lightness.
+
    The defaults live here, in the block's layer. A modifier overrides them
    from ms.axes, which passes afterward — never through a rise in
    specificity.
@@ -33,7 +40,7 @@
 .ms-price, .ms-gauge, .ms-line, .ms-bar {
   --_i: var(--ms-primary);
   --_i-text: oklch(from var(--_i) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h);
-  --_on: oklch(from var(--_i) clamp(0, (0.65 - l) * 100, 1) 0 0);
+  --_on: oklch(from color(from var(--_i) xyz-d65 y y y) clamp(0, (0.5655 - l) * 1e5, 1) 0 0);
   --_fill-img: none;
 }
 

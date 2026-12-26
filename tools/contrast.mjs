@@ -23,15 +23,16 @@ const textStep = (i) =>
   `oklch(from var(--ms-${i}) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h)`;
 
 // The text laid on a colored fill.
-const onFill = (i) => `oklch(from var(--ms-${i}) clamp(0, (0.65 - l) * 100, 1) 0 0)`;
+const on = (token) =>
+  `oklch(from color(from var(${token}) xyz-d65 y y y) clamp(0, (0.5655 - l) * 1e5, 1) 0 0)`;
+const onFill = (i) => on(`--ms-${i}`);
 
 /* `ms-gradient` is an intent whose `--_i` is `--ms-gradient-to`, so its four
    variants are covered by the class-based checks below like any other. What
    ISN'T covered is the ramp's high stop: it's painted, it's never `--_i`,
    and one `color` has to hold across both ends — that's the whole reason the
    ramp stops at the mark's second plate (tokens.css). */
-const BRAND_TEXT =
-  'oklch(from var(--ms-gradient-to) clamp(0, (0.65 - l) * 100, 1) 0 0)';
+const BRAND_TEXT = on('--ms-gradient-to');
 
 // `--_i-text` for this intent — the near end of the text ramp, and the
 // origin its far end is derived from.
@@ -139,8 +140,8 @@ const checks = [
     const token = i === 'gradient' ? '--ms-gradient-to' : `--ms-${i}`;
     return {
       name: `btn solid ${i} hover`,
-      fg: `oklch(from var(${token}) clamp(0, (0.65 - l) * 100, 1) 0 0)`,
-      bg: `oklch(from var(${token}) calc(l + clamp(-0.05, (0.4 - l) * 100, 0.08)) c h)`,
+      fg: on(token),
+      bg: `color-mix(in oklab, oklch(from var(${token}) calc(l + clamp(0, (0.4 - l) * 100, 0.1) - clamp(0, (l - 0.68) * 100, 0.07)) c h) 92%, oklch(from ${on(token)} calc(1 - l) 0 0))`,
       threshold: TEXT_THRESHOLD,
     };
   }),
@@ -242,6 +243,68 @@ const measure = (list) => {
   });
 };
 
+/* The retheming promise: any brand color, not only ours. 5,832 colors spread
+   over sRGB are set as `--ms-primary`, and the text of every painted variant
+   is measured at rest and hovered, on the real classes. `ms-text-primary`
+   stands for links too: both take the text step. */
+const SWEEP = [
+  ...['solid', 'soft', 'outline', 'ghost'].flatMap((v) => [
+    { name: `any color, ${v}`, class: `ms-btn ms-${v}` },
+    { name: `any color, ${v} hover`, class: `ms-btn ms-${v}`, style: 'background-color: var(--_bg-hover)' },
+  ]),
+  { name: 'any color, ms-bg-primary', class: 'ms-bg-primary' },
+  { name: 'any color, text / bg', class: 'ms-text-primary' },
+  {
+    name: 'any color, text / bg-subtle',
+    class: 'ms-text-primary',
+    style: 'background-color: var(--ms-bg-subtle)',
+  },
+];
+
+const sweep = (cases) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const page = getComputedStyle(document.body).backgroundColor;
+
+  // Painted over the page, since two variants are transparent at rest.
+  const luminance = (color) => {
+    for (const c of [page, color]) {
+      ctx.fillStyle = c;
+      ctx.fillRect(0, 0, 1, 1);
+    }
+    const lin = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  };
+
+  const steps = Array.from({ length: 18 }, (_, i) => i * 15);
+  const colors = steps.flatMap((r) => steps.flatMap((g) => steps.map((b) => `rgb(${r}, ${g}, ${b})`)));
+  const worst = cases.map((c) => ({ ...c, ratio: Infinity }));
+  const probes = document.createElement('div');
+  document.body.append(probes);
+
+  for (let i = 0; i < colors.length; i += 400) {
+    const batch = colors.slice(i, i + 400);
+    // Fresh nodes for each batch: none is ever mutated then read back.
+    probes.innerHTML = batch
+      .map((color) => {
+        const nodes = cases.map((c) => `<i class="${c.class}" style="${c.style ?? ''}">a</i>`);
+        return `<div style="--ms-primary: ${color}">${nodes.join('')}</div>`;
+      })
+      .join('');
+    batch.forEach((color, n) => {
+      cases.forEach((c, k) => {
+        const style = getComputedStyle(probes.children[n].children[k]);
+        const [a, b] = [style.color, style.backgroundColor].map(luminance).sort((x, y) => y - x);
+        const ratio = (a + 0.05) / (b + 0.05);
+        if (ratio < worst[k].ratio) worst[k] = { ...c, ratio, color };
+      });
+    });
+  }
+  return worst;
+};
+
 const browser = await chromium.launch();
 let failures = 0;
 
@@ -251,6 +314,11 @@ for (const mode of ['light', 'dark']) {
   await page.setContent(`<style>${css}</style>`);
 
   const results = await page.evaluate(measure, checks);
+  // Transitions off: a fresh node must read its final color.
+  await page.addStyleTag({ content: '* { transition: none }' });
+  for (const w of await page.evaluate(sweep, SWEEP)) {
+    results.push({ ...w, name: `${w.name} (worst: ${w.color})`, threshold: TEXT_THRESHOLD });
+  }
   await context.close();
 
   console.log(`\n${mode === 'light' ? 'Light' : 'Dark'} — ${results.length} checks`);

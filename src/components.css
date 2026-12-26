@@ -22,7 +22,7 @@
 .ms-card, .ms-field, .ms-pagination, .ms-hero, .ms-stat, .ms-step, .ms-rating {
   --_i: var(--ms-primary);
   --_i-text: oklch(from var(--_i) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h);
-  --_on: oklch(from var(--_i) clamp(0, (0.65 - l) * 100, 1) 0 0);
+  --_on: oklch(from color(from var(--_i) xyz-d65 y y y) clamp(0, (0.5655 - l) * 1e5, 1) 0 0);
   --_fill-img: none;
   --_fs: var(--ms-text-md);
   --_k: 1;

@@ -62,8 +62,8 @@
      It starts at `--_i-text` — the step the tokens already clamp and
      `test:contrast` already measures — and moves AWAY from the page, never
      toward it. The direction comes free from `--ms-i-text-min`, which is 0
-     in light mode and 0.72 in dark: the expression yields -0.18 on a light
-     page and +0.18 on a dark one, so both ends are always at least as
+     in light mode and 0.76 in dark: the expression yields -0.18 on a light
+     page and +0.2 on a dark one, so both ends are always at least as
      contrasted as the flat text they replace. Same argument as the fill
      ramp, on the axis the text cares about. */
   --_grad-text: linear-gradient(
@@ -121,8 +121,10 @@
    value is thus written only once, and a block with no variant class
    receives it through the `:where()` selector, of zero specificity.
 
-   A hovered fill moves away from its own end of the scale: a dark one
-   lightens, the others darken. Mixed with the text color, black stayed black.
+   A hovered fill moves away from its own end of the scale: near-black
+   lightens, near-white darkens. Everything in between moves away from its
+   text — darker under white, lighter under black — so hovering never costs
+   contrast.
 
    Only one block is excluded: `ms-alert` doesn't accept ms-ghost. With no
    fill and no border, an alert no longer signals anything. MS005 reports it,
@@ -135,7 +137,11 @@
   --_bg: var(--_i);
   --_fg: var(--_on);
   --_bd: var(--_i);
-  --_bg-hover: oklch(from var(--_i) calc(l + clamp(-0.05, (0.4 - l) * 100, 0.08)) c h);
+  --_bg-hover: color-mix(
+    in oklab,
+    oklch(from var(--_i) calc(l + clamp(0, (0.4 - l) * 100, 0.1) - clamp(0, (l - 0.68) * 100, 0.07)) c h) 92%,
+    oklch(from var(--_on) calc(1 - l) 0 0)
+  );
 }
 
 .ms-outline {
@@ -151,7 +157,7 @@
   --_bg: oklch(from var(--_i) var(--ms-i-soft) calc(c * var(--ms-i-soft-c)) h);
   --_fg: var(--_i-text);
   --_bd: transparent;
-  --_bg-hover: color-mix(in oklab, var(--_i) 6%, var(--_bg));
+  --_bg-hover: color-mix(in oklab, var(--_i) 4%, var(--_bg));
 }
 
 .ms-ghost:not(.ms-alert) {
