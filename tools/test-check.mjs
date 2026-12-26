@@ -51,14 +51,13 @@ for (const [code, snippet, suggestion] of EXPECTED) {
 }
 
 /* The dynamically built class must be ignored without noise.
-   Recognized by its content and not by its line number: the previous
-   version hardcoded "line 12", and a line inserted higher up in the fixture
-   would fail a test that had nothing to do with it. */
+   Recognized by its content and not by its line number: a line inserted
+   higher up in the fixture must not fail this test. */
 if (problems.some((p) => p.message.includes('<%='))) {
   failures.push('the dynamically built class should have been ignored');
 }
 
-// MS006 is the only warning: partial templates cut the tree.
+// MS006 is the only warning this fixture raises: partial templates cut the tree.
 const severities = problems.filter((p) => p.severity === 'warning').map((p) => p.code);
 if (severities.join() !== 'MS006') {
   failures.push(`expected warnings: MS006 only, got: ${severities.join() || 'none'}`);
@@ -148,6 +147,13 @@ expectExactly('tests/fixtures/components.tsx', real, wrong([
   'arrow', 'comparison', 'less', 'multiline', 'double', 'single', 'template', 'outer', 'nested', 'callback', 'spread', 'choice', 'call', 'between',
 ]));
 expectExactly('tests/fixtures/component.svelte', real, wrong(['svelte', 'braces']));
+expectExactly('tests/fixtures/component.vue', real, wrong(['binding', 'after-binding', 'after-query', 'uppercase']));
+expectExactly('tests/fixtures/page.astro', real, wrong(['list', 'directive']));
+expectExactly('tests/fixtures/page.php', real, wrong(['condition', 'quotes', 'php']));
+expectExactly('tests/fixtures/page.twig', real, [
+  ...wrong(['twig', 'else', 'handlebars', 'erb']),
+  ['MS008', 'tooltip without an accessible name', 'add "aria-label"'],
+]);
 
 // What a block is missing inside, and what can't be judged from the file.
 expectExactly('tests/fixtures/structure.html', real, [

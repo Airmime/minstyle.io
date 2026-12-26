@@ -2,7 +2,7 @@
    Runs against a scratch directory, never against this repo: init writes
    into the CONSUMER's project. */
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { check as validate } from './check.mjs';
@@ -15,7 +15,7 @@ const init = (root) => run(root, manifest);
 const failures = [];
 const check = (ok, msg) => { if (!ok) failures.push(msg); };
 
-// 1. A vierge project: the 5 files land at the right place.
+// 1. A new project: the 5 files land at the right place.
 const fresh = mkdtempSync(join(tmpdir(), 'minstyle-init-'));
 const written = init(fresh);
 check(written.length === 5, `expected 5 files written, got ${written.length}: ${written.join(', ')}`);
@@ -83,6 +83,31 @@ check(!refreshed.includes('STALE TEXT'), 'stale content inside the markers was n
 check(refreshed.includes('Use tabs, not spaces.'), 'hand-written content outside the markers was lost');
 
 rmSync(existing, { recursive: true, force: true });
+
+// 5. One file linked to the other: the rules stay, the import doesn't replace them.
+for (const [link, target] of [['CLAUDE.md', 'AGENTS.md'], ['AGENTS.md', 'CLAUDE.md']]) {
+  const root = mkdtempSync(join(tmpdir(), 'minstyle-init-'));
+  writeFileSync(join(root, target), '# Project rules\n');
+  symlinkSync(target, join(root, link));
+  init(root);
+  const text = readFileSync(join(root, target), 'utf8');
+  check(text.includes('`ms-btn`') && text.includes('# Project rules'), `${link} linked to ${target}: the rules were lost`);
+  check(init(root).length === 0, `${link} linked to ${target}: re-running should change nothing`);
+  rmSync(root, { recursive: true, force: true });
+}
+
+// 6. A marker missing, repeated or out of order: nothing is written.
+const [BEGIN, END] = ['BEGIN', 'END'].map((word) => `<!-- ${word}:minstyle-agent-rules -->`);
+for (const text of [`${BEGIN}\nrules\n\nKeep me.\n`, `rules\n${END}\n`, `${END}\n${BEGIN}\n`, `${BEGIN}\n${BEGIN}\n${END}\n`]) {
+  const root = mkdtempSync(join(tmpdir(), 'minstyle-init-'));
+  writeFileSync(join(root, 'CLAUDE.md'), text);
+  let refused = false;
+  try { init(root); } catch (e) { refused = e.usage === true; }
+  check(refused, `broken markers accepted: ${JSON.stringify(text)}`);
+  check(readFileSync(join(root, 'CLAUDE.md'), 'utf8') === text, `file changed despite broken markers: ${JSON.stringify(text)}`);
+  check(!existsSync(join(root, 'AGENTS.md')), 'AGENTS.md written despite the broken markers of CLAUDE.md');
+  rmSync(root, { recursive: true, force: true });
+}
 
 if (failures.length > 0) {
   console.error(`${failures.length} discrepancy(ies):`);

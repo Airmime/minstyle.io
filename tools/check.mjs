@@ -13,12 +13,18 @@ const EXTENSIONS = new Set(['.html', '.htm', '.erb', '.twig', '.php', '.jsx', '.
 const IGNORED = new Set(['node_modules', 'dist', '.git']);
 
 // Template markers: the value is only complete at run time.
-const DYNAMIC = /\{|\}|<%|%>|\$\{|^\s*\[/;
+const DYNAMIC = /\{|\}|<%|%>|<\?|\?>|\$\{|^\s*\[/;
 
 /* What can still be read there: a name written out in full, as in
    `cx("ms-btn", on && "ms-active")`. A name glued to an expression —
    `ms-${size}`, `"ms-" + size` — is only a fragment. */
-const LITERAL_NAME = /(?<![\w$}>-])ms-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-]|\$?\{|<%|["'`]\s*\+)/g;
+const LITERAL_NAME = /(?<![\w$}>-])ms-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-]|\$?\{|<[%?]|["'`]\s*\+)/g;
+
+/* A condition of a template language renders nothing itself: without it, a name
+   glued to it — `{% if on %}ms-active{% endif %}` — is one written out in full. */
+const CONDITION = /\{%-?\s*(\w+)[\s\S]*?%\}|<%-?\s*(if|unless|else|elsif|end)\b[\s\S]*?%>|<\?(?:php)?\s*(if|else|elseif|endif)\b[\s\S]*?\?>|\{\{([#/]|else\b)[\s\S]*?\}\}/g;
+const withoutConditions = (value) =>
+  value.replace(CONDITION, (_, ...words) => (/^(?:if|unless|#)$/.test(words.slice(0, 4).find(Boolean)) ? '' : ' '));
 
 /* Content that comes from elsewhere: a component, a slot, a template tag. What
    it renders isn't in the file, so nothing can be called missing. */
@@ -31,13 +37,24 @@ const TAG = /<([a-zA-Z][\w:-]*)/g;
    a site's CI validates — would otherwise hide every element carrying one
    class. Unquoted values cannot contain whitespace, so they are always a
    single class. */
-const CLASS_ATTR =
-  /\bclass(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/;
+const ATTR = /([^\s"'=<>/{}]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+const CLASS_NAME = /^class(?:Name)?$/i;
+/* Vue's and Alpine's bindings, whose value is always code. */
+const CLASS_BINDING = /^(?::|v-bind:|x-bind:)class$/;
 
 /* Unanalyzable zones — an example in a comment or a string in a `<script>`
    isn't rendered markup. They're blanked out while keeping line breaks, so
-   line numbers stay accurate. */
-const INERT = /<!--[\s\S]*?-->|\{\s*\/\*(?:(?!\*\/)[\s\S])*\*\/\s*\}|<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>/gi;
+   line numbers stay accurate. The case matters: `<Script>` is a component. */
+const INERT = new RegExp(
+  [
+    /<!--[\s\S]*?-->/,
+    /\{\s*\/\*(?:(?!\*\/)[\s\S])*\*\/\s*\}/,
+    // Twig, Blade, Handlebars, ERB. Svelte's `{#if}` never has a space.
+    /\{#[\s-][\s\S]*?#\}|\{\{--[\s\S]*?--\}\}|\{\{!--[\s\S]*?--\}\}|<%#[\s\S]*?%>/,
+    /<(script|style|SCRIPT|STYLE)\b[\s\S]*?<\/\1>/,
+  ].map((r) => r.source).join('|'),
+  'g',
+);
 const blank = (source) =>
   source.replace(INERT, (block) => block.replace(/[^\n]/g, ' '));
 
@@ -57,7 +74,8 @@ export function collectFiles(target) {
     if (IGNORED.has(e.name) || e.name.startsWith('.')) return [];
     const path = join(target, e.name);
     if (e.isDirectory()) return collectFiles(path);
-    return EXTENSIONS.has(extname(e.name)) ? [path] : [];
+    // Not `e.isFile()`: a link says nothing about what it points to.
+    return EXTENSIONS.has(extname(e.name)) && statSync(path, { throwIfNoEntry: false })?.isFile() ? [path] : [];
   });
 }
 
@@ -100,7 +118,6 @@ function expandGlob(pattern) {
         if (e.isDirectory()) walk(path);
         else if (
           matcher.test(relative(base, path).split(sep).join('/')) &&
-          // Not `e.isFile()`: a link says nothing about what it points to.
           statSync(path, { throwIfNoEntry: false })?.isFile()
         ) {
           files.add(path);
@@ -159,6 +176,14 @@ function closingBrace(source, open) {
   return -1;
 }
 
+/** Index of the quote closing the one at `open`, past those of a template tag. */
+function closingQuote(source, open) {
+  const next = new RegExp(`<%[\\s\\S]*?%>|<\\?[\\s\\S]*?\\?>|${source[open]}`, 'g');
+  next.lastIndex = open + 1;
+  for (let m = next.exec(source); m; m = next.exec(source)) if (m[0].length === 1) return m.index;
+  return -1;
+}
+
 /* Reads a tag from the end of its name: its attributes, where it ends, and the
    ranges of code it contains. Code is reduced to `{}` in the attributes, except
    a plain string: `className={"ms-btn"}` is as static as `className="ms-btn"`. */
@@ -170,16 +195,25 @@ function readTag(source, start, to) {
     const c = source[i];
     if (c === '>') return { attrs, code, classCode, end: i + 1 };
 
+    // `<?php if ($a->b): ?>` between two attributes.
+    const marker = c === '<' && { '%': '%>', '?': '?>' }[source[i + 1]];
+    const past = marker ? source.indexOf(marker, i) : -1;
+    if (past !== -1) {
+      attrs += '{}';
+      i = past + 1;
+      continue;
+    }
+
     let close = -1;
     if (c === '"' || c === "'") {
-      close = source.indexOf(c, i + 1);
+      close = closingQuote(source, i);
       if (close === -1) return undefined;
-      attrs += source.slice(i, close + 1);
+      attrs += c + source.slice(i + 1, close).replaceAll(c, '`') + c;
     } else if (c === '{') {
       close = closingBrace(source, i);
       if (close !== -1) {
         const literal = source.slice(i + 1, close).match(LITERAL);
-        if (!literal && /\bclass(?:Name)?\s*=\s*$/.test(attrs)) classCode = source.slice(i + 1, close);
+        if (!literal && /\sclass(?:Name|:list)?\s*=\s*$/.test(attrs)) classCode = source.slice(i + 1, close);
         attrs += literal ? `"${literal[2]}"` : '{}';
         if (!literal) code.push([i + 1, close]);
       }
@@ -189,6 +223,22 @@ function readTag(source, start, to) {
     else i = close;
   }
   return undefined;
+}
+
+/** The names of a tag's class attributes: those known in full, and the code. */
+function readClasses(attrs, classCode) {
+  const classes = [];
+  const code = [classCode];
+  for (const [, name, ...values] of attrs.matchAll(ATTR)) {
+    const value = values.find((v) => v !== undefined) ?? '';
+    if (CLASS_BINDING.test(name)) code.push(value);
+    else if (name.startsWith('class:ms-')) code.push(name.slice(6));
+    else if (CLASS_NAME.test(name)) {
+      if (DYNAMIC.test(value)) code.push(value);
+      else classes.push(...value.split(/\s+/).filter(Boolean));
+    }
+  }
+  return { classes, dynamic: withoutConditions(code.filter(Boolean).join(' ')) };
 }
 
 /** What an element contains, `undefined` when its closing tag isn't found. */
@@ -208,19 +258,16 @@ function elements(source, from = 0, to = source.length) {
   const found = [];
   const tags = new RegExp(TAG);
   tags.lastIndex = from;
+  let line = source.slice(0, from).split('\n').length;
+  let read = from;
   for (let m = tags.exec(source); m && m.index < to; m = tags.exec(source)) {
-    const read = readTag(source, tags.lastIndex, to);
-    if (!read) continue;
-    const { attrs, code, classCode, end: next } = read;
+    const tag = readTag(source, tags.lastIndex, to);
+    if (!tag) continue;
+    const { attrs, code, classCode, end: next } = tag;
     tags.lastIndex = next;
-    const classAttr = attrs.match(CLASS_ATTR);
-    const value = classAttr?.[1] ?? classAttr?.[2] ?? classAttr?.[3];
-    const dynamic = classCode || (value !== undefined && DYNAMIC.test(value) ? value : '');
-    const line = source.slice(0, m.index).split('\n').length;
-    const rest = source.slice(next);
-    // The element's text, child tags stripped. Stopping at the first "<"
-    // would wrongly flag a <span> whose label sits inside a <b>.
-    const end = rest.indexOf(`</${m[1]}`);
+    const { classes, dynamic } = readClasses(attrs, classCode);
+    line += source.slice(read, m.index).split('\n').length - 1;
+    read = m.index;
 
     found.push({
       tag: m[1].toLowerCase(),
@@ -230,8 +277,7 @@ function elements(source, from = 0, to = source.length) {
       end: next,
       dynamic,
       literals: dynamic.match(LITERAL_NAME) ?? [],
-      content: end === -1 ? '' : rest.slice(0, end).replace(/<[^>]*>/g, ''),
-      classes: value !== undefined && !dynamic ? value.split(/\s+/).filter(Boolean) : [],
+      classes,
     });
     // Markup passed as a value: `icon={<i className="…" />}`.
     for (const [open, close] of code) found.push(...elements(source, open, close));
@@ -358,7 +404,7 @@ export function check(paths, manifest, stats = {}) {
       // MS004 — modifier without a block class on the SAME element. The DOM
       // is never walked upward: ancestry-based attachment wouldn't be
       // verifiable on a partial template.
-      if (modifiers.length > 0 && !hasBlock) {
+      if (modifiers.length > 0 && !hasBlock && !n.dynamic) {
         add('MS004', `"${modifiers.map((m) => m.name).join('", "')}" without a block class`);
       }
 
@@ -397,11 +443,13 @@ export function check(paths, manifest, stats = {}) {
         add('MS005b', `"ms-disabled" on <${n.tag}>`, 'use the "disabled" attribute');
       }
 
-      // MS008 — the tooltip pseudo-element isn't reliably exposed.
+      // MS008 — the tooltip pseudo-element isn't reliably exposed. Any other
+      // name does: text in a child tag, an image's `alt`, a `title`.
       if (
         /\bdata-ms-tooltip\b/.test(n.attrs) &&
-        !/\baria-label(ledby)?\s*=/.test(n.attrs) &&
-        n.content.trim() === ''
+        !/\baria-label(ledby)?\s*=|(?:^|[\s:])(?:title|alt)\s*=/.test(n.attrs) &&
+        !/\balt\s*=\s*(?:["']\s*[^\s"']|[^\s"'>])/.test(inside(source, n) ?? '') &&
+        (inside(source, n) ?? '').replace(/<[^>]*>/g, '').trim() === ''
       ) {
         add('MS008', 'tooltip without an accessible name', 'add "aria-label"');
       }

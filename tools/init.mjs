@@ -5,7 +5,7 @@
    project that already has its own AGENTS.md — never loses what the human
    wrote around it. */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AXES } from './grammar.mjs';
@@ -41,6 +41,21 @@ ${Object.entries(AXES).map(([axis, words]) => `- ${axis}: ${words.map((w) => `\`
 
 ${blocks.map((b) => `- \`${b.name}\`: ${b.description}`).join('\n')}`;
 
+/* Refused before anything is written: with a marker missing or repeated, there
+   is no telling where the generated text ends and the human's begins. */
+function assertMarkers(root, file) {
+  const path = join(root, file);
+  const text = existsSync(path) ? readFileSync(path, 'utf8') : '';
+  const [begins, ends] = [BEGIN, END].map((marker) => text.split(marker).length - 1);
+  if (begins === 0 && ends === 0) return;
+  if (begins === 1 && ends === 1 && text.indexOf(BEGIN) < text.indexOf(END)) return;
+  const e = new Error(
+    `${file}: expected one "${BEGIN}" followed by one "${END}".\nRestore or remove these markers, then run init again. Nothing was written.`,
+  );
+  e.usage = true;
+  throw e;
+}
+
 /* Replaces only what's between the markers. Appends a marker block to an
    existing file that doesn't have one yet, rather than overwriting it. */
 function upsertBlock(path, body) {
@@ -48,7 +63,7 @@ function upsertBlock(path, body) {
   const prior = existsSync(path) ? readFileSync(path, 'utf8') : '';
   const block = `${BEGIN}\n${body}\n${END}`;
 
-  const hasMarkers = prior.includes(BEGIN) && prior.includes(END);
+  const hasMarkers = prior.includes(BEGIN);
   const next = hasMarkers
     ? prior.slice(0, prior.indexOf(BEGIN)) + block + prior.slice(prior.indexOf(END) + END.length)
     : prior.trim()
@@ -83,8 +98,13 @@ ${rules}
 export function init(root = '.', manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'))) {
   const rules = body(manifest.filter((e) => e.kind === 'block'));
   const written = [];
-  if (upsertBlock(join(root, 'AGENTS.md'), rules)) written.push('AGENTS.md');
-  if (upsertBlock(join(root, 'CLAUDE.md'), '@AGENTS.md')) written.push('CLAUDE.md');
+  const [agents, claude] = ['AGENTS.md', 'CLAUDE.md'].map((file) => join(root, file));
+  assertMarkers(root, 'AGENTS.md');
+  assertMarkers(root, 'CLAUDE.md');
+  if (upsertBlock(agents, rules)) written.push('AGENTS.md');
+  // One may be a link to the other: the import would replace the rules.
+  const linked = existsSync(claude) && realpathSync(claude) === realpathSync(agents);
+  if (!linked && upsertBlock(claude, '@AGENTS.md')) written.push('CLAUDE.md');
   if (writeOwned(join(root, '.cursor/rules/minstyle.mdc'), cursorRule(rules))) {
     written.push('.cursor/rules/minstyle.mdc');
   }

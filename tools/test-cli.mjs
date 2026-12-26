@@ -41,6 +41,8 @@ write('notes/readme.txt', INVALID);
 write('empty.json', '[]');
 write('links/page.html', INVALID);
 symlinkSync(join(project, 'src'), join(project, 'links/folder'), 'junction');
+symlinkSync(join(project, 'src'), join(project, 'links/folder.html'), 'junction');
+symlinkSync(join(project, 'gone.html'), join(project, 'links/broken.html'));
 
 // [arguments, exit code, files that must be reported]
 const CASES = [
@@ -54,6 +56,9 @@ const CASES = [
   // An explicit manifest still wins over the packaged one.
   [['ok/a.html', '--manifest=empty.json'], 1, ['ok/a.html']],
   [['ok', '--manifest=missing.json'], 2, []],
+  // An option it doesn't know is refused, not ignored.
+  [['ok', '--manifest', 'empty.json'], 2, []],
+  [['ok', '--bogus'], 2, []],
 
   [['src/**/*.html'], 1, ['src/top.html', 'src/pages/deep.html']],
   [['./src/**/*.html'], 1, ['src/top.html', 'src/pages/deep.html']],
@@ -122,7 +127,9 @@ for (const [args, code] of USAGE) {
     failures.push(`${label}: expected the usage alone, on ${code === 0 ? 'stdout' : 'stderr'}`);
   }
 }
-if (existsSync(join(project, 'AGENTS.md'))) failures.push('minstyle init --help: wrote files');
+const elsewhere = spawnSync(process.execPath, [join(pkg, 'bin/minstyle.mjs'), 'init', 'some/dir'], { cwd: project });
+if (elsewhere.status !== 2) failures.push(`minstyle init some/dir: exit ${elsewhere.status}, expected 2`);
+if (existsSync(join(project, 'AGENTS.md'))) failures.push('minstyle init: wrote files when it should not');
 
 rmSync(project, { recursive: true, force: true });
 

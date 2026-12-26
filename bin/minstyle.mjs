@@ -19,8 +19,21 @@ if ([command, ...args].some((a) => a === '--help' || a === '-h')) {
   process.exit(0);
 }
 
+// An option ignored in silence reads as an option obeyed.
+const unexpected = args.find((a) => (command === 'init' ? true : a.startsWith('-') && !a.startsWith('--manifest=')));
+if (['init', 'check'].includes(command) && unexpected !== undefined) {
+  console.error(`unexpected argument: ${unexpected}\n\n${usage}`);
+  process.exit(2);
+}
+
 if (command === 'init') {
-  const written = init(process.cwd());
+  let written;
+  try {
+    written = init(process.cwd());
+  } catch (e) {
+    console.error(e.usage ? e.message : e);
+    process.exit(2);
+  }
   if (written.length) {
     console.log(`Wrote:\n${written.map((f) => `  ${f}`).join('\n')}`);
   } else {
@@ -39,10 +52,10 @@ if (command !== 'check') {
 const manifest =
   args.find((a) => a.startsWith('--manifest='))?.slice(11) ??
   fileURLToPath(new URL('../dist/minstyle.classes.json', import.meta.url));
-const targets = args.filter((a) => !a.startsWith('--'));
+const targets = args.filter((a) => !a.startsWith('-'));
 
 if (!existsSync(manifest)) {
-  console.error(`Manifest not found: ${manifest}\nRun "npm run manifest" first.`);
+  console.error(`manifest not found: ${manifest}`);
   process.exit(2);
 }
 

@@ -1,0 +1,11 @@
+{# <p class="ms-commented-out">Twig</p> #}
+{{-- <p class="ms-commented-out">Blade</p> --}}
+{{!-- <p class="ms-commented-out">Handlebars</p> --}}
+<%# <p class="ms-commented-out">ERB</p> %>
+<p class="ms-btn {% if a %}ms-wrong-twig{% else %}ms-wrong-else{% endif %}">a</p>
+<p class="ms-col-{% if a %}6{% else %}4{% endif %}">a name cut in two</p>
+<p class="{{#if a}}ms-wrong-handlebars{{/if}}">b</p>
+<p class="<% if a %>ms-wrong-erb<% end %>">c</p>
+<button class="ms-btn" data-ms-tooltip="Archive"><img src="a.svg" alt="Archive"></button>
+<button class="ms-btn" data-ms-tooltip="Archive" title="Archive"></button>
+<button class="ms-btn" data-ms-tooltip="Archive"><img src="a.svg" alt=""></button>
