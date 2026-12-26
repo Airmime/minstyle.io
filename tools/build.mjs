@@ -5,7 +5,7 @@ import { Features, bundle, browserslistToTargets } from 'lightningcss';
 
 /* Core budgets. Exceeding them fails the build.
 
-   Ten raises, paid for in features or fixes, never in comfort:
+   Twelve raises, paid for in features or fixes, never in comfort:
    25,000 → 32,000 once it became clear that at 25kB the core could only fit
    by giving up forced-contrast, switch RTL and link styling;
    32,000 → 44,000 absorbing the 12 blocks that had been reserved for 3.1;
@@ -28,13 +28,20 @@ import { Features, bundle, browserslistToTargets } from 'lightningcss';
    `ms-alert`, a footer in `ms-card`;
    61,000 → 67,000 (gzip 11,500 → 13,000) for five additions: `ms-dialog`, the
    tooltip, `ms-field-group`, the slider and file inputs, and rich items in
-   `ms-list`.
+   `ms-list`;
+   67,000 → 69,500 (gzip 13,000 → 13,200) for `ms-line`, redrawn: figures and
+   gridlines, labels that thin out instead of colliding, a marker under the
+   pointer, a stroke of constant width that prints, holds 3:1 in every intent
+   and follows the reading direction;
+   69,500 → 74,000 (gzip 13,200 → 14,200) for `ms-donut`, the third chart
+   form.
 
-   67kB is still 1.7 times lighter than V2 (115,266 B) for 39 blocks versus 12. It's a ceiling, not a target: the real figure prints on every build,
+   74kB is still 1.5 times lighter than V2 (115,266 B) for 40 blocks versus
+   12. It's a ceiling, not a target: the real figure prints on every build,
    and the gap to the ceiling is the margin 3.2 has to work with. It's never
    raised as a precaution — only on an overrun observed here. */
-const BUDGET_MIN = 67_000;
-const BUDGET_GZIP = 13_000;
+const BUDGET_MIN = 74_000;
+const BUDGET_GZIP = 14_200;
 
 const targets = browserslistToTargets(browserslist());
 

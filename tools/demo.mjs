@@ -367,10 +367,9 @@ const STYLES = `<style>
 /* A size container has no width of its own: it takes its specimen's. */
 .demo-specimen > .ms-menu { align-self: stretch; }
 .demo-specimen:has(.ms-progress) { min-inline-size: 7rem; }
-/* A chart's month labels are nowrap; below ~18rem two of them collide,
-   since the origin label pins to the leading edge with zero width to its
-   own segment (see ms-line/ms-bar in elements.css). */
-.demo-specimen:has(.ms-line), .demo-specimen:has(.ms-bar) { flex: 1 1 18rem; }
+/* A chart takes the width it's given and has none of its own. 18rem is also
+   where ms-bar's labels, which don't wrap, stop colliding. */
+.demo-specimen:has(.ms-line), .demo-specimen:has(.ms-bar), .demo-specimen:has(.ms-donut) { flex: 1 1 18rem; }
 .demo-specimen > * { margin-block: 0; }
 /* An article thumbnail lives in a grid track, never at the full 1024px
    width: at full width its image becomes a strip, and the block gets judged

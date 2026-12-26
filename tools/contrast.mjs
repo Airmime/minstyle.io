@@ -104,6 +104,28 @@ const checks = [
   { name: 'active tab / surface', fg: 'var(--ms-primary)', bg: 'var(--ms-surface)', threshold: NON_TEXT_THRESHOLD },
   { name: 'active tab / bg-subtle', fg: 'var(--ms-primary)', bg: 'var(--ms-bg-subtle)', threshold: NON_TEXT_THRESHOLD },
 
+  /* A line chart's stroke, on every surface it can be laid on. Read on the
+     block itself: `--_ln` is its own, and the formula taken in isolation
+     would miss a wiring mistake. */
+  ...['primary', ...INTENTIONS, 'gradient'].flatMap((i) => [...SURFACES, 'surface-hover'].map((s) => ({
+    name: `line ${i} / ${s}`,
+    class: `ms-line ms-${i}`,
+    fg: 'var(--_ln)',
+    bg: `var(--ms-${s})`,
+    threshold: NON_TEXT_THRESHOLD,
+  }))),
+
+  /* A donut's shades, from the first share to the sixth. `--_c` lives on the
+     row, so the probe is a cell of a real chart. */
+  ...['primary', ...INTENTIONS, 'gradient'].flatMap((i) => SURFACES.flatMap((s) => [1, 6].map((row) => ({
+    name: `donut ${i}, share ${row} / ${s}`,
+    class: `ms-donut ms-${i}`,
+    row,
+    fg: 'var(--_c)',
+    bg: `var(--ms-${s})`,
+    threshold: NON_TEXT_THRESHOLD,
+  })))),
+
   // Background utilities, measured on the real class rather than the
   // formula. It's the only way to catch a wiring mistake: a class pointing
   // at the wrong token would produce a wrong ratio here, while the formula
@@ -194,9 +216,16 @@ const measure = (list) => {
   // a trap that applies here too, not only on mode
   // change.
   const probes = list.map((c) => {
-    const node = document.createElement('div');
-    if (c.class) node.className = c.class;
-    else node.style.color = c.fg;
+    let node = document.createElement('div');
+    if (c.row) {
+      const table = document.createElement('table');
+      table.className = c.class;
+      const body = table.createTBody();
+      for (let i = 0; i < 6; i++) body.insertRow().insertCell();
+      document.body.append(table);
+      node = body.rows[c.row - 1].cells[0];
+    } else if (c.class) node.className = c.class;
+    if (c.fg) node.style.color = c.fg;
 
     // The background is carried by a separate probe: on a transparent
     // variant, `background-color` says nothing about what's actually seen.

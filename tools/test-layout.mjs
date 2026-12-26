@@ -333,6 +333,133 @@ for (const scheme of ['light', 'dark']) {
   expect(`${scheme}: a checked radio stands out in every intent`, low.length === 0, JSON.stringify(low));
 }
 
+/* A line chart is a table: its geometry is only CSS, and depends on the number
+   of rows as much as on the width. */
+console.log('\nms-line — the line joins the dots, the text never collides');
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+  'August', 'September', 'October', 'November', 'December'];
+const line = (points, modifiers = '') => {
+  const values = Array.from({ length: points }, (_, i) => ((i * 37) % 100) / 100);
+  return `<table class="ms-line ${modifiers}"><caption>Orders</caption><tbody>${values.map((value, i) =>
+    `<tr style="--ms-from: ${values[i - 1] ?? value}; --ms-to: ${value}"><th scope="row">${MONTHS[i % 12]}</th><td>1,${100 + i}</td></tr>`,
+  ).join('')}</tbody></table>`;
+};
+
+for (const dir of ['ltr', 'rtl']) {
+  await render(`<div dir="${dir}" style="width: 400px">${line(7)}</div>`);
+  const gap = await page.evaluate(() => {
+    const place = (host, pseudo) => {
+      const style = getComputedStyle(host, pseudo);
+      const row = host.closest('tr').getBoundingClientRect();
+      const px = (name) => parseFloat(style[name]);
+      const { a, b, f } = new DOMMatrix(style.transform);
+      return { x: row.left + px('left') + px('width') / 2, y: row.top + px('top') + 4 + f, half: px('width') / 2 - 4, a, b };
+    };
+    const rows = [...document.querySelectorAll('tbody tr')];
+    const dots = rows.map((row) => place(row.cells[0], '::after'));
+    return Math.max(...rows.slice(1).flatMap((row, i) => {
+      const bar = place(row, '::after');
+      const ends = [dots[i], dots[i + 1]].sort((p, q) => p.x - q.x);
+      return ends.map((dot, side) => {
+        const reach = side ? bar.half : -bar.half;
+        return Math.hypot(bar.x + reach * bar.a - dot.x, bar.y + reach * bar.b - dot.y);
+      });
+    }));
+  });
+  expect(`${dir}: every segment ends on two dots`, gap <= 1, `${gap}px off`);
+}
+
+for (const width of [288, 640]) {
+  const wrong = [];
+  for (const points of [2, 6, 7, 12, 24, 30, 31, 52, 90]) {
+    await render(`<div style="width: ${width}px">${line(points)}</div>`);
+    const read = await page.evaluate(() => {
+      const range = document.createRange();
+      const rows = [...document.querySelectorAll('tbody tr')];
+      // What's visible of a cell's text. A figure too wide for its room wraps below its own box.
+      const seen = (cell) => {
+        const { overflowX, opacity } = getComputedStyle(cell);
+        range.selectNodeContents(cell);
+        const text = range.getBoundingClientRect();
+        const box = cell.getBoundingClientRect();
+        if (opacity === '0' || text.top >= box.bottom - 1) return [];
+        return [overflowX === 'visible' ? [text.left, text.right]
+          : [Math.max(text.left, box.left), Math.min(text.right, box.right)]];
+      };
+      const overlap = (cells) => Math.max(0, ...cells.slice(1).map(([start], i) => cells[i][1] - start));
+      const [labels, figures] = [0, 1].map((k) => rows.flatMap((row) => seen(row.cells[k])));
+      return { labels: labels.length, overlap: Math.max(overlap(labels), overlap(figures)), last: seen(rows.at(-1).cells[1]).length };
+    });
+    if (read.overlap > 1 || read.labels < 2 || !read.last) wrong.push(`${points} points: ${JSON.stringify(read)}`);
+  }
+  expect(`${width}px: from 2 to 90 points, no text overlaps and the last figure is there`, wrong.length === 0, wrong.join(', '));
+}
+
+await render(`<div id="box" style="width: 288px; overflow-x: auto">${line(30)}</div>`);
+const marker = [];
+for (const n of [1, 2, 15, 29, 30]) {
+  const row = page.locator(`tbody tr:nth-child(${n})`);
+  const { x, y, width } = await row.boundingBox();
+  await page.mouse.move(x + width / 2, y + 20);
+  marker.push(await row.evaluate((tr) => [...tr.cells].every((cell) => getComputedStyle(cell).opacity === '1')
+    && document.querySelector('#box').scrollWidth <= 288));
+}
+await page.mouse.move(0, 0);
+expect('30 points: each one shows its label and figure under the pointer, without a scrollbar', marker.every(Boolean), marker.join(' / '));
+
+await render(`<div style="display: flex"><div>${line(30).replace('<caption>', '<caption class="ms-sr-only">')}</div></div>`);
+const alone = await page.evaluate(() => document.querySelector('table').offsetWidth);
+expect('a parent that shrinks to fit neither hides nor stretches it', alone >= 100 && alone <= 200, `${alone}px`);
+
+/* A share starts where the previous ones end, and only layout knows where that
+   is: the angle is read back from the measuring cell. */
+console.log('\nms-donut — the shares follow one another around the ring');
+const donut = (shares) => `<table class="ms-donut"><caption>Traffic</caption><tbody>${shares.map((share, i) =>
+  `<tr style="--ms-value: ${share}"><th scope="row">Source ${i + 1}</th><td>${share}</td></tr>`,
+).join('')}</tbody><tfoot><tr><th scope="row">Visits</th><td>12,480</td></tr></tfoot></table>`;
+
+for (const dir of ['ltr', 'rtl']) {
+  for (const width of [288, 640]) {
+    const wrong = [];
+    for (const shares of [[1], [0.62, 0.38], [0.6, 0, 0.4], [0.46, 0.28, 0.16, 0.1], [0.34, 0.22, 0.16, 0.12, 0.09, 0.07], [0.32, 0.21, 0.09], [0.3, 0.2, 0.2, 0.1, 0.1, 0.05, 0.05]]) {
+      await render(`<div id="box" dir="${dir}" style="width: ${width}px; overflow-x: auto">${donut(shares)}</div>`);
+      const { angles, scroll, apart } = await page.evaluate(() => {
+        const table = document.querySelector('table');
+        const cells = [...table.tBodies[0].rows].slice(0, 6).map((row) => row.cells[1]);
+        const [body, foot] = [cells[0], table.tFoot].map((node) => node.getBoundingClientRect());
+        const ring = parseFloat(getComputedStyle(cells[0], '::before').width);
+        const center = foot.left + foot.width / 2;
+        return {
+          angles: cells.map((cell) => parseFloat(getComputedStyle(cell, '::before').rotate)),
+          scroll: document.querySelector('#box').scrollWidth,
+          // The legend is beside the ring, or under it, never on it.
+          apart: body.top >= foot.bottom || body.left >= center + ring / 2 || body.right <= center - ring / 2,
+        };
+      });
+      let sum = 0;
+      const off = Math.max(...angles.map((angle, i) => {
+        const middle = 360 * (sum + shares[i] / 2);
+        sum += shares[i];
+        return Math.abs(angle - middle);
+      }));
+      if (!(off <= 1) || scroll > width || !apart) wrong.push(`${shares}: ${off}deg off, ${scroll}px wide, apart: ${apart}`);
+    }
+    expect(`${dir}, ${width}px: every arc is in its place, the legend clear of the ring`, wrong.length === 0, wrong.join(' | '));
+  }
+}
+
+await render(donut([0.46, 0.28, 0.16, 0.1]));
+const hit = await page.evaluate(() => {
+  const ring = document.querySelector('tfoot').getBoundingClientRect();
+  const [x, y] = [ring.left + ring.width / 2, ring.top + ring.height / 2];
+  return [0.23, 0.6, 0.82, 0.95].map((turn) => {
+    const reach = ring.width * 0.43;
+    const node = document.elementFromPoint(x + reach * Math.sin(2 * Math.PI * turn), y - reach * Math.cos(2 * Math.PI * turn));
+    return node?.closest('tbody tr')?.rowIndex;
+  });
+});
+expect('pointing at an arc finds its row', hit.join() === '0,1,2,3', hit.join());
+
 await browser.close();
 
 if (failures.length > 0) {

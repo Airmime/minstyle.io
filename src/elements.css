@@ -37,7 +37,7 @@
    --------------------------------------------------------------------------- */
 
 .ms-btn, .ms-badge, .ms-alert, .ms-switch, .ms-quote, .ms-progress, .ms-spinner,
-.ms-price, .ms-gauge, .ms-line, .ms-bar {
+.ms-price, .ms-gauge, .ms-line, .ms-bar, .ms-donut {
   --_i: var(--ms-primary);
   --_i-text: oklch(from var(--_i) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h);
   --_on: oklch(from color(from var(--_i) xyz-d65 y y y) clamp(0, (0.5655 - l) * 1e5, 1) 0 0);
@@ -770,26 +770,22 @@
    figures; CSS enabled, the same markup becomes a plotted line. No
    <canvas>-based chart keeps that promise.
 
-   Each <td> carries two values normalized from 0 to 1: `--ms-from`,
-   the previous point's value, and `--ms-to`, its own — the one the cell's
-   figure states in plain text. The segment is thus described entirely by
-   the cell, without CSS ever needing to look at its neighbor: no indexed
-   rule, hence no cap on the number of points. */
+   Each <tr> is a point. It carries two values normalized from 0 to 1:
+   `--ms-from`, the previous point's value, and `--ms-to`, its own — the one
+   the cell's figure states in plain text. The segment is thus described
+   entirely by its row, without CSS ever needing to look at its neighbor: no
+   rule per point, hence no cap on their number. */
 
-/* The box and the caption are the same for ms-bar, further down. */
-.ms-line, .ms-bar {
+/* The box and the caption are shared with ms-bar and ms-donut, further down. */
+.ms-line, .ms-bar, .ms-donut {
   --_k: 1;
 
   display: block;
   inline-size: 100%;
-  /* The bottom space belongs to the labels, taken out of the plotted
-     line. */
-  padding-block-end: 1.5em;
   color: var(--ms-text-muted);
-  font-size: calc(var(--ms-text-xs) * var(--_k));
 }
 
-.ms-line caption, .ms-bar caption {
+.ms-line caption, .ms-bar caption, .ms-donut caption {
   /* The table itself is `display: block` above, so it never establishes a
      table formatting context — a `table-caption` box left over from the UA
      stylesheet then has no table to size itself against, and Chrome shrinks
@@ -800,143 +796,252 @@
   text-align: start;
 }
 
+.ms-line {
+  /* A multiple of 4px: every gridline lands on a whole pixel, at any size. */
+  --_h: round(calc(8rem * var(--_k)), 4px);
+  /* A 2px stroke is a graphic, held to 3:1 where a text is held to 4.5:1:
+     the limits of `--_i-text`, relaxed by the difference. Among our intents,
+     only amber and the gradient's coral move, on a light page. */
+  --_ln: oklch(from var(--_i) clamp(var(--ms-i-text-min) - 0.165, l, var(--ms-i-text-max) + 0.165) c h);
+  --_arc-from: var(--_i);
+
+  /* Contained both ways. The marker of a narrow column is wider than the
+     column, and never gives the page a scrollbar. The chart takes the width
+     it's given, however many points it has: in a parent that shrinks to fit,
+     it's as wide as it is tall, neither endless nor gone. */
+  contain: layout inline-size;
+  contain-intrinsic-inline-size: var(--_h);
+}
+
+.ms-line, .ms-donut {
+  /* The drawing shrinks with the Size axis, the text stops at 12px. */
+  font-size: calc(var(--ms-text-xs) * max(1, var(--_k)));
+  /* Without this, Chrome prints ms-line's area as a solid white box, over the
+     dots. */
+  print-color-adjust: exact;
+}
+
+/* Column headers say what the caption already says: kept for a screen reader,
+   out of the plot. */
+.ms-line thead, .ms-donut thead { position: absolute; clip-path: inset(50%); }
+
 .ms-line tbody {
   display: flex;
-  align-items: stretch;
-  block-size: calc(8rem * var(--_k));
-  border-block-end: var(--ms-border-width) solid var(--ms-border);
+  block-size: var(--_h);
+  margin-block-end: calc(2lh + 0.25em);
+  border-block-end: 1px solid var(--ms-border-strong);
+  background-image: repeating-linear-gradient(var(--ms-border) 0 1px, #0000 0 calc(var(--_h) / 4));
 }
 
-/* `min-inline-size: 0` disarms a flex item's automatic minimum size:
-   without it, no cell shrinks below the width of its own digits. The
-   origin point, meant to be zero-width, was measuring the width of
-   "1,240" — and the line started with a plateau that doesn't exist. */
-.ms-line tr {
+/* Equal columns, one per point, the point in the middle: every label has the
+   same room, the first and the last included.
+
+   The column is a query container, for two reasons. `100cqi` gives the line
+   the distance between two points, and its width decides how many labels are
+   written: it already accounts for the number of points AND the space given
+   to the chart. */
+.ms-line tbody tr {
+  /* Out of range, a value stops at the edge of the plot; without
+     `--ms-from`, the segment is flat instead of starting from zero. */
+  --_v: clamp(0, var(--ms-to, 0), 1);
+  --_l: clamp(0, var(--ms-from, var(--ms-to, 0)), 1);
+  --_r: var(--_v);
+  --_y: calc((1 - (var(--_l) + var(--_r)) / 2) * var(--_h));
+  --_dy: calc((var(--_l) - var(--_r)) * var(--_h));
+  --_t: atan2(var(--_dy), 100cqi);
+
   position: relative;
-  display: block;
+  display: grid;
   flex: 1 1 0;
+  grid-template-columns: 100%;
+  grid-auto-rows: 1lh;
+  justify-content: center;
   min-inline-size: 0;
+  padding-block-start: calc(var(--_h) + 0.25em);
+  container-type: inline-size;
 }
 
-/* The first row is the origin point, not a segment: nothing precedes its
-   value. Its width is removed — its line disappears, its label stays, and
-   n points correctly give n-1 segments. One rule, not one per point. */
-.ms-line tr:first-child { flex: 0 0 0; }
+/* An angle is physical. In RTL the previous point sits on the right, so the
+   two ends trade places. */
+[dir="rtl"] .ms-line tbody tr {
+  --_l: var(--_v);
+  --_r: clamp(0, var(--ms-from, var(--ms-to, 0)), 1);
+}
 
-/* The label leaves the plotted line: in flow, it would push the cell and
-   distort the height, which IS the chart's scale.
+/* The three marks: area, line, dot. The first row has nothing before it, so
+   n points give n-1 segments.
 
-   It aligns to the trailing edge, because that's where the point the cell
-   describes actually sits — aligning it to the start offset it by a full
-   cell, and the last point ended up with no label under it. */
-.ms-line th {
+   Line and dot are painted with a border: a border survives forced colors
+   and print, where a background doesn't. The excess is cut with `clip-path`,
+   which isn't rounded to the pixel as a box is — line and dots stay aligned. */
+.ms-line tbody tr + tr::before, .ms-line tbody tr + tr::after, .ms-line tbody th::after {
+  content: "";
   position: absolute;
-  inset-block-start: 100%;
-  inset-inline-end: 0;
+  border: 4px solid var(--_ln);
+  pointer-events: none;
+}
+
+/* A bar as long as the segment, turned to its angle: 2px thick whatever the
+   slope, its round ends make the joints. The height is in the transform: an
+   offset is rounded to the pixel, and the joints would show a step. */
+.ms-line tbody tr + tr::after {
+  inset-block-start: -4px;
+  inset-inline-start: calc(hypot(100cqi, var(--_dy)) / -2 - 4px);
+  inline-size: calc(hypot(100cqi, var(--_dy)) + 8px);
+  clip-path: inset(3px round 1px);
+  transform: translateY(var(--_y)) rotate(var(--_t));
+}
+
+/* The dot belongs to the label: where a label is thinned out, so is its dot. */
+.ms-line tbody th::after {
+  inset-block-start: calc((1 - var(--_v)) * var(--_h) - 4px);
+  inset-inline-start: calc(50% - 4px);
+  clip-path: circle(3px);
+}
+
+/* The area fades toward the base; its top edge is a gradient's, turned to the
+   same angle and hidden under the line. A slanted `clip-path` left a hairline
+   at every point on fractional pixel ratios: only its vertical edges are cut
+   that way, and two neighbors then join exactly. */
+.ms-line tbody tr + tr::before {
+  inset-block-start: 0;
+  inset-inline: calc(-50% - 2px) calc(50% - 2px);
+  block-size: var(--_h);
+  border: 0;
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--_i) 11%, #0000),
+    color-mix(in oklab, var(--_arc-from) 5%, #0000) 50%,
+    #0000
+  );
+  clip-path: inset(0 2px);
+  mask-image: linear-gradient(
+    calc(180deg + var(--_t)),
+    #0000 calc(50% + (var(--_y) - var(--_h) / 2) * cos(var(--_t))),
+    #000 0
+  );
+}
+
+/* Under the plot, the table itself: the label, then the figure. A label longer
+   than its room ends in an ellipsis. The room is the column, plus `--_o` on
+   either side when the neighbors leave theirs empty; at both ends it all goes
+   inward. */
+.ms-line tbody tr > * {
+  --_o: 0%;
+
+  padding: 0 0.125em;
+  overflow: hidden;
   font-weight: var(--ms-weight-normal);
+  text-align: center;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Except the first, whose trailing edge is the chart's leading edge:
-   aligned there, it would overflow entirely to the left of the plot. */
-.ms-line tr:first-child th { inset-inline: 0 auto; }
+.ms-line tbody th { display: block; }
 
-/* The point's dot. It's carried by the ROW, not the cell, which is cut
-   with `clip-path`: a dot placed there would be sliced in two by the very
-   edge it needs to mark. That's what requires `--ms-to` to be written on
-   the `<tr>` — the `<td>` inherits it.
+/* A figure is never cut: "1,2…" would be a false one. The first pseudo-element
+   fills the first line, so a figure wider than its room wraps to a second one,
+   which isn't shown. Both push it to the center when there's room. Digits of
+   equal width, so that figures of equal length fit, or don't, together. */
+.ms-line tbody td {
+  display: flex;
+  flex-wrap: wrap;
+  padding-inline: 0.25em;
+  color: var(--ms-text);
+  font-variant-numeric: tabular-nums;
+}
 
-   It also does the line a favor: the line itself is offset vertically by
-   2px, so its apparent thickness thins as the slope steepens, and the
-   change shows at the joint between two segments of different tilts. The
-   dot lands exactly on top of it. */
-.ms-line tr::after {
-  content: "";
-  position: absolute;
-  inset-block-start: calc(100% - var(--ms-to, 0) * 100% - 3px);
-  inset-inline-end: -3px;
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: var(--ms-radius-full);
-  background-color: var(--_i);
-  background-image: var(--_fill-img);
-  /* A later row's line (its `td::after`) sits after an earlier row's dot in
-     DOM order, so without this it paints over the dot it passes through. */
+.ms-line tbody td::before, .ms-line tbody td::after { content: ""; flex: 1; }
+.ms-line tbody td::before { block-size: 1lh; }
+
+/* Short figures are all printed. When they get too long for their column, one
+   in two is, in order: every other one, counted from the last, has more
+   room. */
+.ms-line tbody :where(tr:nth-last-child(2n + 1)) td { --_o: -33%; }
+
+.ms-line tbody :where(tr + tr:not(:last-child)) > * { margin-inline: var(--_o); }
+.ms-line tbody :where(tr:first-child) th { margin-inline-end: calc(2 * var(--_o)); }
+.ms-line tbody :where(tr:last-child) th { margin-inline-start: calc(2 * var(--_o)); }
+
+/* The two ends print their figure whatever its width, inside the plot's
+   edges: the last one is the news. */
+.ms-line tbody :where(tr:first-child:nth-last-child(2n + 1), tr:last-child) td {
+  flex-wrap: nowrap;
+  padding: 0;
+  overflow: visible;
+}
+
+.ms-line tbody tr:first-child { justify-content: start; }
+.ms-line tbody tr:last-child, .ms-line tbody tr:last-child td { justify-content: end; }
+
+/* Columns too narrow for a label: one point in three keeps its label, figure
+   and dot — a quarter on a chart of months — then one in nine, then one in 27.
+   Always counted from the last point, the one being read. The others are
+   transparent, not removed: a screen reader still goes through every row. */
+@container (inline-size < 2.5em) {
+  .ms-line tbody tr > * { --_o: -65%; }
+  .ms-line tbody :where(tr:nth-last-child(9n + 1):not(:nth-child(4))) td { --_o: -140%; }
+  .ms-line tbody :where(tr:first-child) td { flex-wrap: nowrap; padding: 0; overflow: visible; }
+  .ms-line tbody :where(tr:first-child) th { text-align: start; }
+  .ms-line tbody :where(tr:last-child) th { text-align: end; }
+  .ms-line tbody tr:not(:nth-last-child(3n + 1)) > * { opacity: 0; }
+}
+
+@container (inline-size < 1.3em) {
+  .ms-line tbody tr > * { --_o: -250%; }
+  .ms-line tbody tr:not(:nth-last-child(9n + 1)) > * { opacity: 0; }
+}
+
+@container (inline-size < 0.5em) {
+  .ms-line tbody tr > * { --_o: -850%; }
+  .ms-line tbody tr:not(:nth-last-child(27n + 1)) > * { opacity: 0; }
+}
+
+/* The point under the pointer: a vertical hairline, and its label and figure
+   in the colors of a tooltip, on the axis. The two cells share a column as
+   wide as the larger one, and the label's box is drawn behind both. */
+.ms-line tbody tr:is(:hover, :focus-within) {
   z-index: 1;
+  grid-template-columns: max-content;
+  background: linear-gradient(var(--ms-border-strong) 0 0) 50% 0 / 1px var(--_h) no-repeat;
 }
 
-/* The cell is the area under the segment: a trapezoid whose two top
-   corners are the two values. Its pseudo-element is the line itself — a
-   2px parallelogram running along the hypotenuse.
-
-   Two separate cuts, rather than one cut overlaid by a second: the overlay
-   approach left a hairline at each vertical edge, where the two polygons'
-   anti-aliasing didn't land on the same sub-pixel. A seam at every point,
-   visible on a chart with dozens of them.
-
-   The 1px overhang on each side targets the same flaw: the polygon's
-   vertical edges extend past the cell, so it's the box — pixel-accurate,
-   without anti-aliasing — that bounds the fill, and two neighboring cells
-   join without a seam. It costs a 2px flat spot at the top of each point,
-   which the line's thickness covers. */
-.ms-line td {
-  position: relative;
-  display: block;
-  block-size: 100%;
-  /* A flat fill under the curve makes it heavier and highlights the cut.
-     The gradient fades toward the base: every cell has the same height, so
-     the same gradient, and nothing shows at their seams. */
-  background-image: linear-gradient(color-mix(in oklab, var(--_i) 16%, var(--ms-bg)), #0000);
-  clip-path: polygon(
-    -0.5px calc(100% - var(--ms-from, 0) * 100%),
-    calc(100% + 0.5px) calc(100% - var(--ms-to, 0) * 100%),
-    calc(100% + 0.5px) 100%,
-    -0.5px 100%
-  );
-  /* The value stays in the accessibility tree, and disappears from the
-     screen: a figure placed in the middle of the line would be illegible
-     over the fill. */
-  color: transparent;
+.ms-line tbody tr:is(:hover, :focus-within) > * {
+  margin: 0;
+  padding-inline: 0.5em;
+  overflow: visible;
+  color: var(--ms-bg);
+  text-align: center;
+  opacity: 1;
 }
 
-.ms-line td::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-color: var(--_i);
-  clip-path: polygon(
-    -0.5px calc(100% - var(--ms-from, 0) * 100%),
-    calc(100% + 0.5px) calc(100% - var(--ms-to, 0) * 100%),
-    calc(100% + 0.5px) calc(100% - var(--ms-to, 0) * 100% + 2px),
-    -0.5px calc(100% - var(--ms-from, 0) * 100% + 2px)
-  );
+.ms-line tbody tr:is(:hover, :focus-within) > th {
+  block-size: 2lh;
+  /* Only seen in forced colors, where the background goes. */
+  outline: 1px solid transparent;
+  border-radius: var(--ms-radius-sm);
+  background: var(--ms-text);
 }
 
-/* Under forced colors, neither `clip-path` nor `color-mix` is guaranteed:
-   only a solid rectangle or nothing would remain. We hand the table back
-   its native display — and the information is entirely there, since it
-   never left the HTML. It's the fallback this structural choice offers for
-   free. */
-@media (forced-colors: active) {
-  .ms-line, .ms-line tbody, .ms-line tr, .ms-line td { display: revert; }
-
-  .ms-line tbody { block-size: auto; }
-
-  .ms-line td {
-    clip-path: none;
-    background: none;
-    color: CanvasText;
-  }
-
-  .ms-line td::after, .ms-line tr::after { display: none; }
-  .ms-line th { position: static; }
+/* Where columns are narrow the box is wider than its own: the labels it would
+   half cover step aside, their dots stay. */
+@container (inline-size < 2.5em) {
+  .ms-line tbody:has(tr:is(:hover, :focus-within)) tr:not(:hover, :focus-within) > * { color: transparent; }
 }
+
+/* A linked label would keep its own color, and vanish on that box. */
+.ms-line a { color: inherit; }
 
 /* ---- ms-bar — the bar chart, under the same contract as ms-line.
 
    One value per category, normalized from 0 to 1, carried by
    `--ms-value` on the <td>: the bar has no neighbor to consult, unlike
    ms-line's segment, so the value stays on the cell that describes it. */
+
+.ms-bar {
+  /* The bottom space belongs to the labels, taken out of the bars. */
+  padding-block-end: 1.5em;
+  font-size: calc(var(--ms-text-xs) * var(--_k));
+}
 
 .ms-bar tbody {
   display: flex;
@@ -990,4 +1095,215 @@
   }
 
   .ms-bar th { position: static; }
+}
+
+/* ---- ms-donut — the parts of a whole, two to six of them.
+
+   Same contract as the two charts above: a <table>, one row per share, and
+   on the <tr> a single number from 0 to 1, `--ms-value` — the share the row
+   is about. The figure stays in plain text in the cell, and a <tfoot> puts
+   the total in the middle.
+
+   One number isn't enough to draw an arc, which starts where the previous
+   ones end, and CSS doesn't add up values from one row to the next. Layout
+   does. Every row leaves behind a float as wide as its share, the floats
+   line up, and a cell that has to stay clear of them takes what's left: its
+   width gives the sum, and `cqi` reads it. */
+
+.ms-donut {
+  --_a: 0;
+  --_n: 0;
+  --_d: calc(8rem * var(--_k));
+  /* Ring, gap and legend make 26em. Narrower than that, the legend goes
+     under the ring: see the container query at the end. */
+  --_t: calc(24em - var(--_d));
+
+  display: grid;
+  container-type: inline-size;
+  contain-intrinsic-inline-size: var(--_t);
+}
+
+/* `--_n` is the index of the last row, `--_a` the row's own, both from zero
+   and both stopping at five: past six shares, nobody reads a ring. */
+.ms-donut:has(tr:nth-child(2)) { --_n: 1; }
+.ms-donut:has(tr:nth-child(3)) { --_n: 2; }
+.ms-donut:has(tr:nth-child(4)) { --_n: 3; }
+.ms-donut:has(tr:nth-child(5)) { --_n: 4; }
+.ms-donut:has(tr:nth-child(6)) { --_n: 5; }
+.ms-donut tr:nth-child(2) { --_a: 1; }
+.ms-donut tr:nth-child(3) { --_a: 2; }
+.ms-donut tr:nth-child(4) { --_a: 3; }
+.ms-donut tr:nth-child(5) { --_a: 4; }
+.ms-donut tr:nth-child(n + 6) { --_a: 5; }
+
+/* The legend and the total share one grid cell, and `--_y` centers the ring
+   on the legend: it's the distance from the first line down to the top of
+   the ring, negative when the ring is the taller of the two. */
+.ms-donut tbody, .ms-donut tfoot {
+  --_y: calc((var(--_n) + 1) * 1em - var(--_d) / 2);
+
+  position: relative;
+  grid-area: 2 / 1;
+}
+
+.ms-donut tbody {
+  --_x: calc(var(--_t) + 2em);
+
+  inline-size: var(--_t);
+  min-block-size: var(--_d);
+  margin-inline-start: calc(var(--_d) + 2em);
+  padding-block-start: max(0px, -1 * var(--_y));
+}
+
+.ms-donut tbody tr {
+  /* Out of range, a share stops at the full ring. */
+  --_v: clamp(0, var(--ms-value, 0), 1);
+
+  /* One hue, in as many shades as there are rows: from the one that stands
+     out most against the page to the last that keeps 3:1 with it. The limits
+     of `--_i-text` tell a light page from a dark one, so a single formula
+     serves both. The chroma is held where sRGB can still show it: clipped,
+     two neighboring shades would come out alike. */
+  --_p: calc(var(--_a) / max(1, var(--_n)));
+  --_l: calc(
+    (1 - var(--_p)) * clamp(var(--ms-i-text-min) + 0.18, l, var(--ms-i-text-max) - 0.185)
+    + var(--_p) * (0.625 - 0.076 * var(--ms-i-text-min))
+  );
+  --_c: oklch(from var(--_i) var(--_l) min(c, var(--_l) * 0.36, (1 - var(--_l)) * 0.6) h);
+
+  display: block;
+  block-size: 2em;
+}
+
+/* The float: as wide as the share, as tall as the rows still to come. */
+.ms-donut tbody tr::after {
+  content: "";
+  float: inline-start;
+  inline-size: calc(var(--_v) * 8em);
+  block-size: calc((var(--_n) - var(--_a)) * 2em);
+}
+
+.ms-donut tr > * {
+  padding: 0;
+  font-weight: var(--ms-weight-normal);
+  line-height: 2em;
+  white-space: nowrap;
+}
+
+.ms-donut td { color: var(--ms-text); font-variant-numeric: tabular-nums; }
+
+/* The label is out of flow, or the floats would push it aside. */
+.ms-donut tbody th {
+  position: absolute;
+  z-index: 1;
+  max-inline-size: calc(var(--_t) - 4.5em);
+  padding-inline-end: 0.4em;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+}
+
+/* The key is a border, like the arcs: borders survive printing and forced
+   colors, where a background doesn't. */
+.ms-donut tbody th::before {
+  content: "";
+  display: inline-block;
+  margin-inline-end: 0.7em;
+  border: 0.4em solid var(--_c);
+  border-radius: 0.2em;
+  vertical-align: -0.05em;
+}
+
+/* The measuring cell. `flow-root` is what keeps it clear of the floats. */
+.ms-donut tbody td {
+  position: relative;
+  display: flow-root;
+  container-type: inline-size;
+  text-align: end;
+}
+
+/* The whole, in a pale ring: what the shares leave uncovered shows, instead
+   of being stretched to 100%. A shadow, so that under forced colors it goes
+   away and the ring stays open. */
+.ms-donut tbody::before, .ms-donut tbody td::before {
+  content: "";
+  position: absolute;
+  box-sizing: border-box;
+  inset-inline-end: var(--_x);
+  inline-size: var(--_d);
+  block-size: var(--_d);
+  margin-block-start: calc(var(--_y) - var(--_a) * 2em);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 calc(var(--_d) * 0.15) var(--ms-surface-hover);
+}
+
+/* The share: the same ring, turned to the middle of its arc, then cut to a
+   wedge of `--_h` on either side.
+
+   The wedge is pushed outward so that each of its edges moves back by 1px:
+   the 2px gap has parallel sides, and it's what tells two shares apart,
+   their shades alone being too close for that. The push has a ceiling, or a
+   share of half a percent would vanish. `sin()` has a floor, because a full
+   ring asks for the sine of 180deg, which rounding can bring below zero. */
+.ms-donut tbody td::before {
+  --_h: calc(180deg * var(--_v));
+  --_cy: calc(50% - min(1px / max(0.01, sin(var(--_h))), 20%));
+
+  border: calc(var(--_d) * 0.15) solid var(--_c);
+  box-shadow: none;
+  rotate: calc(360deg * tan(atan2(var(--_t) - 100cqi, 8em)) + var(--_h));
+  clip-path: polygon(
+    50% var(--_cy),
+    calc(50% - 200% * sin(var(--_h))) calc(var(--_cy) - 200% * cos(var(--_h))),
+    calc(50% - 200% * sin(var(--_h) / 3)) calc(var(--_cy) - 200% * cos(var(--_h) / 3)),
+    calc(50% + 200% * sin(var(--_h) / 3)) calc(var(--_cy) - 200% * cos(var(--_h) / 3)),
+    calc(50% + 200% * sin(var(--_h))) calc(var(--_cy) - 200% * cos(var(--_h)))
+  );
+  transition: scale var(--ms-duration);
+}
+
+/* From the seventh row on, a share is listed and not drawn: it belongs to
+   the pale part. */
+.ms-donut tbody tr:nth-child(n + 7) :is(th, td)::before { visibility: hidden; }
+
+/* Pointing at an arc finds its label, and the other way around: the clip
+   also bounds what the pointer can hit. */
+.ms-donut tbody tr:is(:hover, :focus-within) {
+  margin-inline: -0.5em;
+  padding-inline: 0.5em;
+  border-radius: var(--ms-radius-sm);
+  background: var(--ms-surface-hover);
+}
+
+.ms-donut tbody tr:is(:hover, :focus-within) td::before { scale: 1.07; }
+
+/* The total covers the ring, so it lets the pointer through, its text
+   aside. */
+.ms-donut tfoot {
+  display: grid;
+  place-content: center;
+  inline-size: var(--_d);
+  block-size: var(--_d);
+  margin-block-start: max(0px, var(--_y));
+  pointer-events: none;
+}
+
+.ms-donut tfoot tr { display: grid; justify-items: center; }
+
+.ms-donut tfoot tr > * { line-height: 1.5; pointer-events: auto; }
+
+.ms-donut tfoot td {
+  order: -1;
+  font-size: max(1em, var(--ms-text-lg) * var(--_k));
+  font-weight: var(--ms-weight-semibold);
+}
+
+@container (inline-size < 26em) {
+  .ms-donut tbody, .ms-donut tfoot {
+    --_y: calc(-2em - var(--_d));
+
+    margin-inline: auto;
+  }
+
+  .ms-donut tbody { --_x: calc((var(--_t) - var(--_d)) / 2); }
 }

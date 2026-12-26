@@ -86,6 +86,9 @@ export const MATRIX = {
      Intent and Size. */
   'ms-bar': { Intent: true, Size: true },
 
+  /* Third chart form, same matrix. */
+  'ms-donut': { Intent: true, Size: true },
+
   /* Three more blocks — competitive review of 2026-08-13.
      Still the same 25 words: none of them needed
      new vocabulary. */
@@ -188,6 +191,8 @@ export const ALIAS = new Map([
   ['ms-barchart', '"ms-bar"'],
   ['ms-histogram', '"ms-bar"'],
   ['ms-columnchart', '"ms-bar"'],
+  ['ms-pie', '"ms-donut"'],
+  ['ms-piechart', '"ms-donut"'],
   ['ms-timeline', '"ms-step ms-stacked"'],
   ['ms-steps', '"ms-step"'],
   ['ms-pricing', '"ms-card" with a "ms-price" for the amount'],
@@ -213,7 +218,6 @@ export const ALIAS = new Map([
   ['ms-kpi', '"ms-stat"'],
   ['ms-metric', '"ms-stat"'],
   ['ms-radial', '"ms-gauge"'],
-  ['ms-donut', '"ms-gauge"'],
   ['ms-progress-circle', '"ms-gauge"'],
   ['ms-stars', '"ms-rating"'],
   ['ms-review', '"ms-rating"'],
@@ -467,12 +471,13 @@ export const DESCRIPTIONS = new Map([
   ['ms-price', 'A price, with its unit or period set smaller.'],
   ['ms-gauge', 'A single ratio, drawn as a dial. Value in `--ms-value`, 0 to 1.'],
   ['ms-empty', 'A placeholder for a list, table or view with nothing in it yet.'],
-  ['ms-line', 'A line chart drawn from a `<table>`. Each row carries `--ms-from` and `--ms-to`.'],
+  ['ms-line', 'A line chart drawn from a `<table>`. Each row carries `--ms-to`, its value from 0 to 1, and `--ms-from`, the previous one.'],
   ['ms-stat', 'One number, and what it measures.'],
   ['ms-step', 'An ordered sequence of stages, the current one marked `aria-current`.'],
   ['ms-rating', 'A score out of five, drawn as stars. Value in `--ms-value`, 0 to 1.'],
   ['ms-shell', 'Application frame: top bar, side navigation, main region.'],
   ['ms-bar', 'A bar chart drawn from a `<table>`. Each cell carries `--ms-value`.'],
+  ['ms-donut', 'The two to six parts of a whole, drawn as a ring from a `<table>`. Each row carries `--ms-value`, its share from 0 to 1; a `<tfoot>` puts the total in the middle.'],
   ['ms-divider', 'A horizontal rule, optionally labelled.'],
   ['ms-list', 'A vertical list of items, navigable when the items are links.'],
   ['ms-code', 'A code sample, optionally titled by a bar.'],
@@ -666,7 +671,8 @@ export const EXAMPLES = new Map([
     'ms-line',
     /* The first row is the origin: it has no predecessor, so `--ms-from`
        repeats `--ms-to` there. That's the shape the example must show,
-       otherwise a model will invent a starting value. */
+       otherwise a model will invent a starting value. It isn't drawn, so
+       leaving it out changes nothing. */
     '<table class="%s"><caption>Signups by month</caption><tbody>' +
       '<tr style="--ms-from: 0.45; --ms-to: 0.45"><th scope="row">Jan</th><td>1,240</td></tr>' +
       '<tr style="--ms-from: 0.45; --ms-to: 0.4"><th scope="row">Feb</th><td>1,180</td></tr>' +
@@ -682,6 +688,15 @@ export const EXAMPLES = new Map([
       '<tr><th scope="row">Q3</th><td style="--ms-value: 0.78">2,090</td></tr>' +
       '<tr><th scope="row">Q4</th><td style="--ms-value: 1">2,460</td></tr>' +
       '</tbody></table>',
+  ],
+  [
+    'ms-donut',
+    '<table class="%s"><caption>Traffic by source</caption><tbody>' +
+      '<tr style="--ms-value: 0.46"><th scope="row">Search</th><td>46%</td></tr>' +
+      '<tr style="--ms-value: 0.28"><th scope="row">Direct</th><td>28%</td></tr>' +
+      '<tr style="--ms-value: 0.16"><th scope="row">Referral</th><td>16%</td></tr>' +
+      '<tr style="--ms-value: 0.1"><th scope="row">Email</th><td>10%</td></tr>' +
+      '</tbody><tfoot><tr><th scope="row">Visits</th><td>12,480</td></tr></tfoot></table>',
   ],
   [
     'ms-stat',

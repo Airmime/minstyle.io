@@ -51,9 +51,9 @@
 
   /* Every surface that already paints `background-color: var(--_i)` reads
      this too, so the ramp reaches ms-switch, ms-bar, ms-rating, ms-gauge,
-     ms-hero, ms-pagination and ms-line without a rule apiece. The three
-     unpainted variants switch it back off, below — they pass after this
-     rule at equal specificity, which is exactly what source order is for. */
+     ms-hero and ms-pagination without a rule apiece. The three unpainted
+     variants switch it back off, below — they pass after this rule at equal
+     specificity, which is exactly what source order is for. */
   --_fill-img: var(--_grad);
 
   /* A SECOND ramp, for text. It can't be `--_grad`: that one runs up to
@@ -219,8 +219,9 @@
 /* The gauge's arc is a `conic-gradient`, and a gradient can't be nested in
    one: the ramp is played along the sweep instead, which is the reading a
    radial gauge wants anyway. `--_arc-from` defaults to `--_i` on the block,
-   so the other five intents stay a single flat color. */
-.ms-gauge.ms-gradient { --_arc-from: var(--ms-gradient-from); }
+   so the other five intents stay a single flat color. ms-line plays it down
+   its area: the line itself is a border, and takes one color. */
+.ms-gauge.ms-gradient, .ms-line.ms-gradient { --_arc-from: var(--ms-gradient-from); }
 
 /* Same seam as on the button, on the two other blocks that pair a fill with
    a border of the same color: against a ramp `--_i` only matches at the low
