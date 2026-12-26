@@ -42,12 +42,26 @@ Rules: ${rulesLine(b, parts)}.`;
 const familyOf = (u) => u.name.slice(3).split('-')[0];
 const utilityFamilies = [...new Set(utilities.map(familyOf))];
 
+/* The mistakes agents make most, each with its fix. `test-init.mjs` runs the
+   validator on both: the first must fail, the second must pass. */
+const mistakes = [
+  ['A compound name', '<button class="ms-btn-primary">Save</button>', '<button class="ms-btn ms-primary">Save</button>'],
+  ['A modifier without its block', '<button class="ms-primary ms-lg">Save</button>', '<button class="ms-btn ms-primary ms-lg">Save</button>'],
+  ['Two words of one axis', '<span class="ms-badge ms-soft ms-outline">New</span>', '<span class="ms-badge ms-soft">New</span>'],
+  ['An axis the block refuses', '<table class="ms-table ms-primary"></table>', '<table class="ms-table"></table>'],
+  ['A class where the attribute exists', '<button class="ms-btn ms-disabled">Save</button>', '<button class="ms-btn" disabled>Save</button>'],
+  ['A block that is a native element', '<select class="ms-select"></select>', '<div class="ms-field"><label for="plan">Plan</label><select id="plan"></select></div>'],
+];
+
 const skill = `---
 name: minstyle-css
 description: Use when writing or editing HTML, ERB, Twig, Blade, JSX, Vue or Astro markup in a project that depends on minstyle.io, a semantic CSS framework with a closed, enumerable class vocabulary.
 ---
 
 Every class listed below is the complete vocabulary for that block. Never invent a class or a compound name — \`ms-btn-primary\` does not exist, \`ms-btn ms-primary\` does. After writing markup, run \`npx minstyle.io check <path>\`: it exits non-zero when it finds a mistake and suggests the fix.
+
+## Mistakes
+${mistakes.map(([name, wrong, right]) => `${name}\n- Wrong: ${wrong}\n- Right: ${right}`).join('\n\n')}
 
 ${blocks.map(componentBlock).join('\n\n')}
 

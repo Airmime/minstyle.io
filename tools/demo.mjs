@@ -363,7 +363,7 @@ const STYLES = `<style>
 .demo-sous-note { color: var(--ms-text-muted); font-weight: var(--ms-weight-normal); }
 /* Two blocks whose natural width is the page's own: stacked, their five
    intents add up to a thousand pixels of scrolling. Tiled, they compare. */
-.demo-specimen:has(.ms-hero), .demo-specimen:has(.ms-menu) { flex: 1 1 18rem; }
+.demo-specimen:has(.ms-hero), .demo-specimen:has(.ms-menu), .demo-specimen:has(.ms-chat) { flex: 1 1 18rem; }
 /* A size container has no width of its own: it takes its specimen's. */
 .demo-specimen > .ms-menu { align-self: stretch; }
 .demo-specimen:has(.ms-progress) { min-inline-size: 7rem; }

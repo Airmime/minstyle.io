@@ -19,7 +19,7 @@
   --_d: calc(var(--_k) * var(--ms-density));
 }
 
-.ms-card, .ms-field, .ms-pagination, .ms-hero, .ms-stat, .ms-step, .ms-rating {
+.ms-card, .ms-field, .ms-pagination, .ms-hero, .ms-stat, .ms-step, .ms-rating, .ms-chat {
   --_i: var(--ms-primary);
   --_i-text: oklch(from var(--_i) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h);
   --_on: oklch(from color(from var(--_i) xyz-d65 y y y) clamp(0, (0.5655 - l) * 1e5, 1) 0 0);
@@ -1110,6 +1110,136 @@
   border-radius: 0;
   background-color: var(--ms-bg);
 }
+
+/* ---- ms-chat — a conversation with an assistant: the log, two kinds of
+   message, and the box to write in. The question is a bubble, the answer is
+   plain text over the full width: it's the one that carries code, lists and
+   tables. */
+
+.ms-chat {
+  --_r: var(--ms-radius-lg);
+
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ms-space-4) * var(--_d));
+  font-size: var(--_fs);
+}
+
+/* Given a height, the block keeps the box in view and scrolls the log. The
+   log is reversed around its only child: a reversed box is scrolled from its
+   bottom, so it opens on the last message and follows the one being written,
+   until the reader scrolls up. The messages themselves stay in order. */
+.ms-chat-log {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column-reverse;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+.ms-chat-log:focus-visible { outline-offset: -2px; }
+
+/* A short conversation starts at the top. */
+.ms-chat-log > * {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: calc(var(--ms-space-6) * var(--_d));
+  margin-block-end: auto;
+}
+
+.ms-chat-user, .ms-chat-reply { overflow-wrap: anywhere; }
+:is(.ms-chat-user, .ms-chat-reply) > :first-child { margin-block-start: 0; }
+:is(.ms-chat-user, .ms-chat-reply) > :last-child { margin-block-end: 0; }
+
+.ms-chat-user {
+  align-self: flex-end;
+  max-inline-size: 80%;
+  padding-block: calc(var(--ms-space-2) * var(--_d));
+  padding-inline: calc(var(--ms-space-4) * var(--_d));
+  /* Only seen in forced colors, where the background goes. */
+  border: var(--ms-border-width) solid transparent;
+  border-radius: var(--_r);
+  background-color: var(--_bg);
+  color: var(--_fg);
+}
+
+/* What happened before the answer: the reasoning, a tool that was called. */
+.ms-chat-reply > details {
+  margin-block: var(--ms-space-3);
+  color: var(--ms-text-muted);
+}
+
+.ms-chat-reply > details > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ms-space-2);
+  inline-size: fit-content;
+  /* Touch target, WCAG 2.5.8. */
+  min-block-size: 1.5rem;
+  border-radius: var(--ms-radius-sm);
+  cursor: pointer;
+  list-style: none;
+}
+.ms-chat-reply > details > summary::-webkit-details-marker { display: none; }
+.ms-chat-reply > details > summary:hover { color: var(--ms-text); }
+
+.ms-chat-reply > details > summary::after {
+  content: "";
+  inline-size: 1em;
+  block-size: 1em;
+  background-color: currentcolor;
+  mask: var(--ms-chevron) center / contain no-repeat;
+  transition: rotate var(--ms-duration) var(--ms-ease);
+}
+.ms-chat-reply > details[open] > summary::after { rotate: 180deg; }
+
+.ms-chat-reply > details > :not(summary) {
+  margin-block: var(--ms-space-2) 0;
+  padding-inline-start: var(--ms-space-4);
+  border-inline-start: 2px solid var(--ms-border);
+}
+
+/* One frame for the text and its buttons, as on ms-field-group: the frame
+   shows the focus in place of the textarea. */
+.ms-chat-form {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ms-space-2);
+  padding: var(--ms-space-2);
+  border: var(--ms-border-width) solid var(--ms-border-control);
+  border-radius: var(--_r);
+  background-color: var(--ms-control);
+  box-shadow: var(--ms-shadow-sm);
+}
+
+.ms-chat-form:has(> textarea:focus-visible) {
+  outline: 2px solid var(--ms-ring);
+  outline-offset: -1px;
+}
+
+/* It grows with the text where `field-sizing` is supported; elsewhere it keeps
+   its height and scrolls. */
+.ms-chat-form > textarea {
+  field-sizing: content;
+  flex: 1 0 100%;
+  min-inline-size: 0;
+  min-block-size: calc(2lh + var(--ms-space-2));
+  max-block-size: 12lh;
+  padding: var(--ms-space-1) var(--ms-space-2);
+  border: 0;
+  background-color: transparent;
+  color: var(--ms-text);
+  font-size: inherit;
+  outline: none;
+  resize: none;
+}
+.ms-chat-form ::placeholder { color: var(--ms-text-muted); opacity: 1; }
+
+/* Concentric with the frame. The last one is the one that sends. */
+.ms-chat-form > .ms-btn { --_r: calc(var(--ms-radius-lg) - var(--ms-space-2)); }
+.ms-chat-form > .ms-btn:last-child { margin-inline-start: auto; }
 
 /* ===========================================================================
    Product blocks — added 2026-08-13.

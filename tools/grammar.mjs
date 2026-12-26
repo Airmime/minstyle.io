@@ -86,6 +86,9 @@ export const MATRIX = {
      Intent and Size. */
   'ms-bar': { Intent: true, Size: true },
 
+  /* A conversation. The variant paints the user's bubble, soft by default. */
+  'ms-chat': { Intent: true, Size: true, Variant: ['solid', 'soft'], Shape: true, Density: true },
+
   /* Third chart form, same matrix. */
   'ms-donut': { Intent: true, Size: true },
 
@@ -191,6 +194,10 @@ export const ALIAS = new Map([
   ['ms-barchart', '"ms-bar"'],
   ['ms-histogram', '"ms-bar"'],
   ['ms-columnchart', '"ms-bar"'],
+  ['ms-bubble', '"ms-chat-user" in a "ms-chat"'],
+  ['ms-message', '"ms-chat-user" or "ms-chat-reply" in a "ms-chat"'],
+  ['ms-conversation', '"ms-chat"'],
+  ['ms-prompt', '"ms-chat-form" in a "ms-chat"'],
   ['ms-pie', '"ms-donut"'],
   ['ms-piechart', '"ms-donut"'],
   ['ms-timeline', '"ms-step ms-stacked"'],
@@ -433,6 +440,7 @@ export const REQUIRED_PARTS = new Set([
   'ms-shell-main',
   'ms-code-content',
   'ms-dialog-body',
+  'ms-chat-log',
 ]);
 
 export const LAYOUT = new Set(['ms-container', 'ms-grid', 'ms-footer', 'ms-shell']);
@@ -478,6 +486,7 @@ export const DESCRIPTIONS = new Map([
   ['ms-shell', 'Application frame: top bar, side navigation, main region.'],
   ['ms-bar', 'A bar chart drawn from a `<table>`. Each cell carries `--ms-value`.'],
   ['ms-donut', 'The two to six parts of a whole, drawn as a ring from a `<table>`. Each row carries `--ms-value`, its share from 0 to 1; a `<tfoot>` puts the total in the middle.'],
+  ['ms-chat', 'A conversation with an assistant: questions in bubbles, plain answers, and the box to write in. `<details>` in an answer holds the reasoning.'],
   ['ms-divider', 'A horizontal rule, optionally labelled.'],
   ['ms-list', 'A vertical list of items, navigable when the items are links.'],
   ['ms-code', 'A code sample, optionally titled by a bar.'],
@@ -688,6 +697,17 @@ export const EXAMPLES = new Map([
       '<tr><th scope="row">Q3</th><td style="--ms-value: 0.78">2,090</td></tr>' +
       '<tr><th scope="row">Q4</th><td style="--ms-value: 1">2,460</td></tr>' +
       '</tbody></table>',
+  ],
+  [
+    'ms-chat',
+    '<div class="%s"><div class="ms-chat-log" role="log" aria-label="Conversation" tabindex="0"><div>' +
+      '<article class="ms-chat-user" aria-label="You"><p>Which plan has the audit log?</p></article>' +
+      '<article class="ms-chat-reply" aria-label="Assistant">' +
+      '<details><summary>Thought for 4 seconds</summary><p>The question is about plans, so I looked at the pricing page.</p></details>' +
+      '<p>The <strong>Team</strong> plan. It keeps ninety days of events.</p></article></div></div>' +
+      '<form class="ms-chat-form"><textarea aria-label="Message" placeholder="Ask anything"></textarea>' +
+      '<button class="ms-btn ms-ghost ms-sm" type="button">Attach</button>' +
+      '<button class="ms-btn ms-sm" type="submit">Send</button></form></div>',
   ],
   [
     'ms-donut',

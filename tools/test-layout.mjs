@@ -460,6 +460,63 @@ const hit = await page.evaluate(() => {
 });
 expect('pointing at an arc finds its row', hit.join() === '0,1,2,3', hit.join());
 
+console.log('\nms-chat — the log follows the last message');
+const chat = (turns, dir = 'ltr') => `<div class="ms-chat" dir="${dir}" style="block-size: 400px; inline-size: 288px">
+  <div class="ms-chat-log" role="log" aria-label="Conversation" tabindex="0"><div>${`
+    <article class="ms-chat-user"><p>Question</p></article>
+    <article class="ms-chat-reply"><p>${'An answer over several lines. '.repeat(6)}</p></article>`.repeat(turns)}
+    <article class="ms-chat-user"><p>${'x'.repeat(120)}</p></article>
+    <article class="ms-chat-reply" id="last"><p>Start.</p></article>
+  </div></div>
+  <form class="ms-chat-form"><textarea aria-label="Message"></textarea><button class="ms-btn">Send</button></form>
+</div>`;
+// How far the end of the last message is below the visible part of the log.
+const hidden = () => page.evaluate(() => {
+  const log = document.querySelector('.ms-chat-log').getBoundingClientRect();
+  return Math.round(document.querySelector('#last').getBoundingClientRect().bottom - log.bottom);
+});
+const write = () => page.evaluate(() => {
+  document.querySelector('#last').insertAdjacentHTML('beforeend', '<p>One more line.</p>'.repeat(10));
+});
+
+await render(chat(6));
+const opened = await hidden();
+await write();
+const followed = await hidden();
+expect('it opens on the last message, and follows it as it grows', opened <= 1 && followed <= 1, `${opened}px, then ${followed}px hidden`);
+
+await page.evaluate(() => { document.querySelector('.ms-chat-log').scrollTop = -300; });
+const before = await page.evaluate(() => document.querySelector('.ms-chat-reply').getBoundingClientRect().top);
+await write();
+const moved = await page.evaluate((top) => document.querySelector('.ms-chat-reply').getBoundingClientRect().top - top, before);
+expect('a reader who scrolled up is left where they are', Math.abs(moved) <= 1, `moved by ${moved}px`);
+
+await render(chat(0));
+const start = await page.evaluate(() => document.querySelector('.ms-chat-user').getBoundingClientRect().top
+  - document.querySelector('.ms-chat').getBoundingClientRect().top);
+expect('a short conversation starts at the top', near(start, 0), `${start}px lower`);
+
+for (const dir of ['ltr', 'rtl']) {
+  await render(chat(1, dir));
+  const { side, over } = await page.evaluate((d) => {
+    const log = document.querySelector('.ms-chat-log');
+    const [box, bubble] = [log, document.querySelector('.ms-chat-user')].map((n) => n.getBoundingClientRect());
+    return { side: d === 'ltr' ? box.right - bubble.right : bubble.left - box.left, over: log.scrollWidth - log.clientWidth };
+  }, dir);
+  expect(`${dir}: a question sits at the end of the line, a long word doesn't widen the log`, side <= 20 && over <= 0, `${side}px away, ${over}px too wide`);
+}
+
+await render(chat(6));
+const [low, high] = await page.evaluate(() => {
+  const area = document.querySelector('textarea');
+  const height = area.offsetHeight;
+  area.value = 'line\n'.repeat(40);
+  return [height, area.offsetHeight];
+});
+const left = await page.evaluate(() => document.querySelector('.ms-chat').getBoundingClientRect().bottom
+  - document.querySelector('.ms-chat-form').getBoundingClientRect().bottom);
+expect('the box grows with the text, up to a point, and stays in the block', high > low && high < 400 && near(left, 0), `${low}px to ${high}px, ${left}px left`);
+
 await browser.close();
 
 if (failures.length > 0) {

@@ -152,6 +152,7 @@
   --_bg-hover: oklch(from var(--_i) var(--ms-i-soft) calc(c * var(--ms-i-soft-c)) h);
 }
 
+:where(.ms-chat),
 .ms-soft {
   --_fill-img: none;
   --_bg: oklch(from var(--_i) var(--ms-i-soft) calc(c * var(--ms-i-soft-c)) h);
@@ -188,7 +189,8 @@
    it's the node itself; `ms-hero` and `ms-progress` are further down. */
 .ms-btn.ms-gradient:not(.ms-outline):not(.ms-soft):not(.ms-ghost),
 .ms-badge.ms-gradient:not(.ms-outline):not(.ms-soft):not(.ms-ghost),
-.ms-alert.ms-gradient.ms-solid {
+.ms-alert.ms-gradient.ms-solid,
+.ms-chat.ms-gradient.ms-solid .ms-chat-user {
   background-image: var(--_grad);
   /* A background image is CLIPPED to the border box but SIZED from the
      padding box, and it repeats. So the border strip shows the tail of the
@@ -473,7 +475,11 @@
 .ms-pill { --_r: var(--ms-radius-full); }
 
 .ms-badge.ms-rounded { --_r: var(--ms-radius-sm); }
+/* As round as one line of text allows, not more: a longer message would lose
+   its corners. */
+.ms-chat.ms-pill { --_r: 1.25rem; }
 .ms-card.ms-rounded,
+.ms-chat.ms-rounded,
 .ms-dialog.ms-rounded { --_r: var(--ms-radius-lg); }
 
 /* Held to an edge, a dialog is a panel: as tall as the page on a side, as wide

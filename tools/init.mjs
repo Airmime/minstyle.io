@@ -12,6 +12,8 @@ import { AXES } from './grammar.mjs';
 
 const MANIFEST = fileURLToPath(new URL('../dist/minstyle.classes.json', import.meta.url));
 
+const SKILL = fileURLToPath(new URL('../SKILL.md', import.meta.url));
+
 const BEGIN = '<!-- BEGIN:minstyle-agent-rules -->';
 const END = '<!-- END:minstyle-agent-rules -->';
 
@@ -61,15 +63,7 @@ function upsertBlock(path, body) {
 /* Owned entirely by minstyle — nothing else is expected to live in it — so
    it's regenerated wholesale rather than marker-merged, the same way
    dist/demo.html is regenerated rather than hand-edited. */
-function writeCursorRule(path, rules) {
-  const content = `---
-description: minstyle.io CSS class conventions
-globs: "**/*.{html,erb,twig,blade,jsx,vue,astro}"
-alwaysApply: true
----
-
-${rules}
-`;
+function writeOwned(path, content) {
   mkdirSync(dirname(path), { recursive: true });
   const prior = existsSync(path) ? readFileSync(path, 'utf8') : '';
   const changed = content !== prior;
@@ -77,13 +71,26 @@ ${rules}
   return changed;
 }
 
+const cursorRule = (rules) => `---
+description: minstyle.io CSS class conventions
+globs: "**/*.{html,erb,twig,blade,jsx,vue,astro}"
+alwaysApply: true
+---
+
+${rules}
+`;
+
 export function init(root = '.', manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'))) {
   const rules = body(manifest.filter((e) => e.kind === 'block'));
   const written = [];
   if (upsertBlock(join(root, 'AGENTS.md'), rules)) written.push('AGENTS.md');
   if (upsertBlock(join(root, 'CLAUDE.md'), '@AGENTS.md')) written.push('CLAUDE.md');
-  if (writeCursorRule(join(root, '.cursor/rules/minstyle.mdc'), rules)) {
+  if (writeOwned(join(root, '.cursor/rules/minstyle.mdc'), cursorRule(rules))) {
     written.push('.cursor/rules/minstyle.mdc');
+  }
+  // Read by Claude Code when the task is about markup, not in every session.
+  if (writeOwned(join(root, '.claude/skills/minstyle-css/SKILL.md'), readFileSync(SKILL, 'utf8'))) {
+    written.push('.claude/skills/minstyle-css/SKILL.md');
   }
   return written;
 }
