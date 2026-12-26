@@ -88,9 +88,11 @@ export function init(root = '.', manifest = JSON.parse(readFileSync(MANIFEST, 'u
   if (writeOwned(join(root, '.cursor/rules/minstyle.mdc'), cursorRule(rules))) {
     written.push('.cursor/rules/minstyle.mdc');
   }
-  // Read by Claude Code when the task is about markup, not in every session.
-  if (writeOwned(join(root, '.claude/skills/minstyle-css/SKILL.md'), readFileSync(SKILL, 'utf8'))) {
-    written.push('.claude/skills/minstyle-css/SKILL.md');
+  // Read when the task is about markup, not in every session. Claude Code looks
+  // in the first folder, Codex in the second, Copilot in both.
+  const skill = readFileSync(SKILL, 'utf8');
+  for (const file of ['.claude/skills/minstyle-css/SKILL.md', '.agents/skills/minstyle-css/SKILL.md']) {
+    if (writeOwned(join(root, file), skill)) written.push(file);
   }
   return written;
 }

@@ -15,10 +15,10 @@ const init = (root) => run(root, manifest);
 const failures = [];
 const check = (ok, msg) => { if (!ok) failures.push(msg); };
 
-// 1. A vierge project: the 4 files land at the right place.
+// 1. A vierge project: the 5 files land at the right place.
 const fresh = mkdtempSync(join(tmpdir(), 'minstyle-init-'));
 const written = init(fresh);
-check(written.length === 4, `expected 4 files written, got ${written.length}: ${written.join(', ')}`);
+check(written.length === 5, `expected 5 files written, got ${written.length}: ${written.join(', ')}`);
 
 const agents = readFileSync(join(fresh, 'AGENTS.md'), 'utf8');
 check(agents.includes('<!-- BEGIN:minstyle-agent-rules -->'), 'AGENTS.md missing marker');
@@ -37,6 +37,11 @@ check(cursor.startsWith('---\n'), '.cursor/rules/minstyle.mdc should start with 
 
 const skill = readFileSync(join(fresh, '.claude/skills/minstyle-css/SKILL.md'), 'utf8');
 check(skill.startsWith('---\nname: minstyle-css\n'), 'the skill should start with its frontmatter, named like its folder');
+
+check(
+  readFileSync(join(fresh, '.agents/skills/minstyle-css/SKILL.md'), 'utf8') === skill,
+  'the two copies of the skill should be the same',
+);
 
 // The examples it gives are true: the validator refuses each wrong one, and
 // has nothing to say about the right one.

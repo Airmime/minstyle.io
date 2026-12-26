@@ -130,7 +130,12 @@ Each entry carries what it is, which axis it belongs to, which classes it confli
 npx minstyle.io init
 ```
 
-Writes the rules, the 26 modifiers and the 41 blocks to `AGENTS.md`, with a `CLAUDE.md` pointing at it, `.cursor/rules/minstyle.mdc`, and a skill for Claude Code in `.claude/skills/minstyle-css/`, at the root of *your* project — an `AGENTS.md` shipped inside `node_modules` is never read. In `AGENTS.md` and `CLAUDE.md` it only ever replaces what sits between its own markers, so anything you write around it survives a re-run; the other two files are its own.
+Sets up Claude Code, Codex, GitHub Copilot and Cursor, at the root of *your* project — an `AGENTS.md` shipped inside `node_modules` is never read:
+
+- `AGENTS.md` gets the rules, the 26 modifiers and the 41 blocks. Codex and Copilot read it as is, Claude Code through a `CLAUDE.md` that points at it, and Cursor gets the same text in `.cursor/rules/minstyle.mdc`.
+- A skill, with the classes and the syntax of each block, goes to `.claude/skills/minstyle-css/` for Claude Code and to `.agents/skills/minstyle-css/` for Codex. Copilot reads either.
+
+In `AGENTS.md` and `CLAUDE.md` it only ever replaces what sits between its own markers, so anything you write around it survives a re-run; the other files are its own.
 
 The package also ships the full documentation as Markdown (`node_modules/minstyle.io/docs/`) and a `SKILL.md`. Both are generated from the manifest, so they are offline, and always describe the version you actually installed.
 
