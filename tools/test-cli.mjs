@@ -36,6 +36,8 @@ write('src/.cache/page.html', INVALID);
 write('ok/a.html', VALID);
 write('ok/b+c.html', VALID);
 write('ok/[id].html', VALID);
+write('templates/page.njk', INVALID);
+write('notes/readme.txt', INVALID);
 write('empty.json', '[]');
 write('links/page.html', INVALID);
 symlinkSync(join(project, 'src'), join(project, 'links/folder'), 'junction');
@@ -45,8 +47,10 @@ const CASES = [
   [['ok'], 0, []],
   [[], 1, [
     'links/page.html', 'src/top.html', 'src/pages/deep.html',
-    'src/pages/view.jsx', 'src/pages/view.tsx', 'src/pages/view.svelte',
+    'src/pages/view.jsx', 'src/pages/view.tsx', 'src/pages/view.svelte', 'templates/page.njk',
   ]],
+  // A folder with nothing to read must not pass for a valid one.
+  [['notes'], 2, []],
   // An explicit manifest still wins over the packaged one.
   [['ok/a.html', '--manifest=empty.json'], 1, ['ok/a.html']],
   [['ok', '--manifest=missing.json'], 2, []],

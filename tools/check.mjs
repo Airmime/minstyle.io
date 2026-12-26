@@ -1,19 +1,29 @@
 /* Validator behind `minstyle check`.
 
    Tolerant scan: `class` / `className` attributes are extracted without
-   parsing each template language. Accepted trade-off, and documented — an
-   attribute whose value is built dynamically is silently ignored rather
-   than wrongly flagged. */
+   parsing each template language. Accepted trade-off, and documented — in an
+   attribute built at run time, only the names written out in full are read,
+   and the summary counts those attributes. */
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { ALIAS, AXES, AXIS_OF, DISABLED_TAGS, MATRIX, UNPREFIXED, V2, allowedWords } from './grammar.mjs';
 
-const EXTENSIONS = new Set(['.html', '.htm', '.erb', '.twig', '.php', '.jsx', '.tsx', '.vue', '.svelte', '.astro']);
+const EXTENSIONS = new Set(['.html', '.htm', '.erb', '.twig', '.php', '.jsx', '.tsx', '.vue', '.svelte', '.astro', '.njk', '.liquid', '.hbs', '.ejs']);
 const IGNORED = new Set(['node_modules', 'dist', '.git']);
 
-// Template markers: their presence makes the value unanalyzable.
-const DYNAMIC = /\{|\}|<%|%>|\$\{/;
+// Template markers: the value is only complete at run time.
+const DYNAMIC = /\{|\}|<%|%>|\$\{|^\s*\[/;
+
+/* What can still be read there: a name written out in full, as in
+   `cx("ms-btn", on && "ms-active")`. A name glued to an expression —
+   `ms-${size}`, `"ms-" + size` — is only a fragment. */
+const LITERAL_NAME = /(?<![\w$}>-])ms-[a-z0-9]+(?:-[a-z0-9]+)*(?![\w-]|\$?\{|<%|["'`]\s*\+)/g;
+
+/* Content that comes from elsewhere: a component, a slot, a template tag. What
+   it renders isn't in the file, so nothing can be called missing. */
+const FOREIGN = /<%|<\?|<[A-Z]|<[a-z]+-[a-z]|<slot\b/;
+const RAW_HTML = /\b(?:dangerouslySetInnerHTML|v-html|set:html)\b/;
 
 const TAG = /<([a-zA-Z][\w:-]*)/g;
 /* The unquoted form is not an edge case: HTML minifiers drop the quotes
@@ -102,17 +112,35 @@ function expandGlob(pattern) {
   return [...files];
 }
 
+// Two swapped letters count as one mistake: "gird" is "grid", not "card".
 const distance = (a, b) => {
-  const d = Array.from({ length: b.length + 1 }, (_, j) => j);
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
   for (let i = 1; i <= a.length; i++) {
-    let previous = d[0]++;
     for (let j = 1; j <= b.length; j++) {
-      const current = d[j];
-      d[j] = Math.min(d[j] + 1, d[j - 1] + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1));
-      previous = current;
+      d[i][j] = Math.min(
+        d[i - 1][j] + 1,
+        d[i][j - 1] + 1,
+        d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      );
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+      }
     }
   }
-  return d[b.length];
+  return d[a.length][b.length];
+};
+
+/* The closest known name, or nothing: a wrong suggestion gets followed. The
+   shorter the name, the fewer letters may differ. */
+const closest = (name, names) => {
+  const length = name.length - 3;
+  const limit = length < 5 ? 1 : length < 8 ? 2 : 3;
+  const [best] = [...names]
+    .map((c) => [c, distance(name, c)])
+    .filter(([, d]) => d <= limit)
+    .sort((a, b) => a[1] - b[1]);
+  return best && `"${best[0]}"`;
 };
 
 /* Braces hold code in JSX, Svelte, Astro and Twig: the ">" of `() =>` or of a
@@ -137,9 +165,10 @@ function closingBrace(source, open) {
 function readTag(source, start, to) {
   const code = [];
   let attrs = '';
+  let classCode = '';
   for (let i = start; i < to; i++) {
     const c = source[i];
-    if (c === '>') return { attrs, code, end: i + 1 };
+    if (c === '>') return { attrs, code, classCode, end: i + 1 };
 
     let close = -1;
     if (c === '"' || c === "'") {
@@ -150,6 +179,7 @@ function readTag(source, start, to) {
       close = closingBrace(source, i);
       if (close !== -1) {
         const literal = source.slice(i + 1, close).match(LITERAL);
+        if (!literal && /\bclass(?:Name)?\s*=\s*$/.test(attrs)) classCode = source.slice(i + 1, close);
         attrs += literal ? `"${literal[2]}"` : '{}';
         if (!literal) code.push([i + 1, close]);
       }
@@ -157,6 +187,18 @@ function readTag(source, start, to) {
 
     if (close === -1) attrs += c;
     else i = close;
+  }
+  return undefined;
+}
+
+/** What an element contains, `undefined` when its closing tag isn't found. */
+function inside(source, { tag, end }) {
+  const tags = new RegExp(`<(/?)${tag}(?=[\\s/>])`, 'gi');
+  tags.lastIndex = end;
+  let depth = 1;
+  for (let m = tags.exec(source); m; m = tags.exec(source)) {
+    depth += m[1] ? -1 : 1;
+    if (depth === 0) return source.slice(end, m.index);
   }
   return undefined;
 }
@@ -169,10 +211,11 @@ function elements(source, from = 0, to = source.length) {
   for (let m = tags.exec(source); m && m.index < to; m = tags.exec(source)) {
     const read = readTag(source, tags.lastIndex, to);
     if (!read) continue;
-    const { attrs, code, end: next } = read;
+    const { attrs, code, classCode, end: next } = read;
     tags.lastIndex = next;
     const classAttr = attrs.match(CLASS_ATTR);
     const value = classAttr?.[1] ?? classAttr?.[2] ?? classAttr?.[3];
+    const dynamic = classCode || (value !== undefined && DYNAMIC.test(value) ? value : '');
     const line = source.slice(0, m.index).split('\n').length;
     const rest = source.slice(next);
     // The element's text, child tags stripped. Stopping at the first "<"
@@ -183,8 +226,12 @@ function elements(source, from = 0, to = source.length) {
       tag: m[1].toLowerCase(),
       attrs,
       line,
+      start: m.index,
+      end: next,
+      dynamic,
+      literals: dynamic.match(LITERAL_NAME) ?? [],
       content: end === -1 ? '' : rest.slice(0, end).replace(/<[^>]*>/g, ''),
-      classes: value !== undefined && !DYNAMIC.test(value) ? value.split(/\s+/).filter(Boolean) : [],
+      classes: value !== undefined && !dynamic ? value.split(/\s+/).filter(Boolean) : [],
     });
     // Markup passed as a value: `icon={<i className="…" />}`.
     for (const [open, close] of code) found.push(...elements(source, open, close));
@@ -192,15 +239,35 @@ function elements(source, from = 0, to = source.length) {
   return found;
 }
 
-export function check(paths, manifest) {
+const hasLabelFor = (source, attrs) => {
+  const id = attrs.match(/\bid\s*=\s*["']?([^"'\s>]+)/)?.[1];
+  return id !== undefined && [`for="${id}"`, `for='${id}'`, `for=${id}`, `htmlFor="${id}"`].some((f) => source.includes(f));
+};
+
+// A partial template may hold only half of what these rules look for.
+const WARNINGS = new Set(['MS006', 'MS009', 'MS010']);
+
+/** `stats` receives what was read: files, classes, and attributes built at run time. */
+export function check(paths, manifest, stats = {}) {
   const known = new Map(manifest.map((e) => [e.name, e]));
   const blocks = new Set(manifest.filter((e) => e.kind === 'block').map((e) => e.name));
+  const requiredParts = new Map();
+  for (const e of manifest) {
+    if (e.required) requiredParts.set(e.requires[0], [...(requiredParts.get(e.requires[0]) ?? []), e.name]);
+  }
   const problems = [];
+  const files = paths.flatMap(collectFiles);
+  if (files.length === 0) {
+    const e = new Error(`no file to check in ${paths.join(', ')} (read: ${[...EXTENSIONS].join(' ')})`);
+    e.usage = true;
+    throw e;
+  }
+  Object.assign(stats, { files: files.length, classes: 0, dynamic: 0 });
 
-  for (const file of paths.flatMap(collectFiles)) {
+  for (const file of files) {
     const source = blank(readFileSync(file, 'utf8'));
     const nodes = elements(source);
-    const allClasses = new Set(nodes.flatMap((n) => n.classes));
+    const allClasses = new Set(nodes.flatMap((n) => [...n.classes, ...n.literals]));
 
     for (const n of nodes) {
       const add = (code, message, suggestion) =>
@@ -210,8 +277,38 @@ export function check(paths, manifest) {
           suggestion,
           file,
           line: n.line,
-          severity: code === 'MS006' ? 'warning' : 'error',
+          severity: WARNINGS.has(code) ? 'warning' : 'error',
         });
+
+      if (n.dynamic) stats.dynamic++;
+      stats.classes += [...n.classes, ...n.literals].filter((name) => name.startsWith('ms-')).length;
+
+      /** The manifest entry, or `undefined` once the name has been reported. */
+      const resolve = (name) => {
+        if (V2.has(name)) {
+          add('MS002', `"${name}" is a V2 class`, V2.get(name));
+          return undefined;
+        }
+        const entry = known.get(name);
+        if (!entry) {
+          const seg = name.slice(3).split('-');
+          const last = seg.at(-1);
+          const head = `ms-${seg.slice(0, -1).join('-')}`;
+          // The forbidden compound name breaks down mechanically.
+          // A name the model invents: the target is known,
+          // Levenshtein distance wouldn't have found it. Stays MS001 and not
+          // MS002: these names never existed, nothing was "renamed".
+          const suggestion =
+            ALIAS.get(name) ??
+            (seg.length > 1 && AXIS_OF.has(last) && blocks.has(head)
+              ? `"${head} ms-${last}"`
+              : closest(name, known.keys()));
+          add('MS001', `unknown class "${name}"`, suggestion);
+        }
+        return entry;
+      };
+
+      n.literals.forEach(resolve);
 
       const modifiers = [];
       const nodeBlocks = [];
@@ -227,33 +324,8 @@ export function check(paths, manifest) {
           continue;
         }
 
-        if (V2.has(name)) {
-          add('MS002', `"${name}" is a V2 class`, V2.get(name));
-          offMatrix = true;
-          continue;
-        }
-
-        const entry = known.get(name);
+        const entry = resolve(name);
         if (!entry) {
-          const seg = name.slice(3).split('-');
-          const last = seg.at(-1);
-          const head = `ms-${seg.slice(0, -1).join('-')}`;
-          // The forbidden compound name breaks down mechanically.
-          // A name the model invents: the target is known,
-          // Levenshtein distance wouldn't have found it. Stays MS001 and not
-          // MS002: these names never existed, nothing was "renamed".
-          const suggestion =
-            ALIAS.get(name) ??
-            (seg.length > 1 && AXIS_OF.has(last) && blocks.has(head)
-              ? `"${head} ms-${last}"`
-              : (() => {
-                  const [closest] = [...known.keys()]
-                    .map((c) => [c, distance(name, c)])
-                    .filter(([, d]) => d <= 3)
-                    .sort((a, b) => a[1] - b[1]);
-                  return closest ? `"${closest[0]}"` : undefined;
-                })());
-          add('MS001', `unknown class "${name}"`, suggestion);
           offMatrix = true;
           continue;
         }
@@ -333,13 +405,48 @@ export function check(paths, manifest) {
       ) {
         add('MS008', 'tooltip without an accessible name', 'add "aria-label"');
       }
+
+      // MS009, MS010 — what the block is missing inside. Judged only when all
+      // of its content is in the file.
+      const incomplete = n.classes.filter((name) => requiredParts.has(name));
+      const isField = n.classes.includes('ms-field') && n.tag !== 'label';
+      if ((incomplete.length === 0 && !isField) || n.attrs.endsWith('/') || RAW_HTML.test(n.attrs)) continue;
+
+      const inner = inside(source, n);
+      if (inner === undefined || FOREIGN.test(inner) || DYNAMIC.test(inner.replace(/<[^>]*>/g, ''))) continue;
+      const children = nodes.filter((c) => c.start >= n.end && c.start < n.end + inner.length);
+
+      /* Only a block with nothing of the framework inside: a card may well
+         hold a table directly, and a menu a dropdown. */
+      const structured = children.some((c) =>
+        [...c.classes, ...c.literals].some((name) => ['block', 'part'].includes(known.get(name)?.kind)),
+      );
+      if (!structured) {
+        for (const name of incomplete) {
+          add('MS009', `"${name}" without its required "${requiredParts.get(name).join('", "')}"`);
+        }
+      }
+
+      if (isField && !/<label\b/i.test(inner)) {
+        const nameless = children.find(
+          (c) =>
+            (c.tag === 'select' || c.tag === 'textarea' ||
+              (c.tag === 'input' && !/\btype\s*=\s*["']?(?:hidden|submit|button|reset|image)\b/i.test(c.attrs))) &&
+            // `aria-label` and `title` name it, a spread or an outer `<label for>` may.
+            !/\b(?:aria-label(?:ledby)?|title)\s*=|(?:^|\s)\{|\bid\s*=\s*["']?\{/.test(c.attrs) &&
+            !hasLabelFor(source, c.attrs),
+        );
+        if (nameless) add('MS010', `<${nameless.tag}> without a label`, 'add a <label>, or "aria-label"');
+      }
     }
   }
 
   return problems;
 }
 
-export function report(problems) {
+const count = (n, word, plural = `${word}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? word : plural}`;
+
+export function report(problems, stats) {
   const width = Math.max(0, ...problems.map((p) => `${p.file}:${p.line}`.length));
   for (const p of problems) {
     const position = `${p.file}:${p.line}`.padEnd(width);
@@ -350,9 +457,17 @@ export function report(problems) {
   const errors = problems.filter((p) => p.severity === 'error').length;
   const warnings = problems.length - errors;
   const parts = [];
-  if (errors) parts.push(`${errors} error${errors > 1 ? 's' : ''}`);
-  if (warnings) parts.push(`${warnings} warning${warnings > 1 ? 's' : ''}`);
+  if (errors) parts.push(count(errors, 'error'));
+  if (warnings) parts.push(count(warnings, 'warning'));
   console.log(`\n${parts.join(', ') || 'No errors.'}`);
+  if (stats) {
+    console.log(`${count(stats.files, 'file')}, ${count(stats.classes, 'class', 'classes')} checked`);
+    if (stats.dynamic) {
+      console.log(
+        `${count(stats.dynamic, 'class attribute')} built at run time: only the names written out in full were checked`,
+      );
+    }
+  }
 
   return errors;
 }

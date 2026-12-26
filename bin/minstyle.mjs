@@ -49,11 +49,12 @@ if (!existsSync(manifest)) {
 // Usage error is 2, grammar violation is 1: a path that doesn't exist must
 // not read as "the file is invalid".
 let problems;
+const stats = {};
 try {
-  problems = check(targets.length ? targets : ['.'], JSON.parse(readFileSync(manifest, 'utf8')));
+  problems = check(targets.length ? targets : ['.'], JSON.parse(readFileSync(manifest, 'utf8')), stats);
 } catch (e) {
   console.error(e.usage ? e.message : e);
   process.exit(2);
 }
 
-process.exit(report(problems) > 0 ? 1 : 0);
+process.exit(report(problems, stats) > 0 ? 1 : 0);

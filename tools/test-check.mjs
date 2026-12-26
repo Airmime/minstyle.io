@@ -145,9 +145,21 @@ for (const [name, target] of [...V2, ...ALIAS, ...UNPREFIXED]) {
    listed in document order; what is built at run time is left alone. */
 const wrong = (names) => names.map((n) => ['MS001', `unknown class "ms-wrong-${n}"`]);
 expectExactly('tests/fixtures/components.tsx', real, wrong([
-  'arrow', 'comparison', 'less', 'multiline', 'double', 'single', 'template', 'outer', 'nested', 'callback', 'spread', 'between',
+  'arrow', 'comparison', 'less', 'multiline', 'double', 'single', 'template', 'outer', 'nested', 'callback', 'spread', 'choice', 'call', 'between',
 ]));
 expectExactly('tests/fixtures/component.svelte', real, wrong(['svelte', 'braces']));
+
+// What a block is missing inside, and what can't be judged from the file.
+expectExactly('tests/fixtures/structure.html', real, [
+  ['MS009', '"ms-card" without its required "ms-card-body"'],
+  ['MS009', '"ms-card" without its required "ms-card-body"'],
+  ['MS010', '<input> without a label', 'add a <label>, or "aria-label"'],
+  ['MS010', '<select> without a label', 'add a <label>, or "aria-label"'],
+  ['MS001', 'unknown class "ms-gird"', '"ms-grid"'],
+  ['MS001', 'unknown class "ms-select"', 'a plain <select> in a "ms-field"'],
+  ['MS001', 'unknown class "ms-foo"'],
+  ['MS001', 'unknown class "ms-wrong-list"'],
+]);
 
 /* Through the real binary: the exit code is what CI and agents act on. */
 const dir = mkdtempSync(join(tmpdir(), 'minstyle-check-'));

@@ -34,8 +34,10 @@ export function Panel<T extends { id: string }>({ items, onPick, open, theme }: 
       {/* <p className="ms-commented-out">not rendered</p> */}
 
       <p className={`ms-btn ms-${theme}`}>built</p>
-      <p className={open ? 'ms-btn' : 'ms-hidden-choice'}>built</p>
-      <p className={clsx('ms-btn', open && 'ms-hidden-call')}>built</p>
+      <p className={open ? 'ms-btn' : 'ms-wrong-choice'}>built</p>
+      <p className={clsx('ms-btn', open && 'ms-wrong-call')}>built</p>
+      <p className={'ms-btn ms-hidden-' + theme}>built</p>
+      <p className={`ms-btn ms-hidden-${theme} ms-hidden${theme}`}>built</p>
       <button data-ms-tooltip="Close" aria-label={theme} className="ms-btn" onClick={() => {}} />
     </section>
   );

@@ -8,7 +8,7 @@
 
 Semantic components. No runtime JavaScript. Nothing to compile on your side.
 
-> **V3 is in development**, published as npm alphas under the `alpha` tag — `npm i minstyle.io` still installs V2. V2 is frozen on `master` and keeps working; see [Migrating from V2](#migrating-from-v2).
+> **V3 is in development** and not published on npm yet — `npm i minstyle.io` still installs V2. V2 is frozen on `master` and keeps working; see [Migrating from V2](#migrating-from-v2).
 
 ---
 
@@ -16,7 +16,7 @@ Semantic components. No runtime JavaScript. Nothing to compile on your side.
 
 An invented class name is a **silent failure**. `<button class="ms-btn-primary">` is valid HTML, matches no CSS, raises no error — it just renders wrong. Models only correct themselves against a verifiable signal.
 
-minstyle.io's class space is **finite and enumerable**, so we can ship that signal: `npx minstyle check` exits non-zero on any class that does not exist. Utility-first frameworks cannot do this — `p-[13px]` makes their space infinite.
+minstyle.io's class space is **finite and enumerable**, so we can ship that signal: `npx minstyle.io check` exits non-zero on any class that does not exist. Utility-first frameworks cannot do this — `p-[13px]` makes their space infinite.
 
 That is the whole bet. Everything else follows from it.
 
@@ -40,7 +40,7 @@ Or from a CDN, no install at all:
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/minstyle.io@3/dist/minstyle.min.css">
 ```
 
-**66 kB minified, 12.3 kB gzipped** — 39 blocks, no font request, no script, no build step. Nothing in the package makes a network call at runtime, and CI fails if one appears.
+**67 kB minified, 12.4 kB gzipped** — 39 blocks, no font request, no script, no build step. Nothing in the package makes a network call at runtime, and CI fails if one appears.
 
 ---
 
@@ -88,7 +88,7 @@ The line and bar charts go further: their data lives in a `<table>`, so with CSS
 **What you get by default**, without writing anything:
 
 - **Dark mode**, following the OS, overridable with `data-ms-theme="light|dark"`.
-- **AA contrast by construction.** Colors are derived in OKLCH from a lightness range clamped per mode, so a retheme cannot produce unreadable text. 168 ratios are measured on real rendering in CI.
+- **AA contrast by construction.** The text on a fill is black or white, whichever its luminance calls for, and colored text is clamped per mode. CI sets 5,832 colors spread over sRGB as `--ms-primary` and measures every variant, at rest and hovered, in both modes: none drops below 4.5:1.
 - **Cascade layers**, so your own CSS overrides the framework without a single `!important` — there are zero in the build, down from 1227 in V2.
 - **Logical properties** throughout, so RTL works.
 - `prefers-reduced-motion` and `forced-colors` respected.
@@ -106,7 +106,7 @@ Retheming is one custom property:
 The class list is generated from the compiled CSS at build time, never hand-maintained — documentation, tooling and validator cannot drift from what actually ships.
 
 ```sh
-npx minstyle check "src/**/*.html"
+npx minstyle.io check "src/**/*.html"
 ```
 
 ```
@@ -115,7 +115,7 @@ error   MS001  index.html:42   unknown class "ms-btn-primary"
 error   MS003  card.html:17    "ms-sm" and "ms-lg" are on the same axis (Size)
 ```
 
-Non-zero exit code, so it plugs into CI or an agent loop — a failing command is a signal a model acts on, the same way it acts on a red test. It reads HTML plus `erb`, `twig`, `php`, `jsx`, `vue` and `astro`. A class assembled at runtime (`class="ms-btn ms-<%= level %>"`) can't be analyzed, so it is skipped rather than wrongly flagged.
+Non-zero exit code, so it plugs into CI or an agent loop — a failing command is a signal a model acts on, the same way it acts on a red test. It reads HTML plus `erb`, `twig`, `php`, `jsx`, `tsx`, `vue`, `svelte`, `astro`, `njk`, `liquid`, `hbs` and `ejs`. In a class built at run time, only the names written out in full are checked — `cx("ms-btn-primary")` is reported, `ms-<%= level %>` can't be — and the summary counts those attributes. It also warns about an empty `ms-card` or a field without a label. It judges names and structure, not the rendered page.
 
 Everything else is a projection of one machine-readable manifest, published with the package:
 
@@ -127,10 +127,10 @@ import classes from 'minstyle.io/classes.json';
 Each entry carries what it is, which axis it belongs to, which classes it conflicts with, a canonical example and its documentation URL. The validator, the docs, the demo pages and the editor data are all readings of that one file.
 
 ```sh
-npx minstyle init
+npx minstyle.io init
 ```
 
-Writes `AGENTS.md`, a `CLAUDE.md` pointing at it, and `.cursor/rules/minstyle.mdc` at the root of *your* project — an `AGENTS.md` shipped inside `node_modules` is never read. It only ever replaces what sits between its own markers, so anything you write around it survives a re-run.
+Writes the rules, the 26 modifiers and the 39 blocks to `AGENTS.md`, with a `CLAUDE.md` pointing at it, and `.cursor/rules/minstyle.mdc` at the root of *your* project — an `AGENTS.md` shipped inside `node_modules` is never read. It only ever replaces what sits between its own markers, so anything you write around it survives a re-run.
 
 The package also ships the full documentation as Markdown (`node_modules/minstyle.io/docs/`) and a `SKILL.md`. Both are generated from the manifest, so they are offline, and always describe the version you actually installed.
 

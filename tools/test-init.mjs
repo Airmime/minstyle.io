@@ -5,7 +5,11 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { init } from './init.mjs';
+import { init as run } from './init.mjs';
+import { generate } from './manifest.mjs';
+
+const manifest = generate();
+const init = (root) => run(root, manifest);
 
 const failures = [];
 const check = (ok, msg) => { if (!ok) failures.push(msg); };
@@ -17,7 +21,12 @@ check(written.length === 3, `expected 3 files written, got ${written.length}: ${
 
 const agents = readFileSync(join(fresh, 'AGENTS.md'), 'utf8');
 check(agents.includes('<!-- BEGIN:minstyle-agent-rules -->'), 'AGENTS.md missing marker');
-check(agents.includes('npx minstyle check'), 'AGENTS.md missing the check instruction');
+check(agents.includes('npx minstyle.io check'), 'AGENTS.md missing the check instruction');
+
+// The vocabulary is in the file, not only a pointer to it.
+for (const { name } of manifest.filter((e) => ['block', 'modifier'].includes(e.kind))) {
+  check(agents.includes(`\`${name}\``), `AGENTS.md missing ${name}`);
+}
 
 const claude = readFileSync(join(fresh, 'CLAUDE.md'), 'utf8');
 check(claude.includes('@AGENTS.md'), 'CLAUDE.md should import AGENTS.md');

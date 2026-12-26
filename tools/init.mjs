@@ -7,24 +7,37 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { AXES } from './grammar.mjs';
+
+const MANIFEST = fileURLToPath(new URL('../dist/minstyle.classes.json', import.meta.url));
 
 const BEGIN = '<!-- BEGIN:minstyle-agent-rules -->';
 const END = '<!-- END:minstyle-agent-rules -->';
 
-const BODY = `## minstyle.io
+/* The vocabulary itself, not only a pointer to it: a rules file is in the
+   model's context, a file in node_modules is only there if it goes looking. */
+const body = (blocks) => `## minstyle.io
 
 This project uses minstyle.io: semantic CSS classes drawn from a finite,
 enumerable vocabulary. Never invent one — \`ms-btn-primary\` does not exist,
 \`ms-btn ms-primary\` does.
 
-- One block class per element (\`ms-btn\`, \`ms-card\`, \`ms-alert\`…), plus
-  modifiers from orthogonal axes: Intent, Size, Variant, Shape, State,
-  Width, Density, Orientation.
+- One block class per element, plus at most one modifier per axis.
 - Before finishing any task that touches markup, run:
-  \`npx minstyle check <path>\`
+  \`npx minstyle.io check <path>\`
   Non-zero exit on an unknown class or an axis conflict, with a suggestion.
-- Full reference: \`node_modules/minstyle.io/docs/\` and
-  \`node_modules/minstyle.io/dist/minstyle.classes.json\`.`;
+- Before using a block, read its parts and its example in
+  \`node_modules/minstyle.io/docs/blocks/<block>.md\`. Utilities (spacing, flex,
+  text…) are listed in \`node_modules/minstyle.io/docs/utilities.md\`.
+
+### Modifiers
+
+${Object.entries(AXES).map(([axis, words]) => `- ${axis}: ${words.map((w) => `\`ms-${w}\``).join(' ')}`).join('\n')}
+
+### Blocks
+
+${blocks.map((b) => `- \`${b.name}\`: ${b.description}`).join('\n')}`;
 
 /* Replaces only what's between the markers. Appends a marker block to an
    existing file that doesn't have one yet, rather than overwriting it. */
@@ -48,14 +61,14 @@ function upsertBlock(path, body) {
 /* Owned entirely by minstyle — nothing else is expected to live in it — so
    it's regenerated wholesale rather than marker-merged, the same way
    dist/demo.html is regenerated rather than hand-edited. */
-function writeCursorRule(path) {
+function writeCursorRule(path, rules) {
   const content = `---
 description: minstyle.io CSS class conventions
 globs: "**/*.{html,erb,twig,blade,jsx,vue,astro}"
 alwaysApply: true
 ---
 
-${BODY}
+${rules}
 `;
   mkdirSync(dirname(path), { recursive: true });
   const prior = existsSync(path) ? readFileSync(path, 'utf8') : '';
@@ -64,11 +77,12 @@ ${BODY}
   return changed;
 }
 
-export function init(root = '.') {
+export function init(root = '.', manifest = JSON.parse(readFileSync(MANIFEST, 'utf8'))) {
+  const rules = body(manifest.filter((e) => e.kind === 'block'));
   const written = [];
-  if (upsertBlock(join(root, 'AGENTS.md'), BODY)) written.push('AGENTS.md');
+  if (upsertBlock(join(root, 'AGENTS.md'), rules)) written.push('AGENTS.md');
   if (upsertBlock(join(root, 'CLAUDE.md'), '@AGENTS.md')) written.push('CLAUDE.md');
-  if (writeCursorRule(join(root, '.cursor/rules/minstyle.mdc'))) {
+  if (writeCursorRule(join(root, '.cursor/rules/minstyle.mdc'), rules)) {
     written.push('.cursor/rules/minstyle.mdc');
   }
   return written;

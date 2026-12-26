@@ -171,7 +171,7 @@ for (const { id, prompt } of TASKS) {
 const system = conditions();
 same(system.without, undefined, 'system prompt without artifacts');
 for (const { path, text } of artifacts()) ok(system.with.includes(text.trim()), `${path} is not in the "with" condition`);
-ok(system.with.includes('npx minstyle check') && system.with.includes('## ms-btn'), 'the artifacts look empty');
+ok(system.with.includes('npx minstyle.io check') && system.with.includes('## ms-btn'), 'the artifacts look empty');
 
 // --- The adapter, against the stub ----------------------------------------
 

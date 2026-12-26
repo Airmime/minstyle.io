@@ -52,7 +52,7 @@ ${page(`<div class="ms-field"><label for="n">Name</label><input id="n"></div>
 Validate it with:
 
 \`\`\`bash
-npx minstyle check settings.html
+npx minstyle.io check settings.html
 \`\`\``),
       expected: { status: 'checked', pass: true, classes: [4, 4], codes: [] },
     },

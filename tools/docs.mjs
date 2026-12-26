@@ -88,7 +88,7 @@ const indexPage = () => `# minstyle.io
 
 Offline reference, generated from \`dist/minstyle.classes.json\` — never
 hand-maintained, so it can't drift from what actually ships. Run
-\`npx minstyle check <path>\` before finishing any task that touches markup.
+\`npx minstyle.io check <path>\` before finishing any task that touches markup.
 
 ${FAMILIES.map(([key, title, intro]) => {
   const list = blocks
