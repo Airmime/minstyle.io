@@ -1,0 +1,53 @@
+/* Reset — neutralizes browser defaults. Consumes no tokens: every visual
+   decision belongs to ms.base or the blocks. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* UA margins are em-based and inconsistent from one element to the next.
+   We start from zero; vertical rhythm is reintroduced by the blocks. */
+* {
+  margin: 0;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  tab-size: 4;
+}
+
+/* Media elements are blocks and never overflow their container. */
+img,
+picture,
+video,
+canvas,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* Form controls don't inherit font or color by default. */
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+/* An overly long word does not break the layout. */
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  overflow-wrap: break-word;
+}

@@ -1,0 +1,1394 @@
+/* Components — at least one mandatory part,
+   or an imposed tag structure.
+
+   The axis protocol is the one described at the top of elements.css. The
+   defaults are set here because they must live in the block's layer:
+   ms.axes passes afterward, and that's what makes a modifier win without
+   any selector climbing in specificity.
+
+   Parts inherit size, shape and density from their parent block: they read
+   the same --_k, --_r, --ms-density, which pass down through CSS
+   inheritance, without a single extra line. */
+
+.ms-table, .ms-menu, .ms-tab, .ms-breadcrumb, .ms-dropdown, .ms-user, .ms-article,
+.ms-browser, .ms-mobile, .ms-code {
+  --_fill-img: none;
+  --_fs: var(--ms-text-md);
+  --_k: 1;
+  --_c: 2.25rem;
+  --_d: calc(var(--_k) * var(--ms-density));
+}
+
+.ms-breadcrumb, .ms-pagination { --_r: var(--ms-radius); }
+
+/* A block that brings its own surface brings the text color that goes with it:
+   laid on a fill, it would inherit the fill's. */
+.ms-accordion > details, .ms-menu, .ms-dropdown-menu, .ms-browser, .ms-mobile,
+.ms-code, .ms-step-item, .ms-shell-side { color: var(--ms-text); }
+
+.ms-card, .ms-field, .ms-pagination, .ms-hero, .ms-stat, .ms-step, .ms-rating, .ms-chat {
+  --_i: var(--ms-primary);
+  --_i-text: oklch(from var(--_i) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h);
+  --_on: oklch(from color(from var(--_i) xyz-d65 y y y) clamp(0, (0.5655 - l) * 1e5, 1) 0 0);
+  --_fill-img: none;
+  --_fs: var(--ms-text-md);
+  --_k: 1;
+  --_c: 2.25rem;
+  --_d: calc(var(--_k) * var(--ms-density));
+}
+
+/* ---- ms-card — intent tints the border and the accent, never the
+   background. It's the only exception to the protocol, and it's stated
+   explicitly: a card fully painted in color is no longer a card, it's an
+   alert. */
+
+.ms-card {
+  --_r: var(--ms-radius-lg);
+
+  display: flex;
+  flex-direction: column;
+  border: var(--ms-border-width) solid var(--ms-border);
+  border-radius: var(--_r);
+  background-color: var(--ms-surface);
+  box-shadow: var(--ms-shadow-sm);
+  color: var(--ms-text);
+  font-size: var(--_fs);
+  /* So the header image hugs the radius without repeating it. */
+  overflow: hidden;
+}
+
+.ms-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ms-space-2);
+  padding: calc(var(--ms-space-5) * var(--_d));
+}
+
+/* `gap` spaces the body: a paragraph's flow margins would add to it. */
+:is(.ms-card-body, .ms-dialog-body) > p { margin-block: 0; }
+/* The description belongs to the title. */
+.ms-card-title + p {
+  margin-block-start: calc(-1 * var(--ms-space-1));
+  color: var(--ms-text-muted);
+}
+:is(.ms-card-body, .ms-dialog-body) > * + .ms-field { margin-block-start: var(--ms-space-4); }
+
+.ms-card-image {
+  display: block;
+  inline-size: 100%;
+  object-fit: cover;
+}
+
+.ms-card-title, .ms-dialog-title {
+  margin-block: 0;
+  font-size: var(--ms-text-lg);
+  font-weight: var(--ms-weight-medium);
+  line-height: var(--ms-leading-tight);
+  letter-spacing: -0.01em;
+}
+
+.ms-card-actions, .ms-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ms-space-2);
+  margin-block-start: var(--ms-space-4);
+}
+
+/* Placed after the body rather than inside it, the row is the card's footer.
+   A dialog's always is. */
+.ms-card > .ms-card-actions,
+.ms-dialog > .ms-dialog-actions {
+  margin-block-start: 0;
+  padding-block: calc(var(--ms-space-4) * var(--_d));
+  padding-inline: calc(var(--ms-space-5) * var(--_d));
+  border-block-start: var(--ms-border-width) solid var(--ms-border);
+  background-color: var(--ms-bg-subtle);
+}
+
+/* The icon frame — a rounded square that hosts an inlined SVG. The
+   framework supplies the frame, never the glyph: beyond the three core
+   icons, a catalog of 1600 names would be 1600 names to misremember.
+
+   The rule is shared with `ms-step-icon`: same object, same sizing driven
+   by the parent block's Size axis, written once. */
+.ms-card-icon, .ms-step-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: calc(2.5rem * var(--_k));
+  block-size: calc(2.5rem * var(--_k));
+  border-radius: var(--ms-radius);
+  background-color: var(--ms-bg-subtle);
+  color: var(--ms-text);
+}
+
+/* In percent, not `em`: an inlined SVG arrives with its `width` and
+   `height` attributes set to 24, which must be neutralized regardless of
+   the inherited text size. */
+.ms-card-icon > svg, .ms-step-icon > svg {
+  inline-size: 55%;
+  block-size: 55%;
+}
+
+.ms-card-section {
+  border-block-start: var(--ms-border-width) solid var(--ms-border);
+}
+
+.ms-card-section-item {
+  display: block;
+  padding-block: calc(var(--ms-space-3) * var(--_d));
+  padding-inline: calc(var(--ms-space-5) * var(--_d));
+}
+/* Inside the card, whose edges would clip the ring. */
+.ms-card-section-item:focus-visible { outline-offset: -2px; }
+
+.ms-card-section-item + .ms-card-section-item {
+  border-block-start: var(--ms-border-width) solid var(--ms-border);
+}
+
+/* ---- ms-table — no intent: meaning applies to the cells, not the table.
+   No Shape axis: a radius breaks `border-collapse`.
+   Tags are targeted from the block; a bare <table> stays unstyled. */
+
+.ms-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--_fs);
+  /* Figures in a column line up digit by digit. */
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+.ms-table :is(th, td) {
+  padding-block: calc(var(--ms-space-2) * var(--_d));
+  padding-inline: calc(var(--ms-space-3) * var(--_d));
+  border-block-end: var(--ms-border-width) solid var(--ms-border);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.ms-table th {
+  font-weight: var(--ms-weight-medium);
+  color: var(--ms-text-muted);
+}
+
+/* Edge to edge in a card, the outer columns line up with the card's text. */
+.ms-card > .ms-table :is(th, td):first-child { padding-inline-start: var(--ms-space-5); }
+.ms-card > .ms-table :is(th, td):last-child { padding-inline-end: var(--ms-space-5); }
+
+/* The last line would double the edge of whatever holds the table. */
+.ms-table tbody:last-child tr:last-child > * { border-block-end: 0; }
+
+.ms-table caption {
+  padding-block-end: var(--ms-space-2);
+  color: var(--ms-text-muted);
+  text-align: start;
+}
+
+.ms-table tbody tr:hover { background-color: color-mix(in oklab, var(--ms-surface-hover) 60%, transparent); }
+
+/* ---- ms-menu — no intent: a navigation bar doesn't carry a status; it's
+   colored via the ms-bg-* utility.
+
+   The bar is its own query container: a menu placed in a narrow column
+   collapses on ITS OWN width. The threshold is the same as the grid's
+   (layout.css). */
+
+.ms-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ms-space-4);
+  padding-block: calc(var(--ms-space-3) * var(--_d));
+  padding-inline: calc(var(--ms-space-4) * var(--_d));
+  border-block-end: var(--ms-border-width) solid var(--ms-border);
+  background-color: var(--ms-surface);
+  font-size: var(--_fs);
+  container-type: inline-size;
+}
+
+.ms-menu-brand, .ms-tab-brand {
+  margin-inline-end: auto;
+  color: var(--_link, var(--ms-text));
+  font-weight: var(--ms-weight-semibold);
+  text-decoration: none;
+}
+
+/* The sub-heading that separates groups in a sidebar — "Analytics",
+   "Settings". It only makes sense in a vertical menu, but it doesn't check
+   for it: a horizontal menu will simply never carry the class. */
+.ms-menu-title {
+  margin-block: 0;
+  padding-block: calc(var(--ms-space-2) * var(--_d));
+  padding-inline: calc(var(--ms-space-3) * var(--_d));
+  color: var(--_link, var(--ms-text-muted));
+  font-size: var(--ms-text-xs);
+  font-weight: var(--ms-weight-medium);
+}
+
+.ms-menu-list {
+  display: flex;
+  align-items: center;
+  gap: var(--ms-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ms-menu-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ms-space-2);
+  min-block-size: var(--_c);
+  padding-inline: calc(var(--ms-space-3) * var(--_d));
+  /* On a <button>, an `ms-dropdown-toggle` for instance. */
+  border: 0;
+  border-radius: var(--ms-radius);
+  background-color: transparent;
+  color: var(--_link, var(--ms-text-muted));
+  font-weight: var(--ms-weight-medium);
+  text-decoration: none;
+  transition: background-color var(--ms-duration) var(--ms-ease);
+}
+
+.ms-menu-link:hover {
+  background-color: var(--ms-surface-hover);
+  color: var(--ms-text);
+}
+
+/* The open button only exists in the collapsed bar. The framework adds no
+   JavaScript: it's `aria-expanded` — the accessible state, which the author
+   toggles anyway — that drives the display. Attribute absent, list
+   visible: graceful degradation without script is the right default. */
+.ms-menu-toggle { display: none; }
+
+@container (width < 30rem) {
+  .ms-menu-toggle { display: inline-flex; }
+
+  .ms-menu-list {
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ms-menu:has(.ms-menu-toggle[aria-expanded="false"]) .ms-menu-list { display: none; }
+}
+
+/* ---- ms-field — intent signals validation, complementing
+   `:user-invalid` and `aria-invalid`. ms-disabled is forbidden here: the native attribute is
+   authoritative. */
+
+.ms-field {
+  --_r: var(--ms-radius);
+  --_bd: var(--ms-border-control);
+  --_hint: var(--ms-text-muted);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--ms-space-2);
+  font-size: var(--_fs);
+}
+
+/* Fields stacked in normal flow. In a flex or grid container the gap decides,
+   and a margin would push the second field of a row down. */
+:not(.ms-grid, .ms-d-flex, .ms-d-grid) > .ms-field + .ms-field { margin-block-start: var(--ms-space-4); }
+
+.ms-field > label {
+  font-weight: var(--ms-weight-medium);
+  line-height: var(--ms-leading-tight);
+}
+
+/* A checkbox, a radio or an ms-switch keeps its own size. */
+.ms-field > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea),
+.ms-field-group {
+  inline-size: 100%;
+  min-block-size: var(--_c);
+  padding-block: calc(var(--ms-space-1) * var(--_d));
+  padding-inline: calc(var(--ms-space-3) * var(--_d));
+  border: var(--ms-border-width) solid var(--_bd);
+  border-radius: var(--_r);
+  background-color: var(--ms-control);
+  box-shadow: var(--ms-shadow-sm);
+  color: var(--ms-text);
+  font-size: var(--_fs);
+  transition: border-color var(--ms-duration) var(--ms-ease);
+}
+
+.ms-field > textarea { padding-block: calc(var(--ms-space-2) * var(--_d)); }
+
+/* The ring covers the border rather than floating around it. */
+.ms-field > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea):focus-visible { outline-offset: -1px; }
+
+.ms-field ::placeholder { color: var(--ms-text-muted); opacity: 1; }
+
+/* The same chevron as everywhere else, instead of each browser's own. */
+.ms-field > select:not([multiple], [size]) {
+  appearance: none;
+  padding-inline-end: 2.25rem;
+  background-image: var(--ms-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.625rem center;
+  background-size: 1rem;
+}
+.ms-field > select:dir(rtl) { background-position-x: 0.625rem; }
+
+/* The browser's own button, reduced to its label: it's a word inside the
+   field, not a second control beside it. */
+.ms-field ::file-selector-button {
+  margin-inline-end: var(--ms-space-3);
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--ms-weight-medium);
+}
+.ms-field > input[type="file"] {
+  color: var(--ms-text-muted);
+  line-height: calc(var(--_c) - 2 * var(--ms-border-width) - 2 * var(--ms-space-1) * var(--_d));
+}
+.ms-field > [type="file"]::file-selector-button { color: var(--ms-text); }
+
+/* ---- The group: a control sharing its box with an icon, a unit or a button.
+   The box is the field's own, written once above; the control inside gives up
+   its frame, and the group shows the focus and the error in its place. */
+
+.ms-field-group {
+  display: flex;
+  align-items: center;
+  gap: var(--ms-space-2);
+  /* None at the top: the height scale decides, with a button inside or not. */
+  padding-block: 0;
+  color: var(--ms-text-muted);
+}
+
+.ms-field-group > :is(input, select, textarea) {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--ms-text);
+  outline: none;
+}
+.ms-field-group:has(> :is(input, select, textarea):focus-visible) {
+  outline: 2px solid var(--ms-ring);
+  outline-offset: -1px;
+}
+
+/* Concentric with the box, and as far from its end as from its top. */
+.ms-field-group > .ms-btn {
+  --_r: calc(var(--ms-radius) - var(--ms-space-1));
+}
+.ms-field-group > .ms-btn:first-child { margin-inline-start: calc(-1 * var(--ms-space-2)); }
+.ms-field-group > .ms-btn:last-child { margin-inline-end: calc(-1 * var(--ms-space-2)); }
+
+/* ---- The slider. The filled part has no pseudo-element outside Firefox: the
+   thumb paints the track on both sides of itself instead, as the two halves of
+   a border image wide enough to reach either end, and the input clips it. */
+
+.ms-field > [type="range"] {
+  --_track: linear-gradient(90deg, var(--_i) 50%, var(--ms-surface-hover) 0) 0 1 / calc(50% - 3px) 100vw / 0 100vw;
+
+  appearance: none;
+  inline-size: 100%;
+  /* Touch target, WCAG 2.5.8. */
+  block-size: 1.5rem;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--ms-radius-full);
+  background-color: transparent;
+  cursor: pointer;
+}
+.ms-field > [type="range"]:dir(rtl) {
+  --_track: linear-gradient(-90deg, var(--_i) 50%, var(--ms-surface-hover) 0) 0 1 / calc(50% - 3px) 100vw / 0 100vw;
+}
+
+/* Two rules and not a list: an unknown pseudo-element would void both. */
+.ms-field > [type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: var(--ms-radius-full);
+  background-color: var(--ms-n-0);
+  border-image: var(--_track);
+  box-shadow: inset 0 0 0 1.5px var(--_i);
+}
+.ms-field > [type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border: 0;
+  border-radius: var(--ms-radius-full);
+  background-color: var(--ms-n-0);
+  border-image: var(--_track);
+  box-shadow: inset 0 0 0 1.5px var(--_i);
+}
+
+/* Shadows and border images are dropped there: the browser's slider is not. */
+@media (forced-colors: active) {
+  .ms-field > [type="range"] { appearance: auto; overflow: visible; }
+  .ms-field > [type="range"]::-webkit-slider-thumb { appearance: auto; }
+}
+
+/* Drawn like the other controls of the form rather than left to the browser,
+   whose blue follows neither the theme nor the intent. On a checkbox without
+   native appearance, ::before is rendered by every engine.
+
+   The states are drawn with borders, not with a background alone: borders
+   survive forced colors, with no rule of their own. `:where()` keeps the
+   `:user-invalid` border, further down, above this one. */
+.ms-field :is([type="checkbox"], [type="radio"]):where(:not(.ms-switch)) {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  flex: none;
+  /* 16px beside 14px text. */
+  inline-size: calc(8em / 7);
+  block-size: calc(8em / 7);
+  border: var(--ms-border-width) solid var(--_bd);
+  border-radius: 0.3em;
+  background-color: var(--ms-control);
+  box-shadow: var(--ms-shadow-sm);
+  vertical-align: -0.2em;
+  /* Without it the mark becomes the box's baseline: ticking it inside a
+     <label> would move it, and the page below. */
+  contain: layout;
+}
+
+/* The radio's ring thickens until only a dot is left in the middle. It has no
+   mark in `--_on` to be read by: amber alone is under 3:1 on a light page. */
+.ms-field [type="radio"] { border-radius: var(--ms-radius-full); }
+.ms-field [type="radio"]:checked { border: 0.36em solid var(--_i); }
+.ms-field.ms-warning [type="radio"]:checked { border-color: var(--_i-text); }
+
+.ms-field [type="checkbox"]:where(:not(.ms-switch)):is(:checked, :indeterminate) {
+  border-color: var(--_i);
+  background-color: var(--_i);
+}
+
+.ms-field [type="checkbox"]:where(:not(.ms-switch)):is(:checked, :indeterminate)::before {
+  content: "";
+  inline-size: 0.35em;
+  block-size: 0.6em;
+  margin-block-end: 0.15em;
+  border: solid var(--_on);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
+}
+
+/* "Some of them": the same stroke, flattened into a dash. */
+.ms-field [type="checkbox"]:indeterminate::before {
+  block-size: 0;
+  margin: 0;
+  border-width: 0 0.3em 1.5px 0;
+  rotate: none;
+}
+
+/* Only after interaction — never on load, never a false positive. */
+.ms-field > :is(input, select, textarea):user-invalid,
+.ms-field-group:has(> :user-invalid) { border-color: var(--ms-danger); }
+
+.ms-field > :is(input, select, textarea):disabled,
+.ms-field-group:has(> :is(input, select, textarea):disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ms-field-hint {
+  margin-block: 0;
+  color: var(--_hint);
+  font-size: var(--ms-text-sm);
+}
+
+/* ---- ms-tab — no Intent axis: a set of tabs doesn't carry a status. The
+   active bar follows the brand color, like links (base.css).
+
+   The four variants change the nature of the control, not just its paint:
+   `ms-solid` underlines (default), `ms-soft` gives the segmented control,
+   `ms-outline` frames, `ms-ghost` keeps only the color. That's why
+   they're written as compound selectors in axes.css. */
+
+.ms-tab {
+  --_r: var(--ms-radius);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ms-space-1) calc(var(--ms-space-6) * var(--_d));
+  font-size: var(--_fs);
+}
+
+/* No inline padding: the active bar is exactly as wide as its label, and the
+   row starts on the same edge as the text around it. */
+.ms-tab-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ms-space-2);
+  min-block-size: var(--_c);
+  border-block-end: 2px solid transparent;
+  border-radius: var(--ms-radius-sm) var(--ms-radius-sm) 0 0;
+  color: var(--ms-text-muted);
+  /* The same weight in both states: the row doesn't shift on a click. */
+  font-weight: var(--ms-weight-medium);
+  text-decoration: none;
+  transition: color var(--ms-duration) var(--ms-ease);
+}
+
+.ms-tab-link:hover { color: var(--ms-text); }
+
+/* ---- ms-breadcrumb — the separator is a pseudo-element on the <li>, never
+   a character in the markup: a hand-typed "/" would be read aloud by a
+   screen reader. It's explicitly hidden.
+
+   The ordered list is styled from the block, without a class: that's what
+   makes the breadcrumb a component rather than an element. */
+
+.ms-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ms-space-2);
+  margin: 0;
+  padding: 0;
+  font-size: var(--_fs);
+  list-style: none;
+}
+
+.ms-breadcrumb li:not(:last-child)::after {
+  content: "/";
+  margin-inline-start: var(--ms-space-2);
+  color: var(--ms-border-strong);
+}
+
+.ms-breadcrumb-link {
+  color: var(--ms-text-muted);
+  text-decoration: none;
+}
+
+.ms-breadcrumb-link:hover { color: var(--ms-text); text-decoration: underline; }
+
+/* The current page isn't a link to follow: it's distinguished by the
+   attribute that already announces it to assistive technologies. */
+.ms-breadcrumb-link[aria-current] {
+  color: var(--ms-text);
+  font-weight: var(--ms-weight-medium);
+}
+
+/* ---- ms-pagination — carries Intent: it's the only navigation block where
+   the current page can be tinted by the site's brand color. */
+
+.ms-pagination ul {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ms-space-1);
+  margin: 0;
+  padding: 0;
+  font-size: var(--_fs);
+  list-style: none;
+}
+
+.ms-pagination-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--_c);
+  min-block-size: var(--_c);
+  padding-inline: calc(var(--ms-space-2) * var(--_d));
+  border: var(--ms-border-width) solid transparent;
+  border-radius: var(--_r);
+  color: var(--ms-text);
+  font-weight: var(--ms-weight-medium);
+  text-decoration: none;
+  transition: background-color var(--ms-duration) var(--ms-ease);
+}
+
+.ms-pagination-link:hover { background-color: var(--ms-surface-hover); }
+
+/* ---- ms-dropdown — built on the `popover` API, so always without a
+   single line of JavaScript: opening, closing on outside click, closing on
+   Escape and the stacking order are all native.
+
+   The `popovertarget` / `id` pair IS the block's structure: without it, the
+   menu never opens.
+
+   Intent and Variant are carried by the ms-btn that serves as the toggle,
+   never by the block itself — which is why it has neither axis. */
+
+.ms-dropdown {
+  --_r: var(--ms-radius);
+
+  display: inline-block;
+}
+
+/* The toggle is a <button> that also carries ms-btn: no paint of its own,
+   only the chevron's orientation. That's the sole reason
+   ms-icon-chevron-down exists in the core. */
+.ms-dropdown:has(.ms-dropdown-menu:popover-open) .ms-dropdown-toggle .ms-icon-chevron-down {
+  rotate: 180deg;
+  transition: rotate var(--ms-duration) var(--ms-ease);
+}
+
+.ms-dropdown-menu {
+  min-inline-size: 12rem;
+  margin: auto;
+  padding: var(--ms-space-1);
+  border: var(--ms-border-width) solid var(--ms-border);
+  border-radius: var(--_r);
+  background-color: var(--ms-surface);
+  box-shadow: var(--ms-shadow-md);
+  font-size: var(--_fs);
+  list-style: none;
+}
+
+/* The menu anchors under its toggle — `position-anchor: auto` designates
+   the popover's invoker, without any anchor name having to be written in
+   the HTML. The fallbacks flip it when it no longer fits, on one axis or both:
+   that's what `<details>` couldn't do, which let it run off screen.
+
+   Two choices that were measured, not guessed:
+   - `position-area`, rather than two insets via `anchor()`. With manual
+     insets, `flip-inline` loses the inline axis — the menu ends up stuck
+     to the page's left edge. The area, on the other hand, simply flips.
+   - `fixed`, a popover's default, rather than `absolute`. Overflow is
+     measured against the containing block: in absolute positioning that's
+     the whole page, where nothing ever overflows, so `flip-block` never
+     triggered at the bottom of the viewport. The menu follows the anchor on
+     scroll either way.
+
+   Where anchoring is unsupported, the auto margins center the menu in the
+   viewport. That's not the intended rendering, but it's a readable,
+   dismissible panel — not a functional regression. The margins must stay
+   auto there, hence the @supports: at 0, the menu lands in the corner. */
+@supports (position-area: end) {
+  .ms-dropdown-menu {
+    position-anchor: auto;
+    position-area: block-end span-inline-end;
+    margin: var(--ms-space-1) 0;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+/* Entries are styled from the menu, without a class: an action list has no
+   vocabulary of its own, and inventing one would break the rule that no
+   component has a private vocabulary. */
+.ms-dropdown-menu a {
+  display: block;
+  padding-block: 0.375rem;
+  padding-inline: var(--ms-space-2);
+  /* Concentric with the menu's own radius. */
+  border-radius: calc(var(--_r) - var(--ms-space-1));
+  color: var(--ms-text);
+  text-decoration: none;
+}
+
+.ms-dropdown-menu a:hover { background-color: var(--ms-surface-hover); }
+
+/* ---- ms-dialog — on a native <dialog>, so focus containment, Escape, the
+   inert page behind and the stacking order all come from the browser. A
+   `<form method="dialog">` closes it without a script; `command` and
+   `commandfor` on a button open it the same way, where they're supported.
+
+   Size is a width, as on `ms-container`. `ms-pin-start`, `ms-pin-end` and
+   `ms-pin-bottom` make it a panel held to that edge: the utility already says
+   exactly that, so the block takes no word of its own for it. */
+
+.ms-dialog {
+  --_r: var(--ms-radius-lg);
+  --_d: var(--ms-density);
+  --_max: 28rem;
+
+  inline-size: calc(100% - 2 * var(--ms-space-4));
+  max-inline-size: var(--_max);
+  max-block-size: calc(100dvh - 2 * var(--ms-space-4));
+  /* The reset cleared the margin that centers a modal. */
+  margin: auto;
+  padding: 0;
+  border: var(--ms-border-width) solid var(--ms-border);
+  border-radius: var(--_r);
+  background-color: var(--ms-surface);
+  box-shadow: var(--ms-shadow-lg);
+  color: var(--ms-text);
+}
+
+/* Only when open: `display` on the block alone would show it closed. */
+.ms-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: ms-enter var(--ms-duration) var(--ms-ease);
+}
+
+.ms-dialog::backdrop {
+  background-color: oklch(0 0 0 / 0.5);
+  backdrop-filter: blur(4px);
+}
+
+@keyframes ms-enter {
+  from { opacity: 0; scale: 0.97; }
+}
+
+.ms-dialog-title {
+  padding-block-start: calc(var(--ms-space-5) * var(--_d));
+  padding-inline: calc(var(--ms-space-5) * var(--_d));
+}
+
+/* The body scrolls, the title and the actions stay in view. */
+.ms-dialog-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ms-space-2);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: calc(var(--ms-space-5) * var(--_d));
+  /* Too long, it takes the focus so the keyboard can scroll it: the ring goes
+     inside, where the title doesn't cut it. */
+  outline-offset: -2px;
+}
+.ms-dialog-title + .ms-dialog-body { padding-block-start: var(--ms-space-1); }
+.ms-dialog-body > p:first-child { color: var(--ms-text-muted); }
+
+.ms-dialog-actions {
+  justify-content: flex-end;
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+
+/* ---- ms-user — the profile card. No Intent axis: a person doesn't carry
+   a semantic status. Presence state is set on `ms-avatar-status`, an
+   optional part, colored via `ms-bg-*` utility — this replaces V2's
+   ms-on / ms-out / ms-off. */
+
+.ms-user {
+  --_r: var(--ms-radius-lg);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ms-space-3);
+  padding: calc(var(--ms-space-4) * var(--_d));
+  border: var(--ms-border-width) solid transparent;
+  border-radius: var(--_r);
+  font-size: var(--_fs);
+  text-align: center;
+}
+
+/* V2's `ms-user-info` is untranslatable as-is: "info" is a word from the
+   Intent axis, so `ms-user-info` reads as "ms-user block + ms-info".
+   The replacement invents nothing: `title` and `meta` are already the
+   names carried by `ms-card`, `ms-article` and `ms-hero`. A model guesses
+   them. */
+
+.ms-user-title {
+  margin-block: 0;
+  font-weight: var(--ms-weight-medium);
+  line-height: var(--ms-leading-tight);
+}
+
+/* The secondary line, the same on the four blocks that have one. */
+.ms-user-meta, .ms-article-meta, .ms-stat-label, .ms-list-meta {
+  margin-block: 0;
+  color: var(--ms-text-muted);
+  font-size: var(--ms-text-sm);
+}
+
+.ms-user-content { margin-block: 0; color: var(--ms-text-muted); }
+
+.ms-user-pinned {
+  position: absolute;
+  inset-block-start: var(--ms-space-2);
+  inset-inline-end: var(--ms-space-2);
+}
+
+/* ---- ms-hero — the banner. Full width by nature, so no Shape axis: a
+   radius on a band that touches both edges isn't visible. */
+
+.ms-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  /* Half a step: a band this wide needs less than a frame or a footer. */
+  background-color: color-mix(in oklab, var(--ms-bg-subtle) 50%, var(--ms-bg));
+  color: var(--ms-text);
+  font-size: var(--_fs);
+}
+
+.ms-hero-image {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* A uniform fill, not a gradient: the hero's body is centered, so the text
+   can land anywhere on the image. A gradient would only keep its promise at
+   the bottom of the frame, i.e. nowhere the text actually sits. 65% is
+   measured, not estimated: on the lightest photograph possible — pure
+   white — it still leaves 6.71:1 for light text, checked on every
+   `npm run test:contrast` run.
+   The value isn't themed: it darkens a photograph, not a framework
+   surface, so it holds the same in both modes. */
+.ms-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: oklch(0 0 0 / 0.65);
+}
+
+.ms-hero:has(.ms-hero-overlay) { color: oklch(0.985 0 0); }
+.ms-hero:has(.ms-hero-overlay) :is(.ms-hero-eyebrow, .ms-hero-subtitle) { color: oklch(0.985 0 0 / 0.85); }
+
+.ms-hero-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ms-space-3);
+  padding-block: calc(var(--ms-space-10) * var(--_d));
+  padding-inline: calc(var(--ms-space-6) * var(--_d));
+}
+
+/* The eyebrow — the short line that announces the section. Uppercase and
+   at fixed width: that's what sets it apart from a title without giving it
+   weight, whereas a simple boldening would put it in competition with the
+   title.
+
+   `ms-hero-eyebrow` is the least guessable part in the framework,
+   and it's kept for lack of an equivalent: `ms-hero-subtitle` follows the
+   title, and a `ms-badge` is a pill. */
+.ms-hero-eyebrow {
+  margin-block: 0;
+  color: var(--ms-text-muted);
+  font-family: var(--ms-font-mono);
+  font-size: var(--ms-text-sm);
+  font-weight: var(--ms-weight-medium);
+  letter-spacing: var(--ms-tracking-wide);
+  text-transform: uppercase;
+}
+
+/* The title follows the Size axis, like the padding.
+
+   A multiplication by --_k, rather than five rules: the block doesn't need
+   to know the axis's five steps to follow all of them. */
+.ms-hero-title {
+  margin-block: 0;
+  font-size: calc(var(--ms-text-4xl) * var(--_k));
+  font-weight: var(--ms-weight-semibold);
+  line-height: var(--ms-leading-tight);
+  letter-spacing: var(--ms-tracking-tight);
+}
+
+.ms-hero-subtitle {
+  margin-block: 0;
+  color: var(--ms-text-muted);
+  font-size: var(--ms-text-xl);
+}
+
+.ms-hero-text { margin-block: 0; }
+
+/* The call-to-action row, a mirror of `ms-card-actions`. Centered by
+   default, like the hero that carries it; `ms-justify-start` moves it to
+   the left, with no need to invent a modifier for it. */
+.ms-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--ms-space-3);
+  margin-block-start: var(--ms-space-2);
+}
+
+/* ---- ms-article — the content thumbnail. No Intent axis: an article
+   doesn't carry a status; its tags do, via `ms-badge`. */
+
+.ms-article {
+  --_r: var(--ms-radius-lg);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--ms-space-2);
+  border: var(--ms-border-width) solid transparent;
+  border-radius: var(--_r);
+  font-size: var(--_fs);
+}
+
+.ms-article-image {
+  display: block;
+  inline-size: 100%;
+  border-radius: var(--_r);
+  object-fit: cover;
+}
+
+/* With an overlay, the thumbnail becomes a cover: the title sits on the
+   image, in light text over the gradient. Without it, the title stays
+   under the image, in flow. The same markup renders both, save for one
+   part.
+
+   The gradient is allowed here — unlike the hero's — because the title is
+   anchored at the bottom: it always falls in the fully-opaque zone at 65%,
+   the one that's measured. Above 55% of height the image goes back to
+   being sharp, and no text is placed there.
+
+   The cover is the image, not the article: the other parts stay below, in
+   flow. Hence the grid — overlay and title are positioned against its first
+   row, the image's, where a flex container would only offer them the whole
+   block. */
+.ms-article:has(> .ms-article-overlay) { display: grid; }
+
+.ms-article-overlay {
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0;
+  border-radius: var(--_r);
+  background-image: linear-gradient(to top, oklch(0 0 0 / 0.65) 25%, transparent 55%);
+}
+
+.ms-article:has(> .ms-article-overlay) > .ms-article-title {
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  inset-block-end: var(--ms-space-4);
+  inset-inline: var(--ms-space-4);
+  color: oklch(0.985 0 0);
+}
+
+/* The heading of a step is the same one. */
+.ms-article-title,
+.ms-step-item > :is(h1, h2, h3, h4, h5, h6) {
+  margin-block: 0;
+  font-size: var(--ms-text-lg);
+  font-weight: var(--ms-weight-medium);
+  line-height: var(--ms-leading-tight);
+}
+
+/* A block that spaces its parts with `gap` must cancel their flow margins,
+   or the two systems add up: 8px between the image and the title, 24
+   between the title and the date, for a rhythm that was never decided
+   anywhere. The base layer's rhythm is right for a flow of text, wrong in a
+   grid — and a part that happens to be a `<p>` inherits it silently. */
+.ms-article-text { margin-block: 0; }
+
+.ms-article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ms-space-2);
+  margin-block: 0;
+}
+
+/* ---- ms-browser — a decorative screenshot frame. No semantics: neither
+   intent nor variant. It frames, it signals nothing. ms-code, further down,
+   is the same frame. */
+
+.ms-browser, .ms-code {
+  --_r: var(--ms-radius-lg);
+
+  overflow: hidden;
+  border: var(--ms-border-width) solid var(--ms-border);
+  border-radius: var(--_r);
+  background-color: var(--ms-bg-subtle);
+  font-size: var(--_fs);
+}
+
+.ms-browser-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--ms-space-3);
+  padding-block: calc(var(--ms-space-2) * var(--_d));
+  padding-inline: calc(var(--ms-space-3) * var(--_d));
+  border-block-end: var(--ms-border-width) solid var(--ms-border);
+}
+
+.ms-browser-dots { display: flex; gap: var(--ms-space-1); }
+
+/* The dots have no class of their own: they're colored via `ms-dot-*`,
+   three closed utilities. Without them, they stay gray. */
+.ms-browser-dots > * {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  border-radius: var(--ms-radius-full);
+  background-color: var(--ms-border-strong);
+}
+
+.ms-browser-url {
+  flex: 1;
+  padding-block: var(--ms-space-1);
+  padding-inline: var(--ms-space-3);
+  border-radius: var(--ms-radius-full);
+  background-color: var(--ms-surface);
+  color: var(--ms-text-muted);
+  font-size: var(--ms-text-sm);
+}
+
+.ms-browser-content {
+  padding: calc(var(--ms-space-4) * var(--_d));
+  background-color: var(--ms-bg);
+}
+
+/* ---- ms-mobile — the same decorative frame, as a phone. No intent, no
+   variant, no shape: the case's radius and its aspect ratio cite the
+   device, the way ms-browser's three dots cite a macOS window. Subjecting
+   them to an axis would amount to allowing a phone with square corners.
+
+   The screen holds its aspect ratio, not its content: without
+   `aspect-ratio`, three lines of text would produce a device four
+   centimeters tall. Whatever overflows scrolls, exactly as on the cited
+   device. */
+
+.ms-mobile {
+  --_r: 2.5rem;
+
+  position: relative;
+  overflow: hidden;
+  inline-size: calc(18rem * var(--_k));
+  max-inline-size: 100%;
+  padding: var(--ms-space-2);
+  border-radius: var(--_r);
+  /* The case is painted, not bordered: at one shade off the page
+     background it read as an empty outline, and the device stopped being
+     visible. */
+  background-color: var(--ms-border-strong);
+  font-size: var(--_fs);
+}
+
+/* The notch at the top, the home bar at the bottom. Two pseudo-elements:
+   these are features of the device, not content — nothing to name, nothing
+   to write. */
+.ms-mobile::before,
+.ms-mobile::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  margin-inline: auto;
+  border-radius: var(--ms-radius-full);
+  background-color: var(--ms-text);
+}
+
+.ms-mobile::before {
+  inset-block-start: var(--ms-space-4);
+  inline-size: 4rem;
+  block-size: 0.75rem;
+}
+
+.ms-mobile::after {
+  inset-block-end: var(--ms-space-3);
+  inline-size: 6rem;
+  block-size: 0.25rem;
+}
+
+.ms-mobile-content {
+  overflow: auto;
+  aspect-ratio: 9 / 19.5;
+  padding: calc(var(--ms-space-6) * var(--_d)) calc(var(--ms-space-4) * var(--_d));
+  border-radius: calc(var(--_r) - var(--ms-space-2));
+  background-color: var(--ms-bg);
+}
+
+/* ---- ms-code — a decorative frame for a code snippet, the editor
+   counterpart to ms-browser and ms-mobile. No
+   semantics, no variant: like the other two frames, it frames and signals
+   nothing. The frame itself is written once, with ms-browser. */
+
+.ms-code-bar {
+  padding-block: calc(var(--ms-space-2) * var(--_d));
+  padding-inline: calc(var(--ms-space-3) * var(--_d));
+  border-block-end: var(--ms-border-width) solid var(--ms-border);
+  color: var(--ms-text-muted);
+  font-family: var(--ms-font-mono);
+  font-size: var(--ms-text-sm);
+}
+
+/* On <pre>: padding, scrolling and the font already come from the base
+   layer. ms-code-content only reclaims the frame and gives its
+   interior a tone different from the bar, like ms-browser-content. The flow
+   margins of <p> and <pre> would open a gap between the bar and the code. */
+.ms-code-bar,
+.ms-code-content { margin-block: 0; }
+
+.ms-code-content {
+  border-radius: 0;
+  background-color: var(--ms-bg);
+}
+.ms-code-content:focus-visible { outline-offset: -2px; }
+
+/* ---- ms-chat — a conversation with an assistant: the log, two kinds of
+   message, and the box to write in. The question is a bubble, the answer is
+   plain text over the full width: it's the one that carries code, lists and
+   tables. */
+
+.ms-chat {
+  --_r: var(--ms-radius-lg);
+
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ms-space-4) * var(--_d));
+  font-size: var(--_fs);
+}
+
+/* Given a height, the block keeps the box in view and scrolls the log. The
+   log is reversed around its only child: a reversed box is scrolled from its
+   bottom, so it opens on the last message and follows the one being written,
+   until the reader scrolls up. The messages themselves stay in order. */
+.ms-chat-log {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column-reverse;
+  min-block-size: 0;
+  /* Room for the focus rings of what's inside, which scrolling would clip. */
+  margin: calc(var(--ms-space-1) * -1);
+  padding: var(--ms-space-1);
+  overflow-y: auto;
+}
+.ms-chat-log:focus-visible { outline-offset: -2px; }
+
+/* A short conversation starts at the top. */
+.ms-chat-log > * {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: calc(var(--ms-space-6) * var(--_d));
+  margin-block-end: auto;
+}
+
+.ms-chat-user, .ms-chat-reply { overflow-wrap: anywhere; }
+/* Cells keep their words whole: the log scrolls instead. */
+.ms-chat-reply table { overflow-wrap: break-word; }
+:is(.ms-chat-user, .ms-chat-reply) > :first-child { margin-block-start: 0; }
+:is(.ms-chat-user, .ms-chat-reply) > :last-child { margin-block-end: 0; }
+
+.ms-chat-user {
+  align-self: flex-end;
+  max-inline-size: 80%;
+  padding-block: calc(var(--ms-space-2) * var(--_d));
+  padding-inline: calc(var(--ms-space-4) * var(--_d));
+  /* Only seen in forced colors, where the background goes. */
+  border: var(--ms-border-width) solid transparent;
+  border-radius: var(--_r);
+  background-color: var(--_bg);
+  color: var(--_fg);
+}
+
+/* What happened before the answer: the reasoning, a tool that was called. */
+.ms-chat-reply > details {
+  margin-block: var(--ms-space-3);
+  color: var(--ms-text-muted);
+}
+
+.ms-chat-reply > details > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--ms-space-2);
+  inline-size: fit-content;
+  /* Touch target, WCAG 2.5.8. */
+  min-block-size: 1.5rem;
+  border-radius: var(--ms-radius-sm);
+  cursor: pointer;
+  list-style: none;
+}
+.ms-chat-reply > details > summary::-webkit-details-marker { display: none; }
+.ms-chat-reply > details > summary:hover { color: var(--ms-text); }
+
+.ms-chat-reply > details > summary::after {
+  content: "";
+  inline-size: 1em;
+  block-size: 1em;
+  background-color: currentcolor;
+  mask: var(--ms-chevron) center / contain no-repeat;
+  transition: rotate var(--ms-duration) var(--ms-ease);
+}
+.ms-chat-reply > details[open] > summary::after { rotate: 180deg; }
+
+@media (forced-colors: active) {
+  .ms-chat-reply > details > summary::after { background-color: CanvasText; }
+}
+
+/* Padding and not a margin between the lines: the bar runs along all of them. */
+.ms-chat-reply > details > :not(summary) {
+  margin-block: 0;
+  padding-block-start: var(--ms-space-2);
+  padding-inline-start: var(--ms-space-4);
+  border-inline-start: 2px solid var(--ms-border);
+}
+.ms-chat-reply > details > summary + * {
+  margin-block-start: var(--ms-space-2);
+  padding-block-start: 0;
+}
+.ms-chat-reply > details > :is(ul, ol) { padding-inline-start: calc(var(--ms-space-4) + 1.25em); }
+
+/* One frame for the text and its buttons, as on ms-field-group: the frame
+   shows the focus in place of the textarea. */
+.ms-chat-form {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ms-space-2);
+  padding: var(--ms-space-2);
+  border: var(--ms-border-width) solid var(--ms-border-control);
+  border-radius: var(--_r);
+  background-color: var(--ms-control);
+  box-shadow: var(--ms-shadow-sm);
+}
+
+.ms-chat-form:has(> textarea:focus-visible) {
+  outline: 2px solid var(--ms-ring);
+  outline-offset: -1px;
+}
+
+/* It grows with the text where `field-sizing` is supported; elsewhere it keeps
+   its height and scrolls. */
+.ms-chat-form > textarea {
+  field-sizing: content;
+  flex: 1 0 100%;
+  min-inline-size: 0;
+  min-block-size: calc(2lh + var(--ms-space-2));
+  max-block-size: 12lh;
+  padding: var(--ms-space-1) var(--ms-space-2);
+  border: 0;
+  background-color: transparent;
+  color: var(--ms-text);
+  font-size: inherit;
+  outline: none;
+  resize: none;
+}
+.ms-chat-form ::placeholder { color: var(--ms-text-muted); opacity: 1; }
+
+/* Concentric with the frame. The last one is the one that sends. */
+.ms-chat-form > .ms-btn { --_r: calc(var(--ms-radius-lg) - var(--ms-space-2)); }
+.ms-chat-form > .ms-btn:last-child { margin-inline-start: auto; }
+
+/* ===========================================================================
+   Product blocks.
+   =========================================================================== */
+
+/* ---- ms-stat — the key figure. Intent colors the value, not the
+   background: a row of six fully painted stats would read as six alerts.
+
+   The delta — "+12%" — isn't a part: it's a `ms-badge ms-success` placed
+   next to the label. A block whose piece already exists elsewhere doesn't
+   redeclare it. */
+
+.ms-stat {
+  --_r: var(--ms-radius-lg);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--ms-space-1);
+  padding: calc(var(--ms-space-5) * var(--_d));
+  border: var(--ms-border-width) solid transparent;
+  border-radius: var(--_r);
+  font-size: var(--_fs);
+}
+
+.ms-stat-value {
+  margin-block: 0;
+  color: var(--_i-text);
+  font-size: calc(var(--ms-text-2xl) * var(--_k));
+  font-weight: var(--ms-weight-semibold);
+  line-height: var(--ms-leading-tight);
+  letter-spacing: var(--ms-tracking-tight);
+  /* Two stats side by side must have their digits align, or the
+     comparison — their whole point — reads poorly. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- ms-step — numbered steps. The numbering is a CSS counter: it's
+   never typed by hand, so inserting a step in the middle never requires
+   renumbering the markup — and an agent can't produce two "02"s.
+
+   The current step is marked with `aria-current="step"`, not `ms-active`:
+   `ms-step-item` isn't an interactive part, and a state expressible
+   natively must be expressed that way. The style follows the
+   attribute, not the other way around. */
+
+.ms-step {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ms-space-4);
+  margin-block: 0;
+  padding-inline-start: 0;
+  counter-reset: ms-step;
+  font-size: var(--_fs);
+  /* The block accepts <ol>, the correct markup for an ordered sequence. */
+  list-style: none;
+}
+
+.ms-step-item {
+  position: relative;
+  /* In a row, or one under the other as soon as the block is under 30rem:
+     the basis goes from nothing to more than a line can hold. */
+  flex: 1 1 calc((30rem - 100%) * 999);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ms-space-2);
+  padding: calc(var(--ms-space-5) * var(--_d));
+  border: var(--ms-border-width) solid var(--ms-border);
+  border-radius: var(--ms-radius-lg);
+  background-color: var(--ms-surface);
+  counter-increment: ms-step;
+}
+
+/* `decimal-leading-zero`: "01" instead of "1". Two digits keep a constant
+   width, so a row of steps doesn't shift at the tenth item. */
+.ms-step-item::before {
+  content: counter(ms-step, decimal-leading-zero);
+  color: var(--ms-text-muted);
+  font-size: calc(var(--ms-text-md) * var(--_k));
+  font-weight: var(--ms-weight-medium);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ms-step-item[aria-current]::before { color: var(--_i-text); }
+
+.ms-step-item > p {
+  margin-block: 0;
+  color: var(--ms-text-muted);
+}
+
+/* The icon frame sits opposite the number. Absolutely positioned rather
+   than in flow: it shares its line with the counter, which is a
+   pseudo-element and so can't host it as a sibling. */
+.ms-step-icon {
+  position: absolute;
+  inset-block-start: calc(var(--ms-space-5) * var(--_d));
+  inset-inline-end: calc(var(--ms-space-5) * var(--_d));
+}
+
+/* Out of flow, it would sit on the end of a long heading. */
+.ms-step-icon ~ :is(h1, h2, h3, h4, h5, h6) { padding-inline-end: calc(3rem * var(--_k)); }
+
+/* ---- ms-rating — a read-only rating. A single node: the mask repeats the
+   star five times, and a hard-stop gradient paints the filled portion.
+   That's what makes half-ratings possible — "4.5 out of 5" becomes
+   --ms-value: 0.9 — where five separate nodes could only ever produce
+   whole numbers.
+
+   No parts, then: nothing to name. And no `ms-icon-star` utility either,
+   the block reads the token directly. */
+
+.ms-rating {
+  display: inline-block;
+  inline-size: calc(5 * 1.15em);
+  block-size: 1em;
+  font-size: calc(var(--ms-text-lg) * var(--_k));
+  /* Two layers rather than one: the top one cuts the empty portion out with
+     a hard stop, the bottom one is the fill. A gradient can't be nested in a
+     gradient, and this is what lets ms-gradient replace the fill without the
+     block knowing which of the two it got. */
+  background-image:
+    linear-gradient(to right, #0000 calc(var(--ms-value, 0) * 100%), var(--ms-border-strong) 0),
+    var(--_fill-img, none),
+    linear-gradient(var(--_i), var(--_i));
+  mask: var(--ms-star) left center / 1.15em 1em repeat-x;
+}
+
+/* Drawn with the system's own colors: hiding the block would take its
+   accessible name away with the stars. */
+@media (forced-colors: active) {
+  .ms-rating {
+    forced-color-adjust: none;
+    background-image: linear-gradient(to right, CanvasText calc(var(--ms-value, 0) * 100%), #0000 0);
+  }
+}
