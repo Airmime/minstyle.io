@@ -133,7 +133,7 @@ npx minstyle.io init
 Sets up Claude Code, Codex, GitHub Copilot and Cursor, at the root of *your* project — an `AGENTS.md` shipped inside `node_modules` is never read:
 
 - `AGENTS.md` gets the rules, the 26 modifiers and the 41 blocks. Codex and Copilot read it as is, Claude Code through a `CLAUDE.md` that points at it, and Cursor gets the same text in `.cursor/rules/minstyle.mdc`.
-- A skill, with the classes and the syntax of each block, goes to `.claude/skills/minstyle-css/` for Claude Code and to `.agents/skills/minstyle-css/` for Codex. Copilot reads either.
+- A skill, with the classes and the syntax of each block, goes to `.claude/skills/minstyle-css/` for Claude Code and to `.agents/skills/minstyle-css/` for Codex. Copilot on GitHub reads both.
 
 In `AGENTS.md` and `CLAUDE.md` it only ever replaces what sits between its own markers, so anything you write around it survives a re-run; the other files are its own.
 
