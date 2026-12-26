@@ -7,10 +7,8 @@
     <link rel="stylesheet" href="../../dist/minstyle.css">
   </head>
   <body>
-    <!-- Full showcase page, rebuilt from the reference mockups of
-         2026-08-13. This is the exit criterion for the 9 product blocks:
-         if a section of an ordinary SaaS landing page
-         requires a class missing from the manifest, the batch is incomplete.
+    <!-- Full showcase page: every section of an ordinary SaaS landing page
+         must be possible with the classes of the manifest.
 
          Validated in CI by `npx minstyle.io check`. Zero invented classes. -->
 
@@ -18,13 +16,12 @@
       <a class="ms-menu-brand" href="/">minstyle.io</a>
       <ul class="ms-menu-list">
         <li><a class="ms-menu-link" href="/docs">Documentation</a></li>
-        <li><a class="ms-menu-link" href="/tarifs">Pricing</a></li>
+        <li><a class="ms-menu-link" href="/pricing">Pricing</a></li>
       </ul>
-      <a class="ms-btn ms-primary ms-sm ms-pill" href="/inscription">Get started</a>
+      <a class="ms-btn ms-primary ms-sm ms-pill" href="/sign-up">Get started</a>
     </nav>
 
-    <!-- Hero banner. `ms-xl` enlarges the title AND the padding: before the
-         2026-08-13 it only did the latter. -->
+    <!-- Hero banner. `ms-xl` enlarges the title AND the padding. -->
     <header class="ms-hero ms-xl">
       <div class="ms-hero-body ms-text-center">
         <p>
@@ -39,7 +36,7 @@
           exits non-zero when a class doesn't exist.
         </p>
         <div class="ms-hero-actions">
-          <a class="ms-btn ms-primary ms-lg ms-pill" href="/inscription">Start for free</a>
+          <a class="ms-btn ms-primary ms-lg ms-pill" href="/sign-up">Start for free</a>
           <a class="ms-btn ms-outline ms-lg ms-pill" href="/docs">Read the docs</a>
         </div>
       </div>
@@ -180,7 +177,7 @@
           </ul>
           <div class="ms-card-body">
             <div class="ms-card-actions">
-              <a class="ms-btn ms-outline ms-block" href="/inscription">Get started</a>
+              <a class="ms-btn ms-outline ms-block" href="/sign-up">Get started</a>
             </div>
           </div>
         </article>
@@ -200,7 +197,7 @@
           </ul>
           <div class="ms-card-body">
             <div class="ms-card-actions">
-              <a class="ms-btn ms-primary ms-block" href="/inscription">Get started</a>
+              <a class="ms-btn ms-primary ms-block" href="/sign-up">Get started</a>
             </div>
           </div>
         </article>
@@ -262,7 +259,7 @@
             <h3 class="ms-footer-title">Tools</h3>
             <ul class="ms-footer-list">
               <li><a class="ms-footer-link" href="/cli">CLI</a></li>
-              <li><a class="ms-footer-link" href="/manifeste">Manifest</a></li>
+              <li><a class="ms-footer-link" href="/manifesto">Manifest</a></li>
               <li><a class="ms-footer-link" href="/themes">Themes</a></li>
             </ul>
           </nav>
@@ -272,7 +269,7 @@
             <ul class="ms-footer-list">
               <li><a class="ms-footer-link" href="/blog">Blog</a></li>
               <li><a class="ms-footer-link" href="https://github.com/Airmime/minstyle.io">GitHub</a></li>
-              <li><a class="ms-footer-link" href="/licence">License</a></li>
+              <li><a class="ms-footer-link" href="/license">License</a></li>
             </ul>
           </nav>
         </div>

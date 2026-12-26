@@ -54,15 +54,15 @@ const uniqueIds = (html) => {
 
 /* ---- The three display building blocks.
 
-   `renderCase` carries the `data-nom` attribute: that's what the filter
+   `renderCase` carries the `data-name` attribute: that's what the filter
    works on, and it holds the words the case will be found by. The markup is
    collapsed — it clutters the visual reading, which is the page's purpose. */
 
 const renderCase = (title, keywords, html, note = '', extra = '') => `
-<article class="demo-cas" data-nom="${keywords}">
-  <h3 class="demo-titre"><code>${title}</code></h3>
+<article class="demo-case" data-name="${keywords}">
+  <h3 class="demo-title"><code>${title}</code></h3>
   ${note ? `<p class="ms-text-muted demo-note">${note}</p>` : ''}
-  <div class="demo-rendu">${html}</div>
+  <div class="demo-render">${html}</div>
   <details class="demo-code">
     <summary>Markup</summary>
     <pre tabindex="0"><code>${escapeHtml(html)}</code></pre>
@@ -74,7 +74,7 @@ const renderCase = (title, keywords, html, note = '', extra = '') => `
    Without this label you'd have to unfold the markup to know what you're
    looking at. */
 const specimen = (label, html) =>
-  `<div class="demo-specimen">${html}<code class="demo-etiquette">${label}</code></div>`;
+  `<div class="demo-specimen">${html}<code class="demo-label">${label}</code></div>`;
 
 const section = (id, title, body, intro = '') => ({
   id,
@@ -92,7 +92,7 @@ ${body}
    it into the demo, the axe-core audit, or visual regression. It's the only
    hand-written markup in this file, and it carries no class — inventing
    `ms-h1` or `ms-link` is an MS001 error. */
-const BASE = `<p>A paragraph with a <a href="#contenu">link</a>, some <strong>bold</strong>,
+const BASE = `<p>A paragraph with a <a href="#content">link</a>, some <strong>bold</strong>,
 some <code>inline code</code>, an <kbd>Esc</kbd> key, some <mark>highlighted text</mark>,
 a <abbr title="Cascading Style Sheets">CSS</abbr> acronym and a <small>fine-print aside</small>.</p>
 <ul><li>First point</li><li>Second point</li></ul>
@@ -138,7 +138,7 @@ const FAMILIES = [
 
 /* Each axis is rendered on a block that actually carries it, otherwise it
    never enters the axe-core audit. `ms-btn` is the grammar's reference
-   and carries six of the eight axes; Orientation means
+   and carries seven of the eight axes; Orientation means
    nothing on a button, it's shown on an alert instead. */
 const BLOCK_BY_AXIS = { Orientation: 'ms-alert' };
 const blockFor = (axis) => blocks.find((b) => b.name === (BLOCK_BY_AXIS[axis] ?? 'ms-btn'));
@@ -160,7 +160,7 @@ const allowed = (b, modifier) =>
 
    Size, Shape, State and Density aren't replayed block by block: their full
    vocabulary is already shown in the "The eight axes" section, and repeating
-   it twenty-four times would triple the page's length for nothing new. The
+   it on every block would triple the page's length for nothing new. The
    "Axes" line below lists them, subsets included. */
 const SHOWN_AXES = ['Intent', 'Variant'];
 
@@ -188,10 +188,10 @@ const axisRow = (b, axis) => {
   if (!words.length) return '';
   const boost = axis === 'Intent' ? BOOST[b.name] : null;
   const render = (w) => (boost ? boost.html(b, `ms-${w}`) : withMods(b, `ms-${w}`));
-  return `<p class="demo-axe">${axis}${
-    boost ? ` <span class="demo-sous-note">— ${boost.note}</span>` : ''
+  return `<p class="demo-axis">${axis}${
+    boost ? ` <span class="demo-sub-note">— ${boost.note}</span>` : ''
   }</p>
-<div class="demo-rendu demo-specimens">
+<div class="demo-render demo-specimens">
 ${words.map((w) => specimen(`ms-${w}`, uniqueIds(render(w)))).join('\n')}
 </div>`;
 };
@@ -204,7 +204,7 @@ const header = (b, parts) => {
     .map((axis) => {
       const words = allowedWords(b.name, axis);
       const full = words.length === AXES[axis].length;
-      return full ? axis : `${axis} <span class="demo-sous">(${words.join(' ')})</span>`;
+      return full ? axis : `${axis} <span class="demo-sub">(${words.join(' ')})</span>`;
     });
   return [
     axes.length ? `Axes: ${axes.join(' · ')}` : 'No axis.',
@@ -245,7 +245,7 @@ const SECTIONS = [
           const p = parts.filter((x) => x.name.startsWith(`${b.name}-`)).map((x) => x.name);
           /* The filter searches what's on screen: the block's name, its
              parts, and the words it accepts. Searching "outline" must bring
-             back the eleven blocks that carry it, not zero. */
+             back every block that carries it, not zero. */
           const words = Object.keys(MATRIX[b.name]).flatMap((axis) => [
             axis.toLowerCase(),
             ...allowedWords(b.name, axis).map((w) => `ms-${w}`),
@@ -273,9 +273,9 @@ const SECTIONS = [
           .filter((m) => allowed(b, m))
           .map((m) => specimen(m, withMods(b, m)))
           .join('\n');
-        return `<div class="demo-cas" data-nom="axis ${axis.toLowerCase()} ${wordsForAxis(axis).join(' ')}">
-<h3 class="demo-titre">${axis}</h3>
-<div class="demo-rendu demo-specimens">${html}</div>
+        return `<div class="demo-case" data-name="axis ${axis.toLowerCase()} ${wordsForAxis(axis).join(' ')}">
+<h3 class="demo-title">${axis}</h3>
+<div class="demo-render demo-specimens">${html}</div>
 </div>`;
       })
       .join('\n'),
@@ -287,8 +287,8 @@ const SECTIONS = [
     'Utilities',
     Object.entries(byFamily)
       .map(
-        ([f, names]) => `<div class="demo-cas" data-nom="utility ${f} ${names.join(' ')}">
-<h3 class="demo-titre"><code>ms-${f}-*</code> <span class="ms-badge ms-sm ms-soft">${names.length}</span></h3>
+        ([f, names]) => `<div class="demo-case" data-name="utility ${f} ${names.join(' ')}">
+<h3 class="demo-title"><code>ms-${f}-*</code> <span class="ms-badge ms-sm ms-soft">${names.length}</span></h3>
 <p class="demo-chips">${names.map((n) => `<code>${n}</code>`).join('')}</p>
 </div>`,
       )
@@ -311,13 +311,13 @@ const toc = SECTIONS.map(
    These rules size the blocks they frame, they never restyle them: no
    color, no border laid on an `ms-` class. */
 const STYLES = `<style>
-.demo-bar-fin .ms-field { inline-size: 12rem; }
+.demo-bar-end .ms-field { inline-size: 12rem; }
 .demo-header { position: sticky; inset-block-start: 0; z-index: 2;
   border-block-end: var(--ms-border-width) solid var(--ms-border);
   background-color: var(--ms-surface); }
 .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ms-space-3);
   padding-block: var(--ms-space-3); }
-.demo-bar-fin { display: flex; align-items: center; gap: var(--ms-space-3);
+.demo-bar-end { display: flex; align-items: center; gap: var(--ms-space-3);
   margin-inline-start: auto; }
 .demo-layout { display: grid; gap: var(--ms-space-8); align-items: start;
   padding-block: var(--ms-space-6); }
@@ -337,30 +337,30 @@ const STYLES = `<style>
 .demo-nav ul { display: flex; flex-wrap: wrap; gap: var(--ms-space-1);
   margin: 0; padding: 0; list-style: none; }
 .demo-section { margin-block-end: var(--ms-space-8); scroll-margin-block-start: 5rem; }
-.demo-cas { margin-block: var(--ms-space-6); }
-.demo-titre { font-size: var(--ms-text-md); margin-block: 0 var(--ms-space-2); }
+.demo-case { margin-block: var(--ms-space-6); }
+.demo-title { font-size: var(--ms-text-md); margin-block: 0 var(--ms-space-2); }
 .demo-note { font-size: var(--ms-text-sm); margin-block: 0 var(--ms-space-2); }
-.demo-rendu { padding: var(--ms-space-5);
+.demo-render { padding: var(--ms-space-5);
   border: var(--ms-border-width) solid var(--ms-border);
   border-radius: var(--ms-radius-lg); background-color: var(--ms-surface); }
-.demo-rendu > * { margin-block: 0; }
-.demo-rendu > .ms-field + .ms-field { margin-block-start: var(--ms-space-4); }
+.demo-render > * { margin-block: 0; }
+.demo-render > .ms-field + .ms-field { margin-block-start: var(--ms-space-4); }
 /* A 16:9 example image is 576px tall on a 1024px frame: it swallows the
    section. We cap the space it gets — the block already sets object-fit, so
    it's cropped, not distorted. */
-.demo-rendu img { max-block-size: 11rem; }
+.demo-render img { max-block-size: 11rem; }
 /* stretch, not start: without it the columns take the height of their
    render, and the labels descend in a staircase as soon as two blocks
    differ. */
 .demo-specimens { display: flex; flex-wrap: wrap; gap: var(--ms-space-4); align-items: stretch; }
 .demo-specimen { display: flex; flex-direction: column; gap: var(--ms-space-2);
   align-items: start; justify-content: space-between; max-inline-size: 100%; }
-.demo-etiquette { color: var(--ms-text-muted); font-size: var(--ms-text-xs); }
-.demo-axe { margin-block: var(--ms-space-4) var(--ms-space-2); font-size: var(--ms-text-sm);
+.demo-label { color: var(--ms-text-muted); font-size: var(--ms-text-xs); }
+.demo-axis { margin-block: var(--ms-space-4) var(--ms-space-2); font-size: var(--ms-text-sm);
   font-weight: var(--ms-weight-medium); }
-.demo-sous { color: var(--ms-text-muted); font-family: var(--ms-font-mono);
+.demo-sub { color: var(--ms-text-muted); font-family: var(--ms-font-mono);
   font-size: var(--ms-text-xs); }
-.demo-sous-note { color: var(--ms-text-muted); font-weight: var(--ms-weight-normal); }
+.demo-sub-note { color: var(--ms-text-muted); font-weight: var(--ms-weight-normal); }
 /* Two blocks whose natural width is the page's own: stacked, their five
    intents add up to a thousand pixels of scrolling. Tiled, they compare. */
 .demo-specimen:has(.ms-hero), .demo-specimen:has(.ms-menu), .demo-specimen:has(.ms-chat) { flex: 1 1 18rem; }
@@ -374,7 +374,7 @@ const STYLES = `<style>
 /* An article thumbnail lives in a grid track, never at the full 1024px
    width: at full width its image becomes a strip, and the block gets judged
    on a proportion it will never have anywhere else. */
-.demo-rendu > .ms-article { max-inline-size: 24rem; }
+.demo-render > .ms-article { max-inline-size: 24rem; }
 .demo-code { margin-block-start: var(--ms-space-2); font-size: var(--ms-text-sm); }
 .demo-code summary { color: var(--ms-text-muted); cursor: pointer; }
 .demo-code pre { margin-block: var(--ms-space-2) 0; }
@@ -385,13 +385,12 @@ const STYLES = `<style>
 .demo-nav a[hidden] { display: none; }
 </style>`;
 
-/* ---- Page-specific behavior — never the framework's, whose non-goal #1 is
-   "zero runtime JavaScript".
+/* ---- Page-specific behavior — never the framework's, which ships no
+   JavaScript.
 
    Theme toggle: until touched, `data-ms-theme` stays absent and the page
-   follows the OS — dark-mode level 1. The first click sets the override,
-   level 2. The `matchMedia` listener only keeps the switch from showing the
-   opposite of what's painted when the OS flips without an override.
+   follows the OS. The first click sets the override. The `matchMedia` listener
+   only keeps the switch from showing the opposite of what's painted when the OS flips without an override.
 
    Filter: it hides cases, it never fabricates any. An emptied section hides
    along with its table-of-contents entry, so no orphaned heading is left
@@ -416,8 +415,8 @@ field.addEventListener('input', () => {
   let shown = 0;
   for (const s of sections) {
     let visible = 0;
-    for (const c of s.querySelectorAll('.demo-cas')) {
-      const ok = !q || c.dataset.nom.includes(q);
+    for (const c of s.querySelectorAll('.demo-case')) {
+      const ok = !q || c.dataset.name.includes(q);
       c.hidden = !ok;
       if (ok) visible++;
     }
@@ -448,7 +447,7 @@ ${STYLES}
 <strong>minstyle.io</strong>
 <span class="ms-badge ms-sm ms-soft">${manifest.length} classes</span>
 <span class="ms-text-muted" id="count"></span>
-<div class="demo-bar-fin">
+<div class="demo-bar-end">
 <div class="ms-field ms-sm">
 <label class="ms-sr-only" for="filter">Filter</label>
 <input id="filter" type="search" placeholder="Filter…">
@@ -466,7 +465,7 @@ ${toc}
 </ul>
 </nav>
 
-<main id="contenu">
+<main id="content">
 <p class="ms-text-muted">Page generated from <code>dist/minstyle.classes.json</code>. Do not edit.</p>
 <p class="ms-text-muted" id="empty" hidden></p>
 ${SECTIONS.map((s) => s.html).join('\n')}

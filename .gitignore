@@ -1,12 +1,11 @@
 # Dependencies
 node_modules/
 
-# Lightning CSS build output — never committed (ROADMAP-V3.md §7).
-# jsDelivr serves from npm; dist is produced in CI on tag.
+# Lightning CSS build output, never committed: jsDelivr serves it from npm.
 /dist
 
 # Generated agent artifacts — same reason as /dist: a projection of the
-# manifest, never hand-maintained (ROADMAP-V3.md §6).
+# manifest, never hand-maintained.
 /docs
 /SKILL.md
 
@@ -31,7 +30,7 @@ Thumbs.db
 *.tgz
 .env
 
-# Internal docs — never published
+# Local notes
 /ROADMAP-V3.md
 /DESIGN.md
 /AUDIT-V2.md

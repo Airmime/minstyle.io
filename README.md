@@ -40,7 +40,7 @@ Or from a CDN, no install at all:
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/minstyle.io@3/dist/minstyle.min.css">
 ```
 
-**76 kB minified, 14.3 kB gzipped** — 41 blocks, no font request, no script, no build step. Nothing in the package makes a network call at runtime, and CI fails if one appears.
+**78 kB minified, 14.7 kB gzipped** — 41 blocks, no font request, no script, no build step. Nothing in the package makes a network call at runtime, and CI fails if one appears.
 
 ---
 
@@ -120,7 +120,7 @@ Non-zero exit code, so it plugs into CI or an agent loop — a failing command i
 Everything else is a projection of one machine-readable manifest, published with the package:
 
 ```js
-import classes from 'minstyle.io/classes.json';
+import classes from 'minstyle.io/classes.json' with { type: 'json' };
 // 350 entries: 41 blocks, 69 parts, 26 modifiers, 214 utilities
 ```
 
@@ -162,7 +162,7 @@ npm test           # validator, init, contrast, axe-core, visual regression
 
 Sources are plain CSS — nesting, cascade layers, custom properties — compiled by Lightning CSS. No preprocessor, so what you read in `src/` is what ships.
 
-Naming, values and scope each have a frozen written specification, and every rule the CSS follows is settled there before any code is written. Adding a block means adding a row to the matrix, not inventing a modifier: if a new block needs a new axis word, the grammar is what gets discussed first.
+The naming rules are at [minstyle.io/docs/grammar](https://minstyle.io/docs/grammar). Adding a block means adding a row to the matrix, not inventing a modifier: if a new block needs a new axis word, the grammar is what gets discussed first.
 
 Documentation: [minstyle.io](https://minstyle.io) · Issues: [GitHub](https://github.com/Airmime/minstyle.io/issues)
 

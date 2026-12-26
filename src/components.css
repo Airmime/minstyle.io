@@ -19,6 +19,13 @@
   --_d: calc(var(--_k) * var(--ms-density));
 }
 
+.ms-breadcrumb, .ms-pagination { --_r: var(--ms-radius); }
+
+/* A block that brings its own surface brings the text color that goes with it:
+   laid on a fill, it would inherit the fill's. */
+.ms-accordion > details, .ms-menu, .ms-dropdown-menu, .ms-browser, .ms-mobile,
+.ms-code, .ms-step-item, .ms-shell-side { color: var(--ms-text); }
+
 .ms-card, .ms-field, .ms-pagination, .ms-hero, .ms-stat, .ms-step, .ms-rating, .ms-chat {
   --_i: var(--ms-primary);
   --_i-text: oklch(from var(--_i) clamp(var(--ms-i-text-min), l, var(--ms-i-text-max)) c h);
@@ -100,8 +107,7 @@
 
 /* The icon frame — a rounded square that hosts an inlined SVG. The
    framework supplies the frame, never the glyph: beyond the three core
-   icons, a catalog of 1600 names would be the biggest hallucination surface
-   in the project.
+   icons, a catalog of 1600 names would be 1600 names to misremember.
 
    The rule is shared with `ms-step-icon`: same object, same sizing driven
    by the parent block's Size axis, written once. */
@@ -133,6 +139,8 @@
   padding-block: calc(var(--ms-space-3) * var(--_d));
   padding-inline: calc(var(--ms-space-5) * var(--_d));
 }
+/* Inside the card, whose edges would clip the ring. */
+.ms-card-section-item:focus-visible { outline-offset: -2px; }
 
 .ms-card-section-item + .ms-card-section-item {
   border-block-start: var(--ms-border-width) solid var(--ms-border);
@@ -183,8 +191,8 @@
    colored via the ms-bg-* utility.
 
    The bar is its own query container: a menu placed in a narrow column
-   collapses on ITS OWN width. The threshold is the same as the grid's — a
-   single number across the whole framework (layout.css). */
+   collapses on ITS OWN width. The threshold is the same as the grid's
+   (layout.css). */
 
 .ms-menu {
   display: flex;
@@ -201,7 +209,7 @@
 
 .ms-menu-brand, .ms-tab-brand {
   margin-inline-end: auto;
-  color: var(--ms-text);
+  color: var(--_link, var(--ms-text));
   font-weight: var(--ms-weight-semibold);
   text-decoration: none;
 }
@@ -213,7 +221,7 @@
   margin-block: 0;
   padding-block: calc(var(--ms-space-2) * var(--_d));
   padding-inline: calc(var(--ms-space-3) * var(--_d));
-  color: var(--ms-text-muted);
+  color: var(--_link, var(--ms-text-muted));
   font-size: var(--ms-text-xs);
   font-weight: var(--ms-weight-medium);
 }
@@ -237,7 +245,7 @@
   border: 0;
   border-radius: var(--ms-radius);
   background-color: transparent;
-  color: var(--ms-text-muted);
+  color: var(--_link, var(--ms-text-muted));
   font-weight: var(--ms-weight-medium);
   text-decoration: none;
   transition: background-color var(--ms-duration) var(--ms-ease);
@@ -322,7 +330,7 @@
   background-position: right 0.625rem center;
   background-size: 1rem;
 }
-[dir="rtl"] .ms-field > select { background-position-x: 0.625rem; }
+.ms-field > select:dir(rtl) { background-position-x: 0.625rem; }
 
 /* The browser's own button, reduced to its label: it's a word inside the
    field, not a second control beside it. */
@@ -392,7 +400,7 @@
   background-color: transparent;
   cursor: pointer;
 }
-[dir="rtl"] .ms-field > [type="range"] {
+.ms-field > [type="range"]:dir(rtl) {
   --_track: linear-gradient(-90deg, var(--_i) 50%, var(--ms-surface-hover) 0) 0 1 / calc(50% - 3px) 100vw / 0 100vw;
 }
 
@@ -582,8 +590,6 @@
 }
 
 .ms-pagination-link {
-  --_r: var(--ms-radius);
-
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -602,12 +608,10 @@
 
 /* ---- ms-dropdown — built on the `popover` API, so always without a
    single line of JavaScript: opening, closing on outside click, closing on
-   Escape and the stacking order are all native. The original `<details>`
-   couldn't handle either kind of closing — you had to click the toggle
-   again.
+   Escape and the stacking order are all native.
 
    The `popovertarget` / `id` pair IS the block's structure: without it, the
-   menu stays in flow, open permanently.
+   menu never opens.
 
    Intent and Variant are carried by the ms-btn that serves as the toggle,
    never by the block itself — which is why it has neither axis. */
@@ -773,8 +777,6 @@
 
 /* V2's `ms-user-info` is untranslatable as-is: "info" is a word from the
    Intent axis, so `ms-user-info` reads as "ms-user block + ms-info".
-   The manifest generator refuses the name in our own
-   sources — exactly what it was written for.
    The replacement invents nothing: `title` and `meta` are already the
    names carried by `ms-card`, `ms-article` and `ms-hero`. A model guesses
    them. */
@@ -838,7 +840,7 @@
 }
 
 .ms-hero:has(.ms-hero-overlay) { color: oklch(0.985 0 0); }
-.ms-hero:has(.ms-hero-overlay) .ms-hero-subtitle { color: oklch(0.985 0 0 / 0.85); }
+.ms-hero:has(.ms-hero-overlay) :is(.ms-hero-eyebrow, .ms-hero-subtitle) { color: oklch(0.985 0 0 / 0.85); }
 
 .ms-hero-body {
   position: relative;
@@ -867,9 +869,7 @@
   text-transform: uppercase;
 }
 
-/* The title now follows the Size axis, which it previously didn't: it was
-   fixed at `--ms-text-3xl`, so `ms-hero ms-xl` widened the padding while
-   leaving the title at 30px.
+/* The title follows the Size axis, like the padding.
 
    A multiplication by --_k, rather than five rules: the block doesn't need
    to know the axis's five steps to follow all of them. */
@@ -1110,6 +1110,7 @@
   border-radius: 0;
   background-color: var(--ms-bg);
 }
+.ms-code-content:focus-visible { outline-offset: -2px; }
 
 /* ---- ms-chat — a conversation with an assistant: the log, two kinds of
    message, and the box to write in. The question is a bubble, the answer is
@@ -1134,6 +1135,9 @@
   flex: 1 1 auto;
   flex-direction: column-reverse;
   min-block-size: 0;
+  /* Room for the focus rings of what's inside, which scrolling would clip. */
+  margin: calc(var(--ms-space-1) * -1);
+  padding: var(--ms-space-1);
   overflow-y: auto;
 }
 .ms-chat-log:focus-visible { outline-offset: -2px; }
@@ -1148,6 +1152,8 @@
 }
 
 .ms-chat-user, .ms-chat-reply { overflow-wrap: anywhere; }
+/* Cells keep their words whole: the log scrolls instead. */
+.ms-chat-reply table { overflow-wrap: break-word; }
 :is(.ms-chat-user, .ms-chat-reply) > :first-child { margin-block-start: 0; }
 :is(.ms-chat-user, .ms-chat-reply) > :last-child { margin-block-end: 0; }
 
@@ -1193,11 +1199,22 @@
 }
 .ms-chat-reply > details[open] > summary::after { rotate: 180deg; }
 
+@media (forced-colors: active) {
+  .ms-chat-reply > details > summary::after { background-color: CanvasText; }
+}
+
+/* Padding and not a margin between the lines: the bar runs along all of them. */
 .ms-chat-reply > details > :not(summary) {
-  margin-block: var(--ms-space-2) 0;
+  margin-block: 0;
+  padding-block-start: var(--ms-space-2);
   padding-inline-start: var(--ms-space-4);
   border-inline-start: 2px solid var(--ms-border);
 }
+.ms-chat-reply > details > summary + * {
+  margin-block-start: var(--ms-space-2);
+  padding-block-start: 0;
+}
+.ms-chat-reply > details > :is(ul, ol) { padding-inline-start: calc(var(--ms-space-4) + 1.25em); }
 
 /* One frame for the text and its buttons, as on ms-field-group: the frame
    shows the focus in place of the textarea. */
@@ -1242,7 +1259,7 @@
 .ms-chat-form > .ms-btn:last-child { margin-inline-start: auto; }
 
 /* ===========================================================================
-   Product blocks — added 2026-08-13.
+   Product blocks.
    =========================================================================== */
 
 /* ---- ms-stat — the key figure. Intent colors the value, not the
@@ -1310,8 +1327,7 @@
 }
 
 /* `decimal-leading-zero`: "01" instead of "1". Two digits keep a constant
-   width, so a row of steps doesn't shift at the tenth item. It's also the
-   convention every mockup of this kind uses. */
+   width, so a row of steps doesn't shift at the tenth item. */
 .ms-step-item::before {
   content: counter(ms-step, decimal-leading-zero);
   color: var(--ms-text-muted);
@@ -1362,10 +1378,11 @@
   mask: var(--ms-star) left center / 1.15em 1em repeat-x;
 }
 
-/* Neither mask nor gradient survives forced colors: the rating would
-   disappear entirely. The node's accessible name — required anyway, since
-   no star is text — stands alone, and that's correct: it says "4.5 out of
-   5", which the drawing only illustrates. */
+/* Drawn with the system's own colors: hiding the block would take its
+   accessible name away with the stars. */
 @media (forced-colors: active) {
-  .ms-rating { display: none; }
+  .ms-rating {
+    forced-color-adjust: none;
+    background-image: linear-gradient(to right, CanvasText calc(var(--ms-value, 0) * 100%), #0000 0);
+  }
 }

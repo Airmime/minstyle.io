@@ -32,12 +32,9 @@ export const AXIS_OF = new Map(
    Both the demo page and MS005 read it: the first to show a block in every
    state it accepts, the second to refuse the others.
 
-   `gradient` — added 2026-08-17 — joined the Intent axis, and
-   this table did not move by a single character: every block carrying Intent
-   carries it in full, so the word reached all eighteen of them for free.
-   That's the property an axis is supposed to have, and it's the reason the
-   word belongs here rather than in Variant, where it would have needed a
-   subset spelled out on nearly every line. */
+   `gradient` belongs to Intent rather than to Variant: every block carrying
+   Intent carries it in full, where Variant would have needed a subset spelled
+   out on nearly every line. */
 export const MATRIX = {
   'ms-btn': { Intent: true, Size: true, Variant: true, Shape: true, State: true, Width: true, Density: true },
   'ms-badge': { Intent: true, Size: true, Variant: true, Shape: true, State: ['active'], Density: true },
@@ -61,16 +58,14 @@ export const MATRIX = {
   'ms-article': { Size: true, Variant: ['outline', 'ghost'], Shape: true, Density: true, Orientation: true },
   'ms-browser': { Size: true, Shape: true },
   /* Shape doesn't apply to `ms-mobile`: the case's corner radius quotes the
-     device, it doesn't dress the block. Added 2026-08-13. */
+     device, it doesn't dress the block. */
   'ms-mobile': { Size: true },
   'ms-container': { Size: true },
   'ms-grid': {},
   'ms-footer': { Size: true, Density: true },
 
-  /* The 9 product blocks — added 2026-08-13. None of them
-     needed a single extra vocabulary word: the 25 modifiers are enough to
-     describe all nine, which is the check that the grammar holds under
-     growth. */
+  /* The product blocks. None of them needed an extra vocabulary word, which
+     is the check that the grammar holds under growth. */
   'ms-accordion': { Size: true, Variant: ['solid', 'outline', 'ghost'], Shape: true, Density: true },
   'ms-price': { Intent: true, Size: true },
   'ms-gauge': { Intent: true, Size: true },
@@ -81,7 +76,7 @@ export const MATRIX = {
   'ms-rating': { Intent: true, Size: true },
   'ms-shell': { Size: true, Density: true },
 
-  /* Second chart form — added 2026-08-13. Same matrix as
+  /* Second chart form. Same matrix as
      ms-line: a value normalized per category, no appearance axis besides
      Intent and Size. */
   'ms-bar': { Intent: true, Size: true },
@@ -92,9 +87,6 @@ export const MATRIX = {
   /* Third chart form, same matrix. */
   'ms-donut': { Intent: true, Size: true },
 
-  /* Three more blocks — competitive review of 2026-08-13.
-     Still the same 25 words: none of them needed
-     new vocabulary. */
   'ms-divider': { Size: true, Density: true, Orientation: true },
   'ms-list': { Size: true, Variant: ['solid', 'outline', 'ghost'], Shape: true, Density: true, Orientation: true },
   'ms-code': { Size: true, Shape: true },
@@ -112,7 +104,7 @@ export const allowedWords = (block, axis) => {
   return allowed === true ? AXES[axis] : AXES[axis].filter((w) => allowed.includes(w));
 };
 
-/* The 28 utility families. Spacing prefixes count
+/* The 29 utility families. Spacing prefixes count
    separately: the validator resolves them independently. */
 const SPACING = ['0', '1', '2', '3', '4', '5', '6', '7', '8'];
 
@@ -184,9 +176,8 @@ export const UTILITY_DESCRIPTIONS = {
    Levenshtein distance wouldn't catch them ("ms-sidebar" is nowhere near
    three edits from anything), hence the table.
 
-   This is the most cost-effective structure in the tooling for the agent
-   layer: every row turns a silent failure into a message that points
-   somewhere useful. */
+   Every row turns a silent failure into a message that points somewhere
+   useful. */
 export const ALIAS = new Map([
   ['ms-chart', '"ms-line"'],
   ['ms-graph', '"ms-line"'],
@@ -654,9 +645,7 @@ export const EXAMPLES = new Map([
       '<div class="ms-footer-bottom"><p>© 2026 minstyle.io</p><p>MIT License</p></div></footer>',
   ],
 
-  /* The 9 product blocks. Each ships its example:
-     it's this guard that refused the import as long as
-     they were missing. */
+  /* The product blocks. */
 
   [
     'ms-accordion',
@@ -747,8 +736,6 @@ export const EXAMPLES = new Map([
       '<main class="ms-shell-main"><h1>Overview</h1></main></div>',
   ],
 
-  /* Three more blocks — competitive review of 2026-08-13.
-     Same requirement as for the nine product blocks. */
   ['ms-divider', '<div class="%s" role="separator">Or continue with</div>'],
   [
     'ms-list',

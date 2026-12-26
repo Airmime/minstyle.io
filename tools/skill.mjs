@@ -1,5 +1,4 @@
-/* SKILL.md. daisyUI's llms.txt format: an
-   imperative trigger line, then one strictly identical block per component
+/* SKILL.md: an imperative trigger line, then one strictly identical block per component
    (Use → Classes → Syntax → Rules) — the mechanical regularity is what lets a
    model generalize instead of memorizing.
    Generated from the manifest, same reason as docs.mjs: hand-written, this

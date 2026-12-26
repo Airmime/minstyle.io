@@ -517,6 +517,66 @@ const left = await page.evaluate(() => document.querySelector('.ms-chat').getBou
   - document.querySelector('.ms-chat-form').getBoundingClientRect().bottom);
 expect('the box grows with the text, up to a point, and stays in the block', high > low && high < 400 && near(left, 0), `${low}px to ${high}px, ${left}px left`);
 
+/* What a computed style settles, and that no example of the demo shows. */
+console.log('Compositions — one class must not undo another');
+const style = (selector, property) =>
+  page.evaluate(([s, p]) => getComputedStyle(document.querySelector(s))[p], [selector, property]);
+
+const TEXT = '<p>Text <a href="#">link</a> <code>code</code></p>';
+for (const [label, html] of [
+  ['ms-bg-primary', `<div class="ms-bg-primary">${TEXT}</div>`],
+  ['ms-alert ms-solid', alert('ms-solid', TEXT)],
+  ['ms-hero ms-solid', `<section class="ms-hero ms-solid"><div class="ms-hero-body">${TEXT}</div></section>`],
+  ['a question in ms-chat ms-solid', `<div class="ms-chat ms-solid"><article class="ms-chat-user">${TEXT}</article></div>`],
+]) {
+  await render(html);
+  const [text, link, code, behind] = [
+    await style('p', 'color'), await style('a', 'color'), await style('code', 'color'), await style('code', 'backgroundColor'),
+  ];
+  expect(`${label}: a link and code take the color of the text`, link === text && code === text && behind === 'rgba(0, 0, 0, 0)',
+    `text ${text}, link ${link}, code ${code} on ${behind}`);
+}
+
+for (const [name, html] of [
+  ['ms-menu', '<nav class="ms-menu"><a class="ms-menu-brand" id="t" href="#">A</a></nav>'],
+  ['ms-list', '<ul class="ms-list"><li id="t">A</li></ul>'],
+  ['ms-accordion', '<div class="ms-accordion"><details><summary id="t">A</summary></details></div>'],
+  ['ms-code', '<div class="ms-code"><pre class="ms-code-content" id="t">A</pre></div>'],
+]) {
+  await render(`<p id="page">A</p><div class="ms-bg-primary">${html}</div>`);
+  const [own, wanted] = [await style('#t', 'color'), await style('#page', 'color')];
+  expect(`${name} on a fill keeps the text color of its own surface`, own === wanted, `${own}, expected ${wanted}`);
+}
+
+await render('<div class="ms-bg-primary"><ul class="ms-list ms-ghost"><li>A</li></ul></div>');
+const [bare, fill] = [await style('li', 'color'), await style('div', 'color')];
+expect('ms-list ms-ghost, without a surface, takes the color of the fill', bare === fill, `${bare}, expected ${fill}`);
+
+await render('<nav class="ms-pagination ms-sharp"><a class="ms-pagination-link" href="#">1</a></nav>');
+expect('ms-sharp reaches the links of ms-pagination', (await style('a', 'borderRadius')) === '0px', await style('a', 'borderRadius'));
+await render('<nav class="ms-breadcrumb ms-soft ms-sharp"></nav>');
+expect('ms-sharp reaches ms-breadcrumb', (await style('nav', 'borderRadius')) === '0px', await style('nav', 'borderRadius'));
+
+await render('<button class="ms-btn ms-pos-absolute" data-ms-tooltip="Close">x</button>');
+expect('a tooltip leaves ms-pos-absolute alone', (await style('button', 'position')) === 'absolute', await style('button', 'position'));
+
+await render('<div class="ms-container ms-xl"><input class="ms-switch" type="checkbox"></div>');
+expect("a switch doesn't take the size of the container around it", (await style('input', 'height')) === '20px', await style('input', 'height'));
+
+await render('<div dir="rtl"><div dir="ltr"><input class="ms-switch" type="checkbox" checked></div></div>');
+const thumb = await style('input', 'backgroundPosition');
+expect('a switch follows the direction of its own text', thumb.startsWith('100%'), thumb);
+
+// The ring is 2px wide: any offset above -2px puts it under the edge that clips.
+await render(`<ul class="ms-list"><li><a class="ms-list-link" href="#">A</a></li></ul>
+<div class="ms-card"><div class="ms-card-body">A</div><div class="ms-card-section"><a class="ms-card-section-item" href="#">A</a></div></div>
+<div class="ms-code"><pre class="ms-code-content" tabindex="0">A</pre></div>`);
+for (const part of ['ms-list-link', 'ms-card-section-item', 'ms-code-content']) {
+  await page.keyboard.press('Tab');
+  const offset = await page.evaluate((c) => document.activeElement.classList.contains(c) && getComputedStyle(document.activeElement).outlineOffset, part);
+  expect(`${part}: the focus ring is drawn inside`, offset === '-2px', offset);
+}
+
 await browser.close();
 
 if (failures.length > 0) {

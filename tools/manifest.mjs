@@ -26,8 +26,8 @@ import {
    Markdown tree (`docs/blocks/ms-btn.md`) so a page has one address whether
    it's read offline or online.
 
-   Anchors: the utility family, and the lowercased axis name — agreed with the
-   site (2026-08-16), which guarantees those headings slugify that way.
+   Anchors: the utility family, and the lowercased axis name. The site's own
+   build checks that those headings slugify that way.
    Without them a modifier lands at the top of a 214-line page. A block page
    takes no anchor: the page is the block. */
 const DOC_BASE = 'https://minstyle.io/docs';

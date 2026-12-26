@@ -58,8 +58,8 @@
   --_d: calc(var(--_k) * var(--ms-density));
 }
 
-/* ---- ms-btn — the grammar's reference block. All axes except Density,
-   which is the Size axis's role on an atomic element. */
+/* ---- ms-btn — the grammar's reference block. All axes except
+   Orientation, which means nothing on a button. */
 
 .ms-btn {
   display: inline-flex;
@@ -186,7 +186,8 @@
    outlined: it carries the 3:1, and the thumb is a hole in it. */
 
 .ms-switch {
-  --_h: calc(1.25rem * var(--_k, 1));
+  --_k: 1;
+  --_h: calc(1.25rem * var(--_k));
 
   appearance: none;
   flex: none;
@@ -223,10 +224,9 @@
 }
 
 /* `background-position` is physical: without this flip, the thumb starts
-   from the wrong edge in RTL, and slides backward. The only place in the
-   framework where logical properties aren't enough. */
-[dir="rtl"] .ms-switch { background-position: 100% 50%; }
-[dir="rtl"] .ms-switch:checked { background-position: 0 50%; }
+   from the wrong edge in RTL, and slides backward. */
+.ms-switch:dir(rtl) { background-position: 100% 50%; }
+.ms-switch:checked:dir(rtl) { background-position: 0 50%; }
 
 /* Under forced colors, `background-image` is dropped: the thumb
    disappears and the checked state is no longer readable. We take back
@@ -405,6 +405,15 @@
   animation: ms-skeleton 1.4s linear infinite;
 }
 
+@media (forced-colors: active) {
+  .ms-progress {
+    --_bar: CanvasText;
+    --ms-surface-hover: Canvas;
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+}
+
 /* Slowed down, never stopped: frozen, it would signal a crash.
    The difference from ms-skeleton, which stops, is intentional —
    this one is actively informing. */
@@ -434,13 +443,12 @@
 }
 
 /* ===========================================================================
-   Three more blocks — competitive scan of 2026-08-13.
+   Separators and lists.
    =========================================================================== */
 
 /* ---- ms-divider — the separator hairline. No intent: a separator doesn't
-   carry a status, like ms-grid. Horizontal by default; the Layout
-   axis is reused for orientation — `ms-inline` flips it to vertical, to
-   separate content that already flows inline. Same reading as on ms-field:
+   carry a status, like ms-grid. Horizontal by default; `ms-inline` flips it to
+   vertical, to separate content that already flows inline. Same reading as on ms-field:
    the word describes the meaning of the neighboring content, not the
    block's own.
 
@@ -456,6 +464,8 @@
   display: flex;
   align-items: center;
   gap: calc(var(--ms-space-3) * var(--_d));
+  /* On an <hr>, the line is the one below. */
+  border: 0;
   color: var(--ms-text-muted);
   font-size: var(--_fs);
 }
@@ -466,6 +476,11 @@
   flex: 1;
   block-size: var(--ms-border-width);
   background-color: var(--ms-border);
+}
+
+@media (forced-colors: active) {
+  .ms-divider::before,
+  .ms-divider::after { background-color: CanvasText; }
 }
 
 /* The gap surrounds the label. With no label, it would only cut the line in
@@ -491,6 +506,7 @@
   border: var(--ms-border-width) solid var(--ms-border);
   border-radius: var(--_r);
   background-color: var(--ms-surface);
+  color: var(--ms-text);
   font-size: var(--_fs);
   list-style: none;
 }
@@ -511,6 +527,9 @@
   color: inherit;
   text-decoration: none;
 }
+
+/* Inside the list, whose edges would clip the ring. */
+.ms-list-link:focus-visible { outline-offset: -2px; }
 
 .ms-list-link:hover { background-color: var(--ms-surface-hover); }
 
@@ -546,7 +565,7 @@
 }
 
 /* ===========================================================================
-   Product blocks — added 2026-08-13.
+   Product blocks.
    =========================================================================== */
 
 /* ---- ms-price — a price amount, and nothing else. There's deliberately
@@ -641,6 +660,10 @@
 
 .ms-accordion > details[open] > summary::after { rotate: 180deg; }
 
+@media (forced-colors: active) {
+  .ms-accordion > details > summary::after { background-color: CanvasText; }
+}
+
 .ms-accordion > details > :not(summary) {
   margin-block: 0;
   padding-block-end: calc(var(--ms-space-4) * var(--_d));
@@ -726,12 +749,9 @@
   .ms-gauge::before, .ms-gauge::after { display: none; }
 }
 
-/* ---- ms-empty — the empty state. Admitted against the initial call:
-   a composition of `ms-card ms-ghost ms-text-center` approaches
-   the same rendering.
-
-   What it wouldn't have given, and what justifies the block after the
-   fact: the dashed border. It says "frame awaiting content" where a solid
+/* ---- ms-empty — the empty state. A composition of
+   `ms-card ms-ghost ms-text-center` comes close; what it can't give, and what
+   justifies the block, is the dashed border. It says "frame awaiting content" where a solid
    line says "panel", and that's the convention everyone reads. */
 
 .ms-empty {
@@ -816,8 +836,10 @@
 .ms-line, .ms-donut {
   /* The drawing shrinks with the Size axis, the text stops at 12px. */
   font-size: calc(var(--ms-text-xs) * max(1, var(--_k)));
-  /* Without this, Chrome prints ms-line's area as a solid white box, over the
-     dots. */
+}
+
+/* Drawn with backgrounds, which printing drops unless told otherwise. */
+.ms-line, .ms-donut, .ms-bar, .ms-gauge, .ms-progress, .ms-rating, .ms-switch, .ms-field > * {
   print-color-adjust: exact;
 }
 
@@ -863,7 +885,7 @@
 
 /* An angle is physical. In RTL the previous point sits on the right, so the
    two ends trade places. */
-[dir="rtl"] .ms-line tbody tr {
+.ms-line tbody tr:dir(rtl) {
   --_l: var(--_v);
   --_r: clamp(0, var(--ms-from, var(--ms-to, 0)), 1);
 }

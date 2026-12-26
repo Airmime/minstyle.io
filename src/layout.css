@@ -74,7 +74,7 @@
 .ms-footer-title,
 .ms-footer-link:hover,
 .ms-footer-link.ms-active {
-  color: var(--ms-text);
+  color: var(--_link, var(--ms-text));
 }
 
 .ms-footer-brand {

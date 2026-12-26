@@ -57,9 +57,12 @@ table {
 
 /* ---- Links. Underlined by default: color alone is not enough to
    distinguish a link within a paragraph (WCAG 1.4.1). The offset keeps
-   them readable without cutting through descenders. */
+   them readable without cutting through descenders.
+
+   `--_link` and `--_tint` are set by whatever paints a fill behind text: there,
+   a link takes the text's color and `code` drops its own background. */
 a {
-  color: var(--ms-link);
+  color: var(--_link, var(--ms-link));
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
@@ -151,25 +154,30 @@ figcaption {
 :not(pre) > code {
   padding-inline: 0.3em;
   border-radius: var(--ms-radius-sm);
-  background-color: var(--ms-bg-subtle);
+  background-color: var(--_tint, var(--ms-bg-subtle));
 }
 
 kbd {
   padding-inline: 0.35em;
-  border: var(--ms-border-width) solid var(--ms-border);
+  border: var(--ms-border-width) solid var(--_link, var(--ms-border));
   border-block-end-width: 2px;
   border-radius: var(--ms-radius-sm);
-  background-color: var(--ms-surface);
+  background-color: var(--_tint, var(--ms-surface));
 }
 
 pre {
   padding: var(--ms-space-4);
   border-radius: var(--ms-radius);
   background-color: var(--ms-bg-subtle);
+  color: var(--ms-text);
 }
 
+/* The tooltip's anchor (utilities.css). Here, so that anything that positions
+   the element wins over it. */
+[data-ms-tooltip] { position: relative; }
+
 /* `blockquote` stays UNstyled without a class. The featured quote
-   is the `ms-quote` block (3.1), which accepts the Intent axis. */
+   is the `ms-quote` block, which accepts the Intent axis. */
 
 iframe {
   max-inline-size: 100%;

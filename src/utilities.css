@@ -19,6 +19,8 @@
 .ms-bg-primary, .ms-bg-success, .ms-bg-warning, .ms-bg-danger, .ms-bg-info {
   background-color: var(--_u-bg);
   color: oklch(from color(from var(--_u-bg) xyz-d65 y y y) clamp(0, (0.5655 - l) * 1e5, 1) 0 0);
+  --_link: currentcolor;
+  --_tint: transparent;
 }
 
 .ms-bg-surface { background-color: var(--ms-surface); color: var(--ms-text); }
@@ -246,8 +248,7 @@
 .ms-pin-start { inset-inline-start: 0; }
 .ms-pin-end { inset-inline-end: 0; }
 
-/* ---- Shadows. No block applies one by default: they no
-   longer read in dark mode. The family exists for the user. */
+/* ---- Shadows. They barely read in dark mode. */
 
 .ms-shadow-none { box-shadow: none; }
 .ms-shadow-sm { box-shadow: var(--ms-shadow-sm); }
@@ -275,8 +276,6 @@
 
    The transparent borders are part of the box: the pointer can cross to the
    bubble without leaving the element, and select nothing on the way. */
-
-[data-ms-tooltip] { position: relative; }
 
 [data-ms-tooltip]:is(:hover, :focus-visible)::after {
   content: attr(data-ms-tooltip);
@@ -330,10 +329,8 @@
    `currentcolor` — dark mode follows with no extra line. No requests, no
    font, no license.
 
-   The count didn't move when `ms-rating` was added, and the rule is what
-   decided it: an icon gets in only if a **block** needs it. `ms-rating` needs the
-   glyph, not a class — it reads `--ms-star` directly. A fourth class would
-   only have padded the count. */
+   `ms-rating` adds none: it needs a glyph, not a class, and reads
+   `--ms-star` directly. */
 
 .ms-icon-x, .ms-icon-menu, .ms-icon-chevron-down {
   display: inline-block;

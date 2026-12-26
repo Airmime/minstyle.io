@@ -5,10 +5,10 @@ import { Features, bundle, browserslistToTargets } from 'lightningcss';
 
 /* Core budgets. Exceeding them fails the build.
 
-   Thirteen raises, paid for in features or fixes, never in comfort:
+   Fourteen raises, paid for in features or fixes, never in comfort:
    25,000 → 32,000 once it became clear that at 25kB the core could only fit
    by giving up forced-contrast, switch RTL and link styling;
-   32,000 → 44,000 absorbing the 12 blocks that had been reserved for 3.1;
+   32,000 → 44,000 for 12 more blocks;
    44,000 → 50,000 for the 9 product blocks, which unlock
    the SaaS showcase and the dashboard;
    50,000 → 51,000 for `ms-mobile`, `ms-dropdown`'s menu anchoring and
@@ -36,14 +36,16 @@ import { Features, bundle, browserslistToTargets } from 'lightningcss';
    69,500 → 74,000 (gzip 13,200 → 14,200) for `ms-donut`, the third chart
    form;
    74,000 → 77,000 (gzip 14,200 → 14,600) for `ms-chat`: the log that follows
-   the message being written, the two kinds of message, the box to write in.
+   the message being written, the two kinds of message, the box to write in;
+   77,000 → 78,000 so that links and `code` stay readable on a fill, and the
+   states survive forced colors and printing.
 
-   77kB is still 1.5 times lighter than V2 (115,266 B) for 41 blocks versus
+   78kB is still 1.5 times lighter than V2 (115,266 B) for 41 blocks versus
    12. It's a ceiling, not a target: the real figure prints on every build,
-   and the gap to the ceiling is the margin 3.2 has to work with. It's never
-   raised as a precaution — only on an overrun observed here. */
-const BUDGET_MIN = 77_000;
-const BUDGET_GZIP = 14_600;
+   and the ceiling is never raised as a precaution, only on an overrun observed
+   here. */
+const BUDGET_MIN = 78_000;
+const BUDGET_GZIP = 14_800;
 
 const targets = browserslistToTargets(browserslist());
 
@@ -79,6 +81,13 @@ const ok = [
 // would consume.
 if (!ok) {
   console.error('\nSize budget exceeded. Nothing was written to dist/.');
+  process.exit(1);
+}
+
+// The page that loads the file must not end up loading another one.
+const external = min.toString().match(/@import\b|url\(\s*(?!["']?data:)[^)]*/);
+if (external) {
+  console.error(`\nThe CSS loads an external file: ${external[0]}\nNothing was written to dist/.`);
   process.exit(1);
 }
 

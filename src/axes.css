@@ -14,7 +14,7 @@
 
    The local-variable protocol is described at the top of elements.css. */
 
-/* ---- Intent (5). Sets --_i; --_i-text and --_on derive from it at the
+/* ---- Intent (6). Sets --_i; --_i-text and --_on derive from it at the
    block, without any value ever being written twice. */
 
 .ms-primary { --_i: var(--ms-primary); }
@@ -27,9 +27,8 @@
    on it: what is announced is also shown. */
 .ms-field:has([aria-invalid="true"]) { --_i: var(--ms-danger); }
 
-/* The sixth intent — added 2026-08-17. It names the
-   project's identity where the other five name a status, and the exception
-   is deliberate.
+/* The sixth intent. It names the project's identity where the other five name
+   a status, and the exception is deliberate.
 
    It behaves as an intent in every respect: it sets `--_i`, so `--_i-text`
    and `--_on` derive from it without a single extra line, and every block
@@ -113,7 +112,7 @@
 .ms-footer.ms-lg { --_p: var(--ms-space-10); }
 .ms-footer.ms-xl { --_p: calc(var(--ms-space-10) * 1.6); }
 
-/* ---- Variant (5). Sets the painted triplet. Text is never chosen by hand:
+/* ---- Variant (4). Sets the painted triplet. Text is never chosen by hand:
    `--_on` on a solid fill, `--_i-text` on a page background — both are
    clamped by the mode, so AA by construction.
 
@@ -126,9 +125,9 @@
    text — darker under white, lighter under black — so hovering never costs
    contrast.
 
-   Only one block is excluded: `ms-alert` doesn't accept ms-ghost. With no
-   fill and no border, an alert no longer signals anything. MS005 reports it,
-   and CSS refuses it too, for pages that never go through the validator. */
+   `ms-alert` doesn't accept ms-ghost: with no fill and no border, an alert no
+   longer signals anything. MS005 reports it, and CSS refuses it too, for pages
+   that never go through the validator. */
 
 /* The alert's own default is a panel (elements.css): painted edge to edge, a
    message shouts louder than the page it reports on. `ms-solid` still does. */
@@ -292,10 +291,11 @@
 
 /* On the grouped list, same reading as on the card: ms-solid (the default,
    bordered and filled) stays written once, in the block's layer. */
-.ms-list.ms-outline { background-color: transparent; }
-.ms-list.ms-ghost { border-color: transparent; background-color: transparent; }
+.ms-list:is(.ms-outline, .ms-ghost), .ms-menu.ms-ghost { background-color: transparent; color: inherit; }
+.ms-list.ms-ghost { border-color: transparent; }
+.ms-menu.ms-ghost { border-block-end-color: transparent; }
 
-.ms-menu.ms-ghost { background-color: transparent; border-block-end-color: transparent; }
+.ms-user.ms-solid, .ms-stat:is(.ms-solid, .ms-soft) { color: var(--ms-text); }
 
 /* On ms-tab, the variant changes the nature of the control, not just its
    paint. `ms-solid` — the default — underlines: nothing to write, the
@@ -343,7 +343,7 @@
 .ms-breadcrumb.ms-outline {
   padding-block: calc(var(--ms-space-2) * var(--_d));
   padding-inline: calc(var(--ms-space-3) * var(--_d));
-  border-radius: var(--ms-radius);
+  border-radius: var(--_r);
 }
 
 .ms-breadcrumb.ms-soft { background-color: var(--ms-bg-subtle); }
@@ -448,23 +448,30 @@
   color: var(--_on);
 }
 
-.ms-hero.ms-gradient .ms-hero-subtitle { color: inherit; }
+.ms-hero.ms-gradient :is(.ms-hero-eyebrow, .ms-hero-subtitle) { color: inherit; }
 
 .ms-hero.ms-soft {
   background-color: var(--_bg);
   color: var(--_i-text);
 }
 
-/* The subtitle is a notch more subdued than the title — but "subdued" is
-   relative to the page background, and a painted hero no longer has that
+/* The subtitle and the eyebrow are a notch more subdued than the title — but
+   "subdued" is relative to the page background, and a painted hero no longer has that
    background. On a solid fill as on a wash, `--ms-text-muted` falls below
-   4.5:1; the subtitle therefore takes on the color the variant just applied
+   4.5:1; both therefore take on the color the variant just applied
    to the block, exactly as it already does under an overlay. The two
    resulting pairs are measured on every `test:contrast` run: those of
    `ms-btn ms-solid` and `ms-btn ms-soft`, with the same formulas. */
-.ms-hero.ms-solid .ms-hero-subtitle,
-.ms-hero.ms-soft .ms-hero-subtitle {
+.ms-hero:is(.ms-solid, .ms-soft) :is(.ms-hero-eyebrow, .ms-hero-subtitle) {
   color: inherit;
+}
+
+/* What stands on a fill: links, `code` and `kbd` give up their own colors,
+   chosen for the page (base.css). */
+.ms-btn, .ms-badge, .ms-chat-user, .ms-alert.ms-solid,
+.ms-hero:is(.ms-solid, .ms-gradient, .ms-soft, :has(.ms-hero-overlay)) {
+  --_link: currentcolor;
+  --_tint: transparent;
 }
 
 /* ---- Shape (3). ms-rounded is the default: writing it must produce the
@@ -543,6 +550,12 @@
   .ms-btn.ms-loading::after { animation-duration: 2.4s; }
 }
 
+/* A transparent label would come back under the ring. */
+@media (forced-colors: active) {
+  .ms-btn.ms-loading { background-color: Canvas; color: Canvas; }
+  .ms-btn.ms-loading::after { border-color: GrayText; border-block-start-color: CanvasText; }
+}
+
 @keyframes ms-spin {
   to { rotate: 360deg; }
 }
@@ -592,6 +605,11 @@
   font-weight: var(--ms-weight-medium);
 }
 
+/* Forced colors show every transparent border: all pages would look current. */
+@media (forced-colors: active) {
+  :is(.ms-tab-link, .ms-pagination-link):not(.ms-active) { border-color: Canvas; }
+}
+
 /* ---- Width (1). Qualified to the button: on an inline-flex badge or on
    the <input> of ms-switch, `inline-size: 100%` would override a geometry
    proper to the block. Everywhere else the element is already block-level,
@@ -610,7 +628,7 @@
 .ms-cozy { --ms-density: 1; }
 .ms-compact { --ms-density: 0.72; }
 
-/* ---- Layout (2) */
+/* ---- Orientation (2) */
 
 /* The blocks that only turn their axis, written once. */
 :is(.ms-card, .ms-menu, .ms-tab).ms-inline { flex-direction: row; }
@@ -686,8 +704,8 @@
 
    These two lists are the only places in the framework where the intents are
    enumerated rather than read through `--_i`. A word entering the axis has to
-   be added here by hand — that's what `ms-gradient` did on 2026-08-17, and
-   forgetting it is silent: the border simply stays grey. */
+   be added here by hand, and forgetting it is silent: the border simply stays
+   grey. */
 
 .ms-card.ms-primary,
 .ms-card.ms-success,
