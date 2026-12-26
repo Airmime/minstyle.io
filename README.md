@@ -1,12 +1,12 @@
 # minstyle.io
 
-> The CSS framework your agent gets right on the first try.
+> The minimal CSS framework built for coding agents.
 
 [![npm version](https://img.shields.io/npm/v/minstyle.io.svg)](https://www.npmjs.com/package/minstyle.io)
 [![CI](https://github.com/Airmime/minstyle.io/actions/workflows/ci.yml/badge.svg)](https://github.com/Airmime/minstyle.io/actions/workflows/ci.yml)
 [![MIT License](https://img.shields.io/npm/l/minstyle.io.svg)](./LICENSE)
 
-Semantic components. No runtime JavaScript. Nothing to compile on your side.
+minstyle.io is a simple, lightweight and open source CSS framework: 41 semantic components and dark mode in one 15 kB stylesheet (gzipped), with no JavaScript and no build step. Its 350 class names are a closed list, and `npx minstyle.io check` reports any name that isn't on it.
 
 > **V3 is in development** and not published on npm yet — `npm i minstyle.io` still installs V2. V2 is frozen on `master` and keeps working; see [Migrating from V2](#migrating-from-v2).
 
@@ -16,7 +16,7 @@ Semantic components. No runtime JavaScript. Nothing to compile on your side.
 
 An invented class name is a **silent failure**. `<button class="ms-btn-primary">` is valid HTML, matches no CSS, raises no error — it just renders wrong. Models only correct themselves against a verifiable signal.
 
-minstyle.io's class space is **finite and enumerable**, so we can ship that signal: `npx minstyle.io check` exits non-zero on any class that does not exist. Utility-first frameworks cannot do this — `p-[13px]` makes their space infinite.
+minstyle.io's class space is **finite and enumerable**, so we can ship that signal: `npx minstyle.io check` exits non-zero on any class that does not exist. The list ships with the framework, so there is nothing to configure.
 
 That is the whole bet. Everything else follows from it.
 
