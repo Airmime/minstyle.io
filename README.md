@@ -8,7 +8,7 @@
 
 minstyle.io is a simple, lightweight and open source CSS framework: 41 semantic components and dark mode in one 15 kB stylesheet (gzipped), with no JavaScript and no build step. Its 350 class names are a closed list, and `npx minstyle.io check` reports any name that isn't on it.
 
-> **V3 is in development** and not published on npm yet — `npm i minstyle.io` still installs V2. V2 is frozen on `master` and keeps working; see [Migrating from V2](#migrating-from-v2).
+> **Coming from V2?** V3 renames classes: see [Migrating from V2](#migrating-from-v2), or pin `minstyle.io@2` to stay on it.
 
 ---
 
@@ -145,7 +145,7 @@ The package also ships the full documentation as Markdown (`node_modules/minstyl
 
 V3 renames classes so they can be guessed rather than looked up — `ms-action2` became a real intent, `ms-large` became `ms-lg`. The validator recognizes old names and points at the replacement.
 
-The full correspondence table is at [minstyle.io/docs/migration](https://minstyle.io/docs/migration). V2 stays available on `master` and on the CDN at `minstyle.io@2` — nothing forces you to move.
+The full correspondence table is at [minstyle.io/docs/migration](https://minstyle.io/docs/migration). V2 stays available on npm and on the CDN at `minstyle.io@2` — nothing forces you to move.
 
 ---
 
