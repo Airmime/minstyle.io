@@ -80,10 +80,11 @@
   --ms-gradient-from: oklch(0.85 0.12 45);
   --ms-gradient-to: oklch(0.685 0.205 15);
 
-  /* Typography. Inter is named but never loaded by the core. */
-  --ms-font: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system,
+  /* Typography. Geist is named but never loaded by the core. */
+  --ms-font: "Geist Variable", Geist, ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --ms-font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  --ms-font-mono: "Geist Mono Variable", "Geist Mono", ui-monospace, SFMono-Regular,
+    "SF Mono", Menlo, Consolas, monospace;
 
   --ms-weight-normal: 400;
   --ms-weight-medium: 500;
