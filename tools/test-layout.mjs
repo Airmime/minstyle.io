@@ -632,6 +632,92 @@ for (const dir of ['ltr', 'rtl']) {
   expect(`${dir}: spacing goes to the start and to the end`, got === wanted, got);
 }
 
+const rects = (selectors) =>
+  page.evaluate((list) => list.map((s) => {
+    const { top, right, bottom, left } = document.querySelector(s).getBoundingClientRect();
+    return { top, right, bottom, left };
+  }), selectors);
+
+/* `hidden` hides whatever carries it: each block, each part, and a display
+   utility. `until-found` is left to the browser, which must be able to find
+   the text. */
+{
+  const names = JSON.parse(readFileSync(new URL('../dist/minstyle.classes.json', import.meta.url), 'utf8'))
+    .filter((e) => e.kind === 'block' || e.kind === 'part' || e.name.startsWith('ms-d-'))
+    .map((e) => e.name);
+  await render(names.map((n) => `<div class="${n}" hidden>A</div>`).join(''));
+  const shown = await page.evaluate(() =>
+    [...document.querySelectorAll('main > [hidden]')].filter((n) => getComputedStyle(n).display !== 'none').map((n) => n.className));
+  expect('hidden: no block, part or display utility stays visible', names.length > 100 && shown.length === 0, shown.join(', '));
+  await render('<div class="ms-card" hidden="until-found">A</div>');
+  const kept = await style('.ms-card', 'display');
+  expect('hidden="until-found": left to the browser', kept === 'flex', kept);
+}
+
+/* A sidebar in a flex column, to push a button to its bottom, and the toggle
+   of its menu: the window decides, like for the shell around it, since the
+   sidebar itself is narrow on every screen. */
+{
+  const shell = (side, expanded = 'false') => `<div class="ms-shell">
+    <aside class="ms-shell-side ${side}">
+      <nav class="ms-menu ms-stacked ms-ghost" aria-label="Main">
+        <button class="ms-menu-toggle ms-btn" type="button" aria-expanded="${expanded}">Menu</button>
+        <p class="ms-menu-title">Analytics</p>
+        <ul class="ms-menu-list"><li><a class="ms-menu-link" href="#">Overview</a></li><li><a class="ms-menu-link" href="#">Reports</a></li></ul>
+      </nav>
+      <button class="ms-btn" type="button">Log out</button>
+    </aside>
+    <main class="ms-shell-main"></main>
+  </div>`;
+  const wide = page.viewportSize();
+  for (const side of ['', 'ms-d-flex ms-flex-col']) {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await render(shell(side));
+    const r = await rects(['.ms-shell-side', '.ms-menu', '.ms-menu-title', '.ms-menu-list']);
+    const [box, menu, title, list] = r;
+    expect(`${side || 'plain'} sidebar: the list is under its title, inside the sidebar`,
+      list.top >= title.bottom && near(list.left, title.left) && list.right <= box.right && list.bottom <= menu.bottom + 1, JSON.stringify(r));
+  }
+  for (const [width, expanded, toggle, list] of [
+    [1280, 'false', 'none', 'flex'], [1280, 'true', 'none', 'flex'],
+    [700, 'false', 'inline-flex', 'none'], [700, 'true', 'inline-flex', 'flex'],
+    [390, 'false', 'inline-flex', 'none'], [390, 'true', 'inline-flex', 'flex'],
+  ]) {
+    await page.setViewportSize({ width, height: 800 });
+    await render(shell('', expanded));
+    // An item of a flex column: `inline-flex` computes to `flex`.
+    const got = [(await style('.ms-menu-toggle', 'display')).replace(/^flex$/, 'inline-flex'), await style('.ms-menu-list', 'display')];
+    expect(`sidebar menu, ${width}px, aria-expanded="${expanded}": toggle ${toggle}, list ${list}`, got.join() === [toggle, list].join(), got.join());
+  }
+  await page.setViewportSize(wide);
+}
+
+/* A group of checkboxes: the frame of the browser is gone, and a long line
+   doesn't widen it. */
+await render('<fieldset class="ms-field"><legend>Notify me</legend><label><input type="checkbox"> By email</label></fieldset>');
+{
+  const got = [await style('fieldset', 'borderTopWidth'), await style('fieldset', 'paddingLeft'), await style('fieldset', 'minInlineSize'), await style('legend', 'paddingLeft')];
+  expect('fieldset and legend: no border, no padding, no minimum width', got.join() === '0px,0px,0px,0px', got.join());
+  const [legend, first] = await rects(['legend', 'label']);
+  expect('a legend keeps the distance of a label', near(first.top - legend.bottom, 8), `${first.top - legend.bottom}px`);
+}
+
+/* Safari on iOS zooms the page on a focused field under 16px. */
+{
+  const phone = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true });
+  const screen = await phone.newPage();
+  await screen.setContent(`<style>${css}</style>${['', 'ms-xs', 'ms-xl'].map((size) => `
+    <div class="ms-field ${size}"><input aria-label="A"><select aria-label="A"><option>A</option></select><textarea aria-label="A"></textarea>
+      <div class="ms-field-group"><input aria-label="A"></div></div>
+    <div class="ms-chat ${size}"><form class="ms-chat-form"><textarea aria-label="A"></textarea></form></div>`).join('')}`);
+  const [coarse, sizes] = await screen.evaluate(() => [
+    matchMedia('(pointer: coarse)').matches,
+    [...document.querySelectorAll('input, select, textarea')].map((n) => parseFloat(getComputedStyle(n).fontSize)),
+  ]);
+  expect('touch screen: every text field is 16px or more, and ms-xl stays larger', coarse && sizes.length === 15 && sizes.every((s) => s >= 16) && sizes.slice(10).every((s) => s > 16), `coarse ${coarse}: ${sizes.join(' ')}`);
+  await phone.close();
+}
+
 await page.emulateMedia({ forcedColors: 'active' });
 await render('<input class="ms-switch" type="checkbox"><input class="ms-switch" type="checkbox" id="on" checked><span class="ms-rating" role="img" aria-label="4 out of 5"></span>');
 const [off, on] = [await style('input', 'backgroundColor'), await style('#on', 'backgroundColor')];

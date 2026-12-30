@@ -38,14 +38,16 @@ import { Features, bundle, browserslistToTargets } from 'lightningcss';
    74,000 → 77,000 (gzip 14,200 → 14,600) for `ms-chat`: the log that follows
    the message being written, the two kinds of message, the box to write in;
    77,000 → 78,000 so that links and `code` stay readable on a fill, and the
-   states survive forced colors and printing.
+   states survive forced colors and printing;
+   78,000 → 78,500 (gzip 14,800 → 14,900) for `hidden` on any block, the menu
+   of a sidebar, the reset of `fieldset`, and 16px fields on touch screens.
 
-   78kB is still 1.5 times lighter than V2 (115,266 B) for 41 blocks versus
+   78.5kB is still 1.5 times lighter than V2 (115,266 B) for 41 blocks versus
    12. It's a ceiling, not a target: the real figure prints on every build,
    and the ceiling is never raised as a precaution, only on an overrun observed
    here. */
-const BUDGET_MIN = 78_000;
-const BUDGET_GZIP = 14_800;
+const BUDGET_MIN = 78_500;
+const BUDGET_GZIP = 14_900;
 
 const targets = browserslistToTargets(browserslist());
 

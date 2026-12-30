@@ -263,7 +263,7 @@
 .ms-menu-toggle { display: none; }
 
 @container (width < 30rem) {
-  .ms-menu-toggle { display: inline-flex; }
+  .ms-menu-toggle:not(.ms-shell-side *) { display: inline-flex; }
 
   .ms-menu-list {
     flex-basis: 100%;
@@ -271,7 +271,15 @@
     align-items: stretch;
   }
 
-  .ms-menu:has(.ms-menu-toggle[aria-expanded="false"]) .ms-menu-list { display: none; }
+  .ms-menu:not(.ms-shell-side *):has(.ms-menu-toggle[aria-expanded="false"]) .ms-menu-list { display: none; }
+}
+
+/* The sidebar of a shell is narrow on every screen: its own width says
+   nothing. Its menu folds when the shell does, at the same threshold
+   (layout.css). */
+@media (width < 48rem) {
+  .ms-shell-side .ms-menu-toggle { display: inline-flex; }
+  .ms-shell-side .ms-menu:has(.ms-menu-toggle[aria-expanded="false"]) .ms-menu-list { display: none; }
 }
 
 /* ---- ms-field — intent signals validation, complementing
@@ -293,10 +301,12 @@
    and a margin would push the second field of a row down. */
 :not(.ms-grid, .ms-d-flex, .ms-d-grid) > .ms-field + .ms-field { margin-block-start: var(--ms-space-4); }
 
-.ms-field > label {
+.ms-field > :is(label, legend) {
   font-weight: var(--ms-weight-medium);
   line-height: var(--ms-leading-tight);
 }
+/* A <legend> isn't an item of its <fieldset>: the gap skips it. */
+.ms-field > legend { margin-block-end: var(--ms-space-2); }
 
 /* A checkbox, a radio or an ms-switch keeps its own size. */
 .ms-field > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea),
@@ -1253,6 +1263,14 @@
   resize: none;
 }
 .ms-chat-form ::placeholder { color: var(--ms-text-muted); opacity: 1; }
+
+/* Safari on iOS zooms the page on a focused field under 16px. In pixels: its
+   threshold doesn't follow the root size. */
+@media (pointer: coarse) {
+  .ms-field > :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea),
+  .ms-field-group > :is(input, select, textarea),
+  .ms-chat-form > textarea { font-size: max(16px, var(--_fs)); }
+}
 
 /* Concentric with the frame. The last one is the one that sends. */
 .ms-chat-form > .ms-btn { --_r: calc(var(--ms-radius-lg) - var(--ms-space-2)); }

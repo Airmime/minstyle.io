@@ -648,8 +648,11 @@
 }
 .ms-card.ms-inline > .ms-card-body { flex: 1; }
 
-.ms-menu.ms-stacked { flex-direction: column; align-items: stretch; gap: var(--ms-space-1); }
-.ms-menu.ms-stacked .ms-menu-list { flex-direction: column; align-items: stretch; }
+/* No wrapping, and no basis on the list: in a flex column the menu has a
+   height, `flex-basis: 100%` would take all of it, and the list would wrap
+   beside its title. */
+.ms-menu.ms-stacked { flex-flow: column; align-items: stretch; gap: var(--ms-space-1); }
+.ms-menu.ms-stacked .ms-menu-list { flex-basis: auto; flex-direction: column; align-items: stretch; }
 /* The brand starts on the same edge as the labels under it. */
 .ms-menu.ms-stacked .ms-menu-brand { padding: var(--ms-space-2) calc(var(--ms-space-3) * var(--_d)); }
 /* A sidebar is read, not scanned: its entries take the text color, and the
