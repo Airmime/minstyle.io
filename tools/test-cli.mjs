@@ -40,6 +40,10 @@ write('ok/b+c.html', VALID);
 write('ok/[id].html', VALID);
 write('templates/page.njk', INVALID);
 write('notes/readme.txt', INVALID);
+write('scripts/app.js', 'el.className = "ms-btn-primary";\n');
+write('scripts/app.ts', 'el.className = "ms-btn-primary";\n');
+write('scripts/ok.mjs', 'el.className = "ms-btn ms-primary";\n');
+write('scripts/app.css', '.ms-btn-primary {}\n');
 write('empty.json', '[]');
 write('links/page.html', INVALID);
 symlinkSync(join(project, 'src'), join(project, 'links/folder'), 'junction');
@@ -79,6 +83,12 @@ const CASES = [
   [['ok/b+*.html'], 0, []],
   [['ok/[id].html'], 0, []],
 
+  // A script is read when it's named, not in the scan of a folder.
+  [['scripts/app.js'], 1, ['scripts/app.js']],
+  [['scripts/*.{js,ts,mjs}'], 1, ['scripts/app.js', 'scripts/app.ts']],
+  [['scripts/ok.mjs'], 0, []],
+  [['scripts'], 2, []],
+
   // Matching nothing is a usage error: a typo must not read as "valid".
   [['src/**/*.vue'], 2, []],
   [['missing/**/*.html'], 2, []],
@@ -107,6 +117,21 @@ for (const [args, code, files] of CASES) {
   if (reported.join() !== [...files].sort().join()) {
     failures.push(`${label}: reported [${reported}], expected [${files}]`);
   }
+}
+
+// A file in a format it doesn't read says so: "No errors" alone would lie.
+const UNREAD = [
+  [['scripts/app.css'], ['scripts/app.css']],
+  [['ok/a.html', 'scripts/app.css', 'notes/plain.txt'], ['notes/plain.txt', 'scripts/app.css']],
+  // Read all the same, since it does hold markup.
+  [['src/pages/view.mdx'], []],
+  [['scripts/ok.mjs', 'ok/a.html'], []],
+];
+write('notes/plain.txt', 'Nothing here.\n');
+for (const [args, files] of UNREAD) {
+  const run = spawnSync(process.execPath, [join(pkg, 'bin/minstyle.mjs'), 'check', ...args], { cwd: project, encoding: 'utf8' });
+  const named = [...run.stdout.matchAll(/^warning\s+nothing read in (\S+):/gm)].map((m) => m[1].replaceAll('\\', '/')).sort();
+  if (named.join() !== files.join()) failures.push(`check ${args.join(' ')}: unread [${named}], expected [${files}]`);
 }
 
 // Help asked for goes to stdout and does nothing else; a missing or unknown
@@ -148,4 +173,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`CLI self-test: ${CASES.length + USAGE.length} cases conform.`);
+console.log(`CLI self-test: ${CASES.length + UNREAD.length + USAGE.length} cases conform.`);

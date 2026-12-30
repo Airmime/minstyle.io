@@ -40,7 +40,7 @@ Or from a CDN, no install at all:
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/minstyle.io@3/dist/minstyle.min.css">
 ```
 
-**78 kB minified, 14.7 kB gzipped** — 41 blocks, no font request, no script, no build step. Nothing in the package makes a network call at runtime, and CI fails if one appears.
+**78 kB minified, 14.9 kB gzipped** — 41 blocks, no font request, no script, no build step. Nothing in the package makes a network call at runtime, and CI fails if one appears.
 
 ---
 
@@ -115,7 +115,7 @@ error   MS001  index.html:42   unknown class "ms-btn-primary"
 error   MS003  card.html:17    "ms-sm" and "ms-lg" are on the same axis (Size)
 ```
 
-Non-zero exit code, so it plugs into CI or an agent loop — a failing command is a signal a model acts on, the same way it acts on a red test. It reads HTML plus `erb`, `twig`, `php`, `jsx`, `tsx`, `vue`, `svelte`, `astro`, `njk`, `liquid`, `hbs` and `ejs`. In a class built at run time, only the names written out in full are checked — `cx("ms-btn-primary")` is reported, `ms-<%= level %>` can't be — and the summary counts those attributes. It also warns about an empty `ms-card` or a field without a label. It judges names and structure, not the rendered page.
+Non-zero exit code, so it plugs into CI or an agent loop — a failing command is a signal a model acts on, the same way it acts on a red test. It reads HTML plus `erb`, `twig`, `php`, `jsx`, `tsx`, `vue`, `svelte`, `astro`, `njk`, `liquid`, `hbs` and `ejs`, and the strings of a `js` or `ts` file when you name it. In a class built at run time, only the names written out in full are checked — `cx("ms-btn-primary")` is reported, `ms-<%= level %>` can't be — and the summary counts those attributes. It also warns about an empty `ms-card` or a field without a label. It judges names and structure, not the rendered page.
 
 Everything else is a projection of one machine-readable manifest, published with the package:
 

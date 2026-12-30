@@ -155,6 +155,13 @@ expectExactly('tests/fixtures/page.twig', real, [
   ['MS008', 'tooltip without an accessible name', 'add "aria-label"'],
 ]);
 
+// A script: the names are in its strings, and a string holds many other things.
+expectExactly('tests/fixtures/script.js', real, [
+  ...wrong(['double', 'single', 'nested', 'after', 'selector', 'markup']),
+  ['MS002', '"ms-fullwidth" is a V2 class', V2.get('ms-fullwidth')],
+]);
+expectExactly('tests/fixtures/script.ts', real, wrong(['map', 'choice']));
+
 // What a block is missing inside, and what can't be judged from the file.
 expectExactly('tests/fixtures/structure.html', real, [
   ['MS009', '"ms-card" without its required "ms-card-body"'],
