@@ -1,6 +1,6 @@
 {
   "name": "minstyle.io",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Simple, lightweight CSS framework built for coding agents: 41 semantic components, dark mode, no JavaScript, and a CLI that catches the classes that don't exist.",
   "type": "module",
   "main": "dist/minstyle.css",
