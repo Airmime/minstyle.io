@@ -41,6 +41,18 @@ textarea {
   resize: vertical;
 }
 
+/* The browser frames a group of fields, and never makes it narrower than its
+   longest line. */
+fieldset {
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+}
+
 /* An overly long word does not break the layout. */
 p,
 h1,

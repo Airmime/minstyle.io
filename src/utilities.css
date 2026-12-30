@@ -400,3 +400,9 @@
   .ms-dot-primary, .ms-dot-success, .ms-dot-warning,
   .ms-dot-danger, .ms-dot-info, .ms-dot-muted { background-color: CanvasText; }
 }
+
+/* ---- `hidden`. The browser's own rule loses to any block that sets a
+   `display`. Here, in the last layer, and heavier than a single class: it wins
+   over the blocks and over `ms-d-*`. Not over `until-found`, which the browser
+   hides in another way, to find the text in it. */
+[hidden]:not([hidden="until-found" i]) { display: none; }

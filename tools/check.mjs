@@ -3,13 +3,17 @@
    Tolerant scan: `class` / `className` attributes are extracted without
    parsing each template language. Accepted trade-off, and documented — in an
    attribute built at run time, only the names written out in full are read,
-   and the summary counts those attributes. */
+   and the summary counts those attributes.
+
+   A script is read when it's named, never in the scan of a folder: its strings
+   also hold ids, addresses and messages, and a build folder is full of them. */
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join, relative, sep } from 'node:path';
 import { ALIAS, AXES, AXIS_OF, DISABLED_TAGS, MATRIX, UNPREFIXED, V2, allowedWords } from './grammar.mjs';
 
 const EXTENSIONS = new Set(['.html', '.htm', '.erb', '.twig', '.php', '.jsx', '.tsx', '.vue', '.svelte', '.astro', '.njk', '.liquid', '.hbs', '.ejs']);
+const SCRIPTS = new Set(['.js', '.mjs', '.cjs', '.ts', '.mts', '.cts']);
 const IGNORED = new Set(['node_modules', 'dist', '.git']);
 
 // Template markers: the value is only complete at run time.
@@ -285,6 +289,97 @@ function elements(source, from = 0, to = source.length) {
   return found;
 }
 
+const STRING = /"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'/y;
+const REGEX = /\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//y;
+/* What comes before a "/" that opens a regular expression, and not a division. */
+const BEFORE_REGEX = /(?:^|[(,=:[!&|?;{\n]|\breturn)[ \t]*$/;
+
+/** A script with its comments blanked out, and the ranges of its strings. */
+function readScript(source) {
+  const strings = [];
+  // What is open around the current character: "{" a block, "`" a template,
+  // "$" the code inside one.
+  const open = [];
+  let text = '';
+  let from = 0;
+  const skip = (to) => {
+    text += source.slice(text.length, to).replace(/[^\n]/g, ' ');
+    return to - 1;
+  };
+  for (let i = 0; i < source.length; i++) {
+    const c = source[i];
+    if (open.at(-1) === '`') {
+      if (c === '\\') i++;
+      else if (c === '`' || (c === '$' && source[i + 1] === '{')) {
+        strings.push([from, i]);
+        if (c === '`') open.pop();
+        else {
+          open.push('$');
+          i++;
+        }
+      }
+    } else if (c === '`') {
+      open.push(c);
+      from = i + 1;
+    } else if (c === '{') open.push(c);
+    else if (c === '}') {
+      if (open.pop() === '$') from = i + 1;
+    } else if (c === '"' || c === "'") {
+      // No end on the line: an apostrophe in the text of a JSX tag.
+      STRING.lastIndex = i;
+      if (!STRING.test(source)) continue;
+      strings.push([i + 1, STRING.lastIndex - 1]);
+      i = STRING.lastIndex - 1;
+    } else if (c === '/' && source[i + 1] === '*') {
+      const end = source.indexOf('*/', i + 2);
+      text += source.slice(text.length, i);
+      i = skip(end === -1 ? source.length : end + 2);
+    } else if (c === '/' && source[i + 1] === '/' && source[i - 1] !== ':') {
+      const end = source.indexOf('\n', i);
+      text += source.slice(text.length, i);
+      i = skip(end === -1 ? source.length : end);
+    } else if (c === '/' && BEFORE_REGEX.test(source.slice(Math.max(0, i - 80), i))) {
+      REGEX.lastIndex = i;
+      if (REGEX.test(source)) i = REGEX.lastIndex - 1;
+    }
+  }
+  return { text: text + source.slice(text.length), strings };
+}
+
+/* A module, or an id. */
+const NOT_A_CLASS = /(?:\b(?:from|import|require|getElementById)\s*\(?\s*)["'`]$/;
+
+/** The names written out in full in the strings of a script, markup aside. */
+function scriptNames({ text, strings }, nodes) {
+  const found = [];
+  for (const [start, end] of strings) {
+    if (NOT_A_CLASS.test(text.slice(Math.max(0, start - 40), start))) continue;
+    const inString = new RegExp(LITERAL_NAME);
+    inString.lastIndex = start;
+    for (let m = inString.exec(text); m && m.index + m[0].length <= end; m = inString.exec(text)) {
+      const [name] = m;
+      const before = text[m.index - 1];
+      // An id, a path, a file, an address. After a dot, it's a selector.
+      if (/[#/@]/.test(before) || (before !== '.' && /[./:]/.test(text[m.index + name.length]))) continue;
+      if (nodes.some((n) => n.start <= m.index && m.index < n.end && [...n.classes, ...n.literals].includes(name))) continue;
+      found.push({
+        tag: '',
+        attrs: '',
+        line: text.slice(0, m.index).split('\n').length,
+        start: m.index,
+        end: m.index + name.length,
+        dynamic: '',
+        literals: [name],
+        classes: [],
+      });
+    }
+  }
+  return found;
+}
+
+/* `'<div>' + rows + '</div>'`: a part of the content is elsewhere. */
+const CONCATENATED = /["'`]\s*\+|\+\s*["'`]/;
+
 const hasLabelFor = (source, attrs) => {
   const id = attrs.match(/\bid\s*=\s*["']?([^"'\s>]+)/)?.[1];
   return id !== undefined && [`for="${id}"`, `for='${id}'`, `for=${id}`, `htmlFor="${id}"`].some((f) => source.includes(f));
@@ -293,7 +388,8 @@ const hasLabelFor = (source, attrs) => {
 // A partial template may hold only half of what these rules look for.
 const WARNINGS = new Set(['MS006', 'MS009', 'MS010']);
 
-/** `stats` receives what was read: files, classes, and attributes built at run time. */
+/** `stats` receives what was read: files, classes, attributes built at run
+    time, and the files in a format that isn't read, where nothing was found. */
 export function check(paths, manifest, stats = {}) {
   const known = new Map(manifest.map((e) => [e.name, e]));
   const blocks = new Set(manifest.filter((e) => e.kind === 'block').map((e) => e.name));
@@ -304,15 +400,21 @@ export function check(paths, manifest, stats = {}) {
   const problems = [];
   const files = paths.flatMap(collectFiles);
   if (files.length === 0) {
-    const e = new Error(`no file to check in ${paths.join(', ')} (read: ${[...EXTENSIONS].join(' ')})`);
+    const e = new Error(`no file to check in ${paths.join(', ')} (read: ${[...EXTENSIONS].join(' ')}, and ${[...SCRIPTS].join(' ')} when named)`);
     e.usage = true;
     throw e;
   }
-  Object.assign(stats, { files: files.length, classes: 0, dynamic: 0 });
+  Object.assign(stats, { files: files.length, classes: 0, dynamic: 0, unread: [] });
 
   for (const file of files) {
-    const source = blank(readFileSync(file, 'utf8'));
+    const type = extname(file).toLowerCase();
+    const script = SCRIPTS.has(type) && readScript(readFileSync(file, 'utf8'));
+    const source = blank(script ? script.text : readFileSync(file, 'utf8'));
     const nodes = elements(source);
+    if (script) {
+      nodes.push(...scriptNames({ ...script, text: source }, nodes));
+      nodes.sort((a, b) => a.start - b.start);
+    } else if (!EXTENSIONS.has(type) && !nodes.some((n) => n.classes.length > 0 || n.dynamic)) stats.unread.push(file);
     const allClasses = new Set(nodes.flatMap((n) => [...n.classes, ...n.literals]));
 
     for (const n of nodes) {
@@ -461,7 +563,7 @@ export function check(paths, manifest, stats = {}) {
       if ((incomplete.length === 0 && !isField) || n.attrs.endsWith('/') || RAW_HTML.test(n.attrs)) continue;
 
       const inner = inside(source, n);
-      if (inner === undefined || FOREIGN.test(inner) || DYNAMIC.test(inner.replace(/<[^>]*>/g, ''))) continue;
+      if (inner === undefined || (script && CONCATENATED.test(inner)) || FOREIGN.test(inner) || DYNAMIC.test(inner.replace(/<[^>]*>/g, ''))) continue;
       const children = nodes.filter((c) => c.start >= n.end && c.start < n.end + inner.length);
 
       /* Only a block with nothing of the framework inside: a card may well
@@ -502,8 +604,12 @@ export function report(problems, stats) {
     if (p.suggestion) console.log(`${' '.repeat(15 + width)}   → ${p.suggestion}`);
   }
 
+  // "No errors" on a file that wasn't understood would read as "valid".
+  const unread = stats?.unread ?? [];
+  for (const file of unread) console.log(`warning nothing read in ${file}: not a format this command knows`);
+
   const errors = problems.filter((p) => p.severity === 'error').length;
-  const warnings = problems.length - errors;
+  const warnings = problems.length - errors + unread.length;
   const parts = [];
   if (errors) parts.push(count(errors, 'error'));
   if (warnings) parts.push(count(warnings, 'warning'));
